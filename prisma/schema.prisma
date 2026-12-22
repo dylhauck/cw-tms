@@ -249,6 +249,7 @@ model Carrier {
   isActive  Boolean @default(true)
 
   shipments Shipment[]
+  quotes Quote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -262,6 +263,10 @@ model Quote {
 
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id])
+
+  carrierId String?
+  carrier Carrier? @relation(fields: [carrierId], references: [id])
+  carrierRateDetails Json?
 
   requestedById String?
   requestedBy   User? @relation("QuoteRequestedBy", fields: [requestedById], references: [id])

@@ -12,6 +12,7 @@ import Link from "next/link";
 
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import { prisma } from "@/lib/prisma";
+import SavedCarrierRate from "@/components/SavedCarrierRate";
 import { cancelShipment } from "../actions";
 
 function formatMoney(value: unknown) {
@@ -193,6 +194,7 @@ export default async function ShipmentDetailPage({
 
   return (
     <div>
+      <SavedCarrierRate details={shipment.quote?.carrierRateDetails} />
       <div className="mb-8 flex items-start justify-between gap-6">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">

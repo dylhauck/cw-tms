@@ -11,6 +11,7 @@ import {
 
 import QuoteStatusForm from "@/components/QuoteStatusForm";
 import { prisma } from "@/lib/prisma";
+import SavedCarrierRate from "@/components/SavedCarrierRate";
 import { updateQuoteStatus } from "../actions";
 
 function formatMoney(value: unknown) {
@@ -160,6 +161,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div>
+      <SavedCarrierRate details={quote.carrierRateDetails} />
       <div className="mb-8 flex items-center justify-between gap-6">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">

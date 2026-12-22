@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import LtlRatingPanel from "./LtlRatingPanel";
+import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
 
 type CustomerUser = {
   id: string;
@@ -246,6 +248,7 @@ type QuoteFormQuote = {
 
   buyRate: string | null;
   sellRate: string | null;
+  savedRating?: SavedRating | null;
 
   notes: string | null;
   miles: number | null;
@@ -262,6 +265,17 @@ export default function QuoteForm({
   action: (formData: FormData) => void;
   quote?: QuoteFormQuote;
 }) {
+  const [serviceType, setServiceType] = useState(quote?.serviceType || "");
+  const [buyRate, setBuyRate] = useState(quote?.buyRate || "");
+  const [selectedRate, setSelectedRate] = useState<RatedOption | null>(null);
+  const [ratingChanges, setRatingChanges] = useState(0);
+  const [savedRating, setSavedRating] = useState(quote?.savedRating || null);
+  function invalidateRating() {
+    setRatingChanges(value => value + 1);
+    if (selectedRate || savedRating) setBuyRate("");
+    setSelectedRate(null);
+    setSavedRating(null);
+  }
   const [customerId, setCustomerId] = useState(quote?.customerId || "");
   const [miles, setMiles] = useState(quote?.miles ? String(quote.miles) : "");
 
@@ -426,7 +440,7 @@ export default function QuoteForm({
       [field]: value,
     };
 
-    setFreight(calculateDensity(nextFreight));
+    setFreight(field === "freightClass" ? nextFreight : calculateDensity(nextFreight));
   }
 
   function applyOrigin(locationId: string) {
@@ -480,7 +494,12 @@ export default function QuoteForm({
   }
 
   return (
-    <form action={action} className="grid gap-4">
+    <form action={action} className="grid gap-4" onChange={event => {
+      const target = event.target as HTMLInputElement;
+      if (ratingFieldNames.has(target.name) || (target.tagName === "SELECT" && !target.name)) invalidateRating();
+      if (target.name === "buyRate") { setSelectedRate(null); setSavedRating(null); }
+    }}>
+      <input type="hidden" name="ratingToken" value={selectedRate?.token || ""} />
       <div
         className="grid gap-4"
         style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
@@ -549,7 +568,8 @@ export default function QuoteForm({
         <select
   name="serviceType"
   required
-  defaultValue={quote?.serviceType || ""}
+  value={serviceType}
+  onChange={(event) => setServiceType(event.target.value)}
   className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
 >
           <option value="">Select Service Type</option>
@@ -942,6 +962,8 @@ export default function QuoteForm({
         />
       </div>
 
+      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
+
       <div className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>
       </div>
@@ -954,7 +976,8 @@ export default function QuoteForm({
           name="buyRate"
           type="number"
           step="0.01"
-          defaultValue={quote?.buyRate || ""}
+          value={buyRate}
+          onChange={(event) => setBuyRate(event.target.value)}
           placeholder="Buy Rate"
           className="rounded-xl border border-[#D8DCD8] px-4 py-3"
         />
