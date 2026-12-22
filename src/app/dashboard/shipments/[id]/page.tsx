@@ -13,9 +13,11 @@ import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import StopDetailPanels from "@/components/operations/StopDetailPanels";
+import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
 import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, statusLabel } from "@/components/operations/RecordView";
-import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment } from "../actions";
+import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
@@ -87,6 +89,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         <StopAddressEditor title="Last Drop" {...destination} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"destination") : undefined}/>
       </>}
     </div>
+    <StopDetailPanels details={pickStopDetails(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled pickup date<input type="date" name="pickupDate" defaultValue={shipmentDateInput(shipment.pickupDate)}/></label><label>Actual pickup date<input type="date" name="actualPickup" defaultValue={shipmentDateInput(shipment.actualPickup)}/></label></div> : <Fields items={[["Scheduled pickup date",dateOnly(shipment.pickupDate)],["Actual pickup",dateTime(shipment.actualPickup)],["Advertised transit",display(rating?.rate.transit)]]}/>}</Panel>
       <Panel title="Delivery Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled delivery date<input type="date" name="deliveryDate" defaultValue={shipmentDateInput(shipment.deliveryDate)}/></label><label>Actual delivery date<input type="date" name="actualDelivery" defaultValue={shipmentDateInput(shipment.actualDelivery)}/></label></div> : <Fields items={[["Scheduled delivery date",dateOnly(shipment.deliveryDate)],["Actual delivery",dateTime(shipment.actualDelivery)],["Carrier estimated delivery",display(rating?.rate.deliveryDate)]]}/>}</Panel>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import QuoteForm from "@/components/QuoteForm";
+import { pickStopDetails } from "@/lib/stop-details";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import { updateQuote } from "../../actions";
@@ -154,6 +155,7 @@ export default async function EditQuotePage({
             shipperReference: quote.shipperReference,
             poNumber: quote.poNumber,
             loadReleaseNumber: quote.loadReleaseNumber,
+            stopDetails: pickStopDetails(quote),
             savedRating: parsedRating.success ? parsedRating.data : null,
             buyRate: quote.buyRate?.toString() || null,
             sellRate: quote.sellRate?.toString() || null,

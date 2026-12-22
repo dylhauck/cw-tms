@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { countries } from "@/lib/countries";
+import StopDetailPanels from "./operations/StopDetailPanels";
+import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
 import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
 
@@ -213,6 +215,7 @@ type QuoteFormQuote = {
   buyRate: string | null;
   sellRate: string | null;
   savedRating?: SavedRating | null;
+  stopDetails?: StopDetails;
   shipperReference?: string | null;
   poNumber?: string | null;
   loadReleaseNumber?: string | null;
@@ -789,6 +792,8 @@ export default function QuoteForm({
           </p>
         </div>
       </div>
+
+      <StopDetailPanels details={quote?.stopDetails || {}} fullEdit />
 
       <div className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Freight Details</h2>

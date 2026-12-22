@@ -300,6 +300,17 @@ model Quote {
   destinationZip      String?
   destinationCountry  String? @default("US")
 
+  originContactName String?
+  originContactPhone String?
+  originContactEmail String?
+  originInternalNotes String?
+  originInstructions String?
+  destinationContactName String?
+  destinationContactPhone String?
+  destinationContactEmail String?
+  destinationInternalNotes String?
+  destinationInstructions String?
+
   pieces       Int?
   pieceType    PieceType?
   pallets      Int?
@@ -383,6 +394,17 @@ model Shipment {
   destinationState    String?
   destinationZip      String?
   destinationCountry  String? @default("US")
+
+  originContactName String?
+  originContactPhone String?
+  originContactEmail String?
+  originInternalNotes String?
+  originInstructions String?
+  destinationContactName String?
+  destinationContactPhone String?
+  destinationContactEmail String?
+  destinationInternalNotes String?
+  destinationInstructions String?
 
   pieces       Int?
   pieceType    PieceType?

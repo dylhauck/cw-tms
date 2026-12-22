@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readStopDetails, readStopDetailSection, pickStopDetails } from "./stop-details";
 import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "./shipment-accessorials";
 import { accessorials as apiAccessorials } from "./rating/types";
 import { readShipmentEdit, readFullShipmentEdit, shipmentDateInput, updateScheduledDate, storedAccessorials } from "./shipment-edit";
@@ -81,4 +82,36 @@ test("all expanded shipment accessorials can be saved and loaded independently o
   for(const key of keys) data.append("accessorial",key);
   assert.deepEqual(readFullShipmentEdit(data).accessorials,keys);
   assert.deepEqual(storedAccessorials(keys),keys);
+});
+
+
+test("pickup and delivery contact information, internal notes and instructions are independent", () => {
+  const data=fullForm();
+  data.set("originContactName","  Shipping Desk ");
+  data.set("originContactPhone","555-0100 ext. 4");
+  data.set("originContactEmail","shipping@example.com");
+  data.set("originInternalNotes","Internal only");
+  data.set("originInstructions","Check in at gate");
+  data.set("destinationContactName","Receiving Desk");
+  data.set("destinationInternalNotes","Internal destination notes");
+  data.set("destinationInstructions","Dock 2\nCall ahead");
+  const parsed=readFullShipmentEdit(data);
+  assert.equal(parsed.originContactName,"Shipping Desk");
+  assert.equal(parsed.originContactPhone,"555-0100 ext. 4");
+  assert.equal(parsed.destinationContactName,"Receiving Desk");
+  assert.equal(parsed.originInternalNotes,"Internal only");
+  assert.equal(parsed.destinationInstructions,"Dock 2\nCall ahead");
+  assert.deepEqual(readStopDetailSection(data,"origin","internal"),{originInternalNotes:"Internal only"});
+  assert.equal(pickStopDetails(parsed).destinationInternalNotes,"Internal destination notes");
+});
+test("explicit blank clears notes, omitted fields stay unchanged, and invalid contacts are rejected",()=>{
+  const data=new FormData();
+  assert.deepEqual(readStopDetails(data),{});
+  data.set("destinationInstructions"," ");
+  assert.deepEqual(readStopDetails(data),{destinationInstructions:null});
+  data.set("originContactEmail","invalid");
+  assert.throws(()=>readStopDetails(data),/Invalid contact email/);
+  data.delete("originContactEmail");
+  data.set("originInternalNotes","a".repeat(10001));
+  assert.throws(()=>readStopDetails(data),/too long/);
 });

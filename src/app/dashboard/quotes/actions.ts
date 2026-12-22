@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readStopDetails, pickStopDetails, readStopDetailSection, type StopDetailSection } from "@/lib/stop-details";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { revalidatePath } from "next/cache";
 import { readCustomerReferences, readCarrierReferenceOverrides } from "@/lib/shipment-references";
@@ -150,6 +151,7 @@ export async function createQuote(formData: FormData) {
       description: cleanValue(formData.get("description")),
 
       ...readCustomerReferences(formData),
+      ...readStopDetails(formData),
       ...ratingData,
       sellRate,
       buyRate,
@@ -236,6 +238,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
       description: cleanValue(formData.get("description")),
 
       ...readCustomerReferences(formData),
+      ...readStopDetails(formData),
       ...ratingData,
       ...(ratedBuyRate !== null ? { carrierQuoteNumberOverride: null, carrierQuoteExpirationOverride: null } : {}),
       sellRate,
@@ -314,6 +317,7 @@ export async function convertQuoteToShipment(quoteId: string) {
         destinationState: quote.destinationState,
         destinationZip: quote.destinationZip,
         destinationCountry: quote.destinationCountry,
+        ...pickStopDetails(quote),
 
         pieces: quote.pieces,
         pieceType: quote.pieceType,
@@ -441,6 +445,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           destinationState: quote.destinationState,
           destinationZip: quote.destinationZip,
           destinationCountry: quote.destinationCountry,
+          ...pickStopDetails(quote),
 
           pieces: quote.pieces,
           pieceType: quote.pieceType,
@@ -558,4 +563,21 @@ export async function updateQuoteStop(recordId: string, kind: StopKind, formData
   });
   revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/quotes/" + record.id);
+}
+
+export async function updateQuoteStopDetails(id: string, kind: StopKind, section: StopDetailSection, formData: FormData) {
+  const session = await requireStaffSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_QUOTES" && !p.enabled))
+    throw new Error("Location detail editing is not permitted.");
+  const details = readStopDetailSection(formData, kind, section);
+  if (!Object.keys(details).length) throw new Error("No location details supplied.");
+  const record = await prisma.quote.findUnique({ where: { id }, include: { shipment: { select: { id: true } } } });
+  if (!record || record.status === "CANCELLED" || record.status === "CONVERTED" || record.shipment) throw new Error("Location details cannot be edited.");
+  await prisma.quote.update({
+    where: { id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
+    data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
+  });
+  revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/quotes/" + id);
 }

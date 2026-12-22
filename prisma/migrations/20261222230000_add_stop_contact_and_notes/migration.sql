@@ -1,0 +1,21 @@
+ALTER TABLE "Quote" ADD COLUMN "originContactName" TEXT,
+ADD COLUMN "originContactPhone" TEXT,
+ADD COLUMN "originContactEmail" TEXT,
+ADD COLUMN "originInternalNotes" TEXT,
+ADD COLUMN "originInstructions" TEXT,
+ADD COLUMN "destinationContactName" TEXT,
+ADD COLUMN "destinationContactPhone" TEXT,
+ADD COLUMN "destinationContactEmail" TEXT,
+ADD COLUMN "destinationInternalNotes" TEXT,
+ADD COLUMN "destinationInstructions" TEXT;
+
+ALTER TABLE "Shipment" ADD COLUMN "originContactName" TEXT,
+ADD COLUMN "originContactPhone" TEXT,
+ADD COLUMN "originContactEmail" TEXT,
+ADD COLUMN "originInternalNotes" TEXT,
+ADD COLUMN "originInstructions" TEXT,
+ADD COLUMN "destinationContactName" TEXT,
+ADD COLUMN "destinationContactPhone" TEXT,
+ADD COLUMN "destinationContactEmail" TEXT,
+ADD COLUMN "destinationInternalNotes" TEXT,
+ADD COLUMN "destinationInstructions" TEXT;

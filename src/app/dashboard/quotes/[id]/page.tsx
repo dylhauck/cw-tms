@@ -1,6 +1,8 @@
 import Link from "next/link";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import StopDetailPanels from "@/components/operations/StopDetailPanels";
+import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
 import { effectiveCarrierReference } from "@/lib/shipment-references";
 import { notFound } from "next/navigation";
@@ -8,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
 import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader } from "@/components/operations/RecordView";
-import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop } from "../actions";
+import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteStopDetails } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -54,6 +56,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
       <StopAddressEditor title="First Pickup" {...origin} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "origin") : undefined} />
       <StopAddressEditor title="Last Drop" {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />
     </div>
+    <StopDetailPanels details={pickStopDetails(quote)} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates"><Fields items={[["Requested pickup date", display(rating?.input.pickupDate)], ["Advertised transit", display(rating?.rate.transit)]]} /></Panel>
       <Panel title="Delivery Information" icon="dates"><Fields items={[["Estimated delivery date", display(rating?.rate.deliveryDate)], ["Service level", display(rating?.rate.service)]]} /></Panel>

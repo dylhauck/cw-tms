@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isShipmentAccessorial, type ShipmentAccessorial } from "./shipment-accessorials";
+import { readStopDetails } from "./stop-details";
 import { readStopAddress } from "./stop-address";
 import { readCustomerReferences, readCarrierReferenceOverrides, readReference } from "./shipment-references";
 import { ServiceType, PieceType } from "@/generated/prisma/enums";
@@ -76,7 +77,7 @@ export function readFullShipmentEdit(form: FormData) {
   const selected = form.getAll("accessorial");
   if (selected.some(key => !isShipmentAccessorial(key))) throw new Error("Invalid accessorial.");
   return {
-    ...basic, ...extra,
+    ...basic, ...extra, ...readStopDetails(form),
     ...readCustomerReferences(form), ...readCarrierReferenceOverrides(form), proNumber: readReference(form,"proNumber"),
     origin: stop("origin"), destination: stop("destination"),
     accessorials: [...new Set(selected)] as ShipmentAccessorial[],
