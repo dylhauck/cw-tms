@@ -1,4 +1,6 @@
 "use server";
+import {roadMileage} from "@/lib/road-mileage";
+
 
 import {isShipmentAccessorial, shipmentAccessorialCatalog} from "@/lib/shipment-accessorials";
 import {savedRatingSchema} from "@/lib/rating/types";
@@ -110,12 +112,13 @@ export async function updateShipmentStop(recordId: string, kind: StopKind, formD
   if (!record || record.status === "CANCELLED") throw new Error("Address cannot be edited.");
   const stop = readStopAddress(formData);
   const laneChanged = stopLaneChanged(recordStop(record, kind), stop);
+  const calculatedMiles=await roadMileage(kind==='origin'?stop:recordStop(record,'origin'),kind==='destination'?stop:recordStop(record,'destination'));
   await prisma.shipment.update({
     where: { id: record.id, status: { not: "CANCELLED" } },
     data: {
       ...stopUpdateData(kind, stop),
       ...readStopDetailSection(formData, kind, "contact"),
-      ...(laneChanged ? { miles: null } : {}),
+      miles: calculatedMiles ?? (laneChanged ? null : record.miles),
       activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address and contact information." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
     },
   });
@@ -149,7 +152,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     data: {
       ...data, ...readFreightItems(formData), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
-      miles: (stopLaneChanged(recordStop(shipment, "origin"), origin) || stopLaneChanged(recordStop(shipment, "destination"), destination)) && miles === shipment.miles ? null : miles,
+      miles: await roadMileage(origin,destination) ?? ((stopLaneChanged(recordStop(shipment,"origin"),origin)||stopLaneChanged(recordStop(shipment,"destination"),destination))?null:shipment.miles),
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
       scheduleDetails: schedule,
       ...shipmentScheduleDates(schedule, shipment),
@@ -215,7 +218,7 @@ export async function updateShipmentSection(id:string,section:"freight"|"pickup"
  const shipment=await prisma.shipment.findUnique({where:{id},include:{quote:true}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  let data:Prisma.ShipmentUpdateInput;
- if(section==="freight"){data=readFreightItems(form);}
+ if(section==="freight"){data={...readFreightItems(form),miles:await roadMileage(recordStop(shipment,"origin"),recordStop(shipment,"destination"))??shipment.miles};}
  else {
   if(!["pickup","shipment","delivery"].includes(section))throw new Error("Invalid section.");
   const selected=form.getAll("accessorial").map(k=>{if(!isShipmentAccessorial(k)||shipmentAccessorialCatalog[k].group!==section)throw new Error("Invalid accessorial.");return k;});
