@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readCustomerReferences, readReference } from "@/lib/shipment-references";
+import { readCustomerReferences, readReference, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
 
 function cleanValue(value: FormDataEntryValue | null) {
@@ -81,7 +81,7 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   await prisma.shipment.update({
     where: { id: shipment.id, status: { not: "CANCELLED" } },
     data: {
-      ...references, proNumber,
+      ...references, ...readCarrierReferenceOverrides(formData), proNumber,
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment references.", userId: session.user.id, customerId: shipment.customerId } },
     },
   });

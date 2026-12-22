@@ -16,3 +16,21 @@ export function readCustomerReferences(form: FormData) {
     loadReleaseNumber: readReference(form, referenceKeys[2]),
   };
 }
+
+
+// Null means use the original API reference. An empty string is an explicit
+// manual clearing; never mutate the original signed carrier rate data.
+export function readCarrierReferenceOverrides(form: FormData) {
+  const number = readReference(form, "carrierQuoteNumber");
+  const expiration = readReference(form, "carrierQuoteExpiration");
+  if (expiration) {
+    const date = new Date(expiration + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiration) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== expiration) throw new Error("Enter a valid quote expiration date.");
+  }
+  return { carrierQuoteNumberOverride: number || "", carrierQuoteExpirationOverride: expiration || "" };
+}
+
+export function effectiveCarrierReference(override: string | null | undefined, original: string | null | undefined) {
+  return override ?? original ?? "";
+}

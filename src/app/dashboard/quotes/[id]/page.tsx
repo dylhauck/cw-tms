@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
+import { effectiveCarrierReference } from "@/lib/shipment-references";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, ShipmentReferences, StopCard } from "@/components/operations/RecordView";
-import { updateQuoteStatus } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, StopCard } from "@/components/operations/RecordView";
+import { updateQuoteStatus, updateQuoteReferences } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,13 +27,14 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     <div className="cw-record-tools"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a></div>
     <div className="cw-grid-overview">
       <CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} />
-      <div id="references"><ShipmentReferences
+      <div id="references"><ShipmentReferenceEditor
         shipperReference={quote.shipment ? quote.shipment.shipperReference : quote.shipperReference}
         poNumber={quote.shipment ? quote.shipment.poNumber : quote.poNumber}
         loadReleaseNumber={quote.shipment ? quote.shipment.loadReleaseNumber : quote.loadReleaseNumber}
-        quoteNumber={rating?.rate.quoteNumber} expirationDate={rating?.rate.expirationDate}
+        quoteNumber={effectiveCarrierReference(quote.shipment?.carrierQuoteNumberOverride ?? quote.carrierQuoteNumberOverride, rating?.rate.quoteNumber)}
+        expirationDate={effectiveCarrierReference(quote.shipment?.carrierQuoteExpirationOverride ?? quote.carrierQuoteExpirationOverride, rating?.rate.expirationDate)}
         carrier={quote.carrier?.name || rating?.rate.carrier} proNumber={quote.shipment?.proNumber}
-        action={editable ? <Link className="cw-customer-edit" href={editHref + "#shipment-references"} aria-label="Edit shipment references" title="Edit shipment references"><Pencil size={15} aria-hidden="true" /></Link> : null}
+        editProNumber={false} saveAction={editable ? updateQuoteReferences.bind(null, quote.id) : undefined}
       /></div>
       <div className="cw-stack">
         {rating?.input.accessorials.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}
@@ -42,9 +44,9 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         {!editable && !quote.cancellationReason && quote.status !== "LOST" && <Panel title="Record Status"><p>{quote.shipment ? "Shipment created" : "Quote closed"}</p></Panel>}
       </div>
     </div>
-    <Panel title="Invoice Notes" icon="notes"><p className="cw-preline">{quote.notes || "No notes added."}</p></Panel>
+    <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{quote.notes || "No notes added."}</p></Panel>
     <div className="cw-grid-two">
-      <StopCard title="First Pickup" name={quote.originName} address={quote.originAddress} address2={quote.originAddress2} city={quote.originCity} state={quote.originState} zip={quote.originZip} country={quote.originCountry} miles={quote.miles} />
+      <StopCard title="First Pickup" name={quote.originName} address={quote.originAddress} address2={quote.originAddress2} city={quote.originCity} state={quote.originState} zip={quote.originZip} country={quote.originCountry} />
       <StopCard title="Last Drop" name={quote.destinationName} address={quote.destinationAddress} address2={quote.destinationAddress2} city={quote.destinationCity} state={quote.destinationState} zip={quote.destinationZip} country={quote.destinationCountry} />
     </div>
     <div className="cw-grid-two">

@@ -101,15 +101,14 @@ export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
     </div>
   </Panel>;
 }
-export function StopCard({ title, name, address, address2, city, state, zip, country, miles }: {
-  title: string; name: string | null; address: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null; miles?: number | null;
+export function StopCard({ title, name, address, address2, city, state, zip, country }: {
+  title: string; name: string | null; address: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null;
 }) {
   const location = [city, state, zip].filter(Boolean).join(" ");
   const lines = [name, address, address2, location, location ? country : null].filter(Boolean);
   const query = [address, address2, location, location ? country : null].filter(Boolean).join(", ");
   return <Panel title={title} icon="stop" action={query ? <a className="cw-text-link" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)} target="_blank" rel="noreferrer">View map ↗</a> : null}>
-    <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{lines.join("\n") || "No address entered"}</address>
-    {miles !== undefined && <div className="cw-stop-miles">Mileage to next stop: <strong>{miles === null ? "—" : miles + " mi"}</strong></div>}</div>
+    <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{lines.join("\n") || "No address entered"}</address></div>
   </Panel>;
 }
 type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };

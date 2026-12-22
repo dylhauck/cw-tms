@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readCustomerReferences } from "@/lib/shipment-references";
+import { revalidatePath } from "next/cache";
+import { readCustomerReferences, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
 import { verifyRate } from "@/lib/rating/engine";
 
@@ -231,6 +232,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
 
       ...readCustomerReferences(formData),
       ...ratingData,
+      ...(ratedBuyRate !== null ? { carrierQuoteNumberOverride: null, carrierQuoteExpirationOverride: null } : {}),
       sellRate,
       buyRate,
       margin,
@@ -283,6 +285,8 @@ export async function convertQuoteToShipment(quoteId: string) {
         shipperReference: quote.shipperReference,
         poNumber: quote.poNumber,
         loadReleaseNumber: quote.loadReleaseNumber,
+        carrierQuoteNumberOverride: quote.carrierQuoteNumberOverride,
+        carrierQuoteExpirationOverride: quote.carrierQuoteExpirationOverride,
 
         customerId: quote.customerId,
         quoteId: quote.id,
@@ -403,6 +407,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           shipperReference: quote.shipperReference,
           poNumber: quote.poNumber,
           loadReleaseNumber: quote.loadReleaseNumber,
+          carrierQuoteNumberOverride: quote.carrierQuoteNumberOverride,
+          carrierQuoteExpirationOverride: quote.carrierQuoteExpirationOverride,
 
           customerId: quote.customerId,
           quoteId: quote.id,
@@ -497,4 +503,22 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
   });
 
   redirect(`/dashboard/quotes/${quote.id}`);
+}
+
+export async function updateQuoteReferences(quoteId: string, formData: FormData) {
+  const session = await requireStaffSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_QUOTES" && !p.enabled))
+    throw new Error("Quote reference editing is not permitted.");
+  const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, shipment: { select: { id: true } } } });
+  if (!quote || quote.shipment || quote.status === "CANCELLED" || quote.status === "CONVERTED") throw new Error("Quote references cannot be edited.");
+  await prisma.quote.update({
+    where: { id: quote.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
+    data: {
+      ...readCustomerReferences(formData), ...readCarrierReferenceOverrides(formData),
+      activityLogs: { create: { action: "UPDATED", message: "Updated quote references.", userId: session.user.id, customerId: quote.customerId } },
+    },
+  });
+  revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/quotes/" + quote.id);
 }

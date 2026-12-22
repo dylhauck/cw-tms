@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { effectiveCarrierReference } from "@/lib/shipment-references";
 import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
@@ -28,8 +29,8 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
       <CustomerCard customer={shipment.customer} contact={shipment.quote?.requestedBy} assignedTo={shipment.assignedTo} createdBy={shipment.createdBy} />
       <div id="references"><ShipmentReferenceEditor
         shipperReference={shipment.shipperReference} poNumber={shipment.poNumber}
-        loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={rating?.rate.quoteNumber}
-        expirationDate={rating?.rate.expirationDate} carrier={shipment.carrier?.name} proNumber={shipment.proNumber}
+        loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={effectiveCarrierReference(shipment.carrierQuoteNumberOverride ?? shipment.quote?.carrierQuoteNumberOverride, rating?.rate.quoteNumber)}
+        expirationDate={effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate)} carrier={shipment.carrier?.name} proNumber={shipment.proNumber}
         saveAction={shipment.status !== "CANCELLED" ? updateShipmentReferences.bind(null, shipment.id) : undefined}
       /></div>
       <Panel title="Alerts">
@@ -38,9 +39,9 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
         {!rating?.input.accessorials.includes("hazmat") && shipment.status !== "CANCELLED" && <p className="cw-muted">No recorded alerts.</p>}
       </Panel>
     </div>
-    <Panel title="Invoice Notes" icon="notes"><p className="cw-preline">{shipment.notes || "No notes added."}</p></Panel>
+    <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{shipment.notes || "No notes added."}</p></Panel>
     <div className="cw-grid-two">
-      <StopCard title="First Pickup" name={shipment.originName} address={shipment.originAddress} address2={shipment.originAddress2} city={shipment.originCity} state={shipment.originState} zip={shipment.originZip} country={shipment.originCountry} miles={shipment.miles} />
+      <StopCard title="First Pickup" name={shipment.originName} address={shipment.originAddress} address2={shipment.originAddress2} city={shipment.originCity} state={shipment.originState} zip={shipment.originZip} country={shipment.originCountry} />
       <StopCard title="Last Drop" name={shipment.destinationName} address={shipment.destinationAddress} address2={shipment.destinationAddress2} city={shipment.destinationCity} state={shipment.destinationState} zip={shipment.destinationZip} country={shipment.destinationCountry} />
     </div>
     <div className="cw-grid-two">

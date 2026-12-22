@@ -13,9 +13,10 @@ type Props = {
   carrier?: string | null;
   proNumber?: string | null;
   saveAction?: (formData: FormData) => Promise<void>;
+  editProNumber?: boolean;
 };
 
-export default function ShipmentReferenceEditor({ saveAction, ...references }: Props) {
+export default function ShipmentReferenceEditor({ saveAction, editProNumber = true, ...references }: Props) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -59,10 +60,13 @@ export default function ShipmentReferenceEditor({ saveAction, ...references }: P
           <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={references.poNumber || ""} /></label>
           <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={references.loadReleaseNumber || ""} /></label>
         </div>
-        <div className="cw-reference-edit-readonly"><Fields columns={3} items={[["Quote Number", display(references.quoteNumber)], ["Quote Expiration Date", display(references.expirationDate)]]} /></div>
+        <div className="cw-reference-edit-readonly cw-reference-inputs">
+          <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={references.quoteNumber || ""} /></label>
+          <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={references.expirationDate || ""} /></label>
+        </div>
         <div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
           <Fields columns={1} items={[["Carrier", display(references.carrier)]]} />
-          <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={references.proNumber || ""} /></label>
+          {editProNumber ? <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={references.proNumber || ""} /></label> : <Fields columns={1} items={[["PRO Number", display(references.proNumber)]]} />}
         </div>
         {error && <p role="alert" className="cw-alert">{error}</p>}
         <div className="cw-reference-inline-actions">
