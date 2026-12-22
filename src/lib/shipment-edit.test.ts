@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readStopDetails, readStopDetailSection, pickStopDetails } from "./stop-details";
-import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "./shipment-accessorials";
+import { shipmentAccessorialCatalog, shipmentAccessorialGroups, shipmentAccessorialColumns, type ShipmentAccessorial } from "./shipment-accessorials";
 import { accessorials as apiAccessorials } from "./rating/types";
 import { readShipmentEdit, readFullShipmentEdit, shipmentDateInput, updateScheduledDate, storedAccessorials } from "./shipment-edit";
 
@@ -66,11 +66,11 @@ test("operational accessorials are alphabetical by group and keep legacy API key
   const groups = shipmentAccessorialGroups();
   const labels = groups.map(g => g.keys.map(k => shipmentAccessorialCatalog[k].label));
   assert.deepEqual(labels, [
-    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential"],
-    ["Corrected BOL","Detention","Freeze Protection","Hazardous Materials","Layover","Lumper","Reconsignment","Redelivery","Sort and Seg","Storage","TONU","Weight and Inspection"],
-    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential"],
+    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential","Weekend Service"],
+    ["Corrected BOL","Detention","Freeze Protection","Hazardous Materials","Layover","Lumper","Over Length - 8ft but less than 12ft","Over Length - 12ft but less than 16ft","Over Length - 16ft but less than 20ft","Over Length - 20ft to max","Reconsignment","Redelivery","Sort and Seg","Storage","TONU","Trade Show","Weight and Inspection"],
+    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential","Weekend Service"],
   ]);
-  assert.equal(new Set(groups.flatMap(g=>g.keys)).size,26);
+  assert.equal(new Set(groups.flatMap(g=>g.keys)).size,33);
   assert.ok(Object.keys(apiAccessorials).every(k=>Object.hasOwn(shipmentAccessorialCatalog,k)));
   assert.equal(Object.keys(apiAccessorials).length,9);
   assert.deepEqual(shipmentAccessorialGroups(["arrivalNotification","notifyPickup","liftgateDelivery"]).map(g=>g.keys), [["notifyPickup"],[],["liftgateDelivery","arrivalNotification"]]);
@@ -114,4 +114,11 @@ test("explicit blank clears notes, omitted fields stay unchanged, and invalid co
   data.delete("originContactEmail");
   data.set("originInternalNotes","a".repeat(10001));
   assert.throws(()=>readStopDetails(data),/too long/);
+});
+
+test("accessorial columns contain no more than six entries and retain sorted order", () => {
+  const groups = shipmentAccessorialGroups();
+  assert.deepEqual(groups.map(group => shipmentAccessorialColumns(group.keys).map(c => c.length)), [[6,2],[6,6,5],[6,2]]);
+  for (const group of groups) assert.deepEqual(shipmentAccessorialColumns(group.keys).flat(), group.keys);
+  assert.deepEqual(shipmentAccessorialColumns([]), []);
 });

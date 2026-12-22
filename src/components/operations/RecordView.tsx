@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
 import type { SavedRating } from "@/lib/rating/types";
-import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
+import { shipmentAccessorialCatalog, shipmentAccessorialGroups, shipmentAccessorialColumns, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
 import { formatStopAddress, stopMapUrl, type StopAddress } from "@/lib/stop-address";
 
 export function display(value: unknown) {
@@ -129,8 +129,8 @@ export function FreightTable({ freight, rating, selectedAccessorials }: { freigh
 export function AccessorialPanels({ rating, selectedAccessorials }: { rating: SavedRating | null; selectedAccessorials?: ShipmentAccessorial[] | null }) {
   const selected = selectedAccessorials ?? rating?.input.accessorials ?? [];
   const groups = shipmentAccessorialGroups(selected);
-  return <div className="cw-grid-three">{groups.map(group => <Panel key={group.title} title={group.title}>
-    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
+  return <div className="cw-grid-three cw-accessorial-panels">{groups.map(group => <Panel key={group.title} title={group.title}>
+    {group.keys.length ? <div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys).map(column => <ul className="cw-accessorial-list" key={column[0]}>{column.map(k => <li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul>)}</div> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
 export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false, freightChanged = false }: {

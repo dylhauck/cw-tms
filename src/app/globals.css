@@ -209,3 +209,19 @@ body {
 .cw-location-note-inputs { grid-template-columns: minmax(0,1fr); }
 .cw-location-note-inputs textarea { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: white; font: inherit; font-weight: 400; color: #253342; resize: vertical; }
 @media (max-width: 700px) { .cw-location-contact-inputs { grid-template-columns: minmax(0,1fr); } }
+
+/* Accessorial lists flow down in groups of six, then across. Give longer
+   shipment labels room to wrap without shrinking or moving the checkboxes. */
+.cw-grid-three.cw-accessorial-panels { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr); }
+.cw-accessorial-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: 12px; min-width: 0; }
+.cw-accessorial-columns .cw-edit-accessorials { align-content: start; gap: 7px; min-width: 0; }
+.cw-accessorial-columns .cw-edit-accessorials label { align-items: flex-start; min-width: 0; }
+.cw-accessorial-columns input[type="checkbox"] { flex: 0 0 auto; margin-top: 3px; }
+.cw-accessorial-columns label span, .cw-accessorial-columns li { overflow-wrap: anywhere; }
+.cw-accessorial-columns .cw-accessorial-list { margin: 0; min-width: 0; }
+@media (max-width: 1100px) {
+  .cw-grid-three.cw-accessorial-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) {
+  .cw-accessorial-columns { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+}

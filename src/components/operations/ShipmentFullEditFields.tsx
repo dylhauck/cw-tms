@@ -1,6 +1,6 @@
 import { countries } from "@/lib/countries";
 import { normalizeCountry, type StopAddress } from "@/lib/stop-address";
-import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
+import { shipmentAccessorialCatalog, shipmentAccessorialGroups, shipmentAccessorialColumns, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
 import { Panel } from "./RecordView";
 export function StopFields({title,prefix,stop}:{title:string;prefix:string;stop:StopAddress}) {
   const country=normalizeCountry(stop.country);
@@ -11,5 +11,9 @@ export function StopFields({title,prefix,stop}:{title:string;prefix:string;stop:
 }
 export function AccessorialFields({selected}:{selected:ShipmentAccessorial[]}) {
   const groups=shipmentAccessorialGroups();
-  return <div className="cw-grid-three">{groups.map(group=><Panel key={group.title} title={group.title}><div className="cw-edit-accessorials">{group.keys.map(k=><label key={k}><input type="checkbox" name="accessorial" value={k} defaultChecked={selected.includes(k)}/>{shipmentAccessorialCatalog[k].label}</label>)}</div></Panel>)}</div>;
+  return <div className="cw-grid-three cw-accessorial-panels">{groups.map(group=><Panel key={group.title} title={group.title}><div className="cw-accessorial-columns">
+    {shipmentAccessorialColumns(group.keys).map(column=><div className="cw-edit-accessorials" key={column[0]}>
+      {column.map(k=><label key={k}><input type="checkbox" name="accessorial" value={k} defaultChecked={selected.includes(k)}/><span>{shipmentAccessorialCatalog[k].label}</span></label>)}
+    </div>)}
+  </div></Panel>)}</div>;
 }
