@@ -63,15 +63,21 @@ export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumb
     {children}
   </Panel>;
 }
-export function RecordHeader({ kind, number, serviceType, status, backHref, actions }: {
-  kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; backHref: string; actions?: ReactNode;
+export function RecordToolbar({ backHref, children }: { backHref: string; children: ReactNode }) {
+  return <div className="cw-record-toolbar">
+    <Link href={backHref} className="cw-return-button"><ArrowLeft size={15} aria-hidden="true"/>Return to list</Link>
+    <nav className="cw-record-tools" aria-label="Record actions">{children}</nav>
+  </div>;
+}
+
+export function RecordHeader({ kind, number, serviceType, status, actions }: {
+  kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; actions?: ReactNode;
 }) {
   const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["QUOTED", "BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
   const visibleStatus = kind === "Shipment" && status === "PICKED_UP" ? "IN_TRANSIT" : status;
   const current = steps.indexOf(visibleStatus);
   return <div className="cw-record-header">
-    <div className="cw-record-title"><Link href={backHref} className="cw-back"><ArrowLeft size={15} /> Return to list</Link>
-      <h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span></div>
+    <div className="cw-record-title"><h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span></div>
     <ol className="cw-stepper" aria-label={kind + " progress"}>{steps.map((step, index) =>
       <li key={step} className={index === current ? "current" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
     )}</ol>

@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader } from "@/components/operations/RecordView";
+import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar } from "@/components/operations/RecordView";
 import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteStopDetails } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,11 +31,11 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   const carrierChanged = !!rating && quote.carrier?.scac?.toUpperCase() !== rating.rate.scac.toUpperCase();
   const editHref = "/dashboard/quotes/" + quote.id + "/edit";
   return <div id="record-top" className="cw-record">
-    <RecordHeader kind="Quote" number={quote.quoteNumber} serviceType={quote.serviceType} status={quote.status} backHref="/dashboard/quotes" actions={
+    <RecordHeader kind="Quote" number={quote.quoteNumber} serviceType={quote.serviceType} status={quote.status} actions={
       quote.shipment ? <Link className="cw-primary" href={"/dashboard/shipments/" + quote.shipment.id}>View Shipment</Link> :
       editable ? <Link className="cw-primary" href={editHref}>Edit Record</Link> : null
     } />
-    <div className="cw-record-tools"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a></div>
+    <RecordToolbar backHref="/dashboard/quotes"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a></RecordToolbar>
     <div className="cw-grid-overview">
       <CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} />
       <div id="references"><ShipmentReferenceEditor

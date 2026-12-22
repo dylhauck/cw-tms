@@ -17,7 +17,7 @@ import StopAddressEditor from "@/components/operations/StopAddressEditor";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, statusLabel } from "@/components/operations/RecordView";
+import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
 import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
@@ -56,10 +56,10 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const expiration = effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate);
   const content = <>
     {editing && <input type="hidden" name="version" value={shipment.updatedAt.toISOString()} />}
-    <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} backHref="/dashboard/shipments" actions={<>
+    <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <div className="cw-record-tools"><a href="#activity">Activity Log <span>{shipment.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><a href="#tracking">Tracking Updates</a><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<a href="#documents">Documents <span>{shipment.documents.length}</span></a></div>
+    <RecordToolbar backHref="/dashboard/shipments"><a href="#activity">Activity Log <span>{shipment.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><a href="#tracking">Tracking Updates</a><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<a href="#documents">Documents <span>{shipment.documents.length}</span></a></RecordToolbar>
     <div className="cw-grid-overview">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">
         <ShipmentCustomerFields customers={customers} contacts={contacts} customerId={shipment.customerId} requestedById={shipment.requestedById}/>

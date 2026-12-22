@@ -235,3 +235,13 @@ body {
 .cw-stop-notes .cw-preline { padding-top: 5px; overflow-wrap: anywhere; }
 
 @media (max-width: 700px) { .cw-reference-inline-carrier { grid-template-columns: minmax(0, 1fr); } }
+
+/* Navigation and record actions share a row, with no empty gray toolbar area. */
+.cw-record-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.cw-record-toolbar .cw-record-tools { flex: 0 1 auto; width: fit-content; max-width: 100%; min-width: 0; margin-left: auto; }
+.cw-return-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 7px 12px; border-radius: 4px; border: 1px solid #2563eb; background: #2563eb; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.cw-return-button:hover { background: #1d4ed8; border-color: #1d4ed8; }
+.cw-return-button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .cw-record-toolbar .cw-record-tools { margin-left: 0; }
+}
