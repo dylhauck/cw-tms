@@ -1,5 +1,6 @@
 "use server";
 
+import {readPricing} from "@/lib/shipment-pricing";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -128,7 +129,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     throw new Error("Shipment editing is not permitted.");
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId } });
   if (!shipment || shipment.status === "CANCELLED") throw new Error("Shipment cannot be edited.");
-  const { pickupDate, deliveryDate, actualPickup, actualDelivery, carrierId, assignedToId, customerId, requestedById, origin, destination, version, buyRate, sellRate, miles, ...data } = readFullShipmentEdit(formData);
+  const { pickupDate, deliveryDate, actualPickup, actualDelivery, carrierId, assignedToId, customerId, requestedById, origin, destination, version, buyRate: legacyBuy, sellRate: legacySell, miles, ...data } = readFullShipmentEdit(formData);
   if (shipment.updatedAt.toISOString() !== version) throw new Error("Shipment changed. Reload before saving.");
   if (!(await prisma.customer.findUnique({ where: { id: customerId }, select: { id: true } }))) throw new Error("Select a customer.");
   if (requestedById && !(await prisma.user.findFirst({ where: { id: requestedById, customerId, userType: "CUSTOMER", OR: [{ isActive: true }, { id: shipment.requestedById || "" }] }, select: { id: true } }))) throw new Error("Select a contact belonging to this customer.");
@@ -137,6 +138,8 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     throw new Error("Select an active carrier.");
   if (assignedToId && assignedToId !== shipment.assignedToId && !(await prisma.user.findFirst({ where: { id: assignedToId, userType: "STAFF", isActive: true }, select: { id: true } })))
     throw new Error("Select an active staff member.");
+  const pricing = formData.has("pricingDetails") ? readPricing(formData) : {buyRate:legacyBuy,sellRate:legacySell};
+  const {buyRate,sellRate}=pricing;
   const schedule = {...shipmentSchedule(shipment), ...readSchedule(formData), pickupDate, deliveryDate, actualPickup, actualDelivery};
   validateSchedule(schedule);
   await prisma.shipment.update({
@@ -145,7 +148,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
       ...data, status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: (stopLaneChanged(recordStop(shipment, "origin"), origin) || stopLaneChanged(recordStop(shipment, "destination"), destination)) && miles === shipment.miles ? null : miles,
-      buyRate, sellRate, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
+      ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
       scheduleDetails: schedule,
       ...shipmentScheduleDates(schedule, shipment),
       ...(data.status !== shipment.status && !(shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT") ? { trackingEvents: { create: { status: data.status, description: "Manually updated shipment status." } } } : {}),
@@ -190,4 +193,15 @@ export async function updateShipmentSchedule(id:string,side:ScheduleSide,formDat
   });
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/"+id);
+}
+
+export async function updateShipmentPricing(id:string,form:FormData){
+ const session=await requireStaffSession();
+ const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+ if(!user?.isActive||user.userType!=="STAFF"||user.staffPermissions.some(p=>p.key==="MANAGE_SHIPMENTS"&&!p.enabled))throw new Error("Pricing editing is not permitted.");
+ const shipment=await prisma.shipment.findUnique({where:{id}});
+ if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
+ const pricing=readPricing(form);
+ await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...pricing,margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,activityLogs:{create:{action:"UPDATED",message:"Updated shipment pricing.",userId:session.user.id,customerId:shipment.customerId}}}});
+ revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
 }

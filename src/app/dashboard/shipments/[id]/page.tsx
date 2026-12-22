@@ -1,3 +1,5 @@
+import ShipmentPricing from "@/components/operations/ShipmentPricing";
+import {pricingRows} from "@/lib/shipment-pricing";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -19,8 +21,8 @@ import { shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { AccessorialPanels, ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
-import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
+import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule, updateShipmentPricing } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
@@ -109,10 +111,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
       <label>Mileage<input name="miles" type="number" min="0" step="1" defaultValue={shipment.miles??""}/></label>
       <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
     </div></Panel> : <FreightTable freight={freight} rating={rating} selectedAccessorials={selectedAccessorials}/>}</div>
-    <div id="pricing">{editing ? <Panel title="Cost Calculations" icon="pricing"><div className="cw-reference-inputs cw-stop-inputs">
-      <label>Buy Rate ($)<input name="buyRate" type="number" min="0" step="0.01" defaultValue={shipment.buyRate?.toString()||""}/></label>
-      <label>Sell Rate ($)<input name="sellRate" type="number" min="0" step="0.01" defaultValue={shipment.sellRate?.toString()||""}/></label>
-    </div><p className="cw-muted cw-pricing-note">Changing shipment details may affect the original carrier rate. Verify pricing before tendering.</p></Panel> : <PricingPanel addressChanged={addressChanged} freightChanged={rateChanged} carrier={carrierName} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate}/>}</div>
+    <div id="pricing"><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} customer={shipment.customer.name} status={statusLabel(shipment.status)} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
     <div id="tracking"><Panel title="Tracking Updates" icon="activity">
       {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}
     </Panel></div>
