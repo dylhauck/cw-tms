@@ -277,7 +277,6 @@ model Quote {
   carrierNameOverride String?
   linehaulPickupNumber String?
   scheduleDetails Json?
-  pricingDetails Json?
 
   requestedById String?
   requestedBy   User? @relation("QuoteRequestedBy", fields: [requestedById], references: [id])
@@ -380,6 +379,7 @@ model Shipment {
   carrierNameOverride String?
   linehaulPickupNumber String?
   scheduleDetails Json?
+  pricingDetails Json?
   proNumber       String?
   bolNumber       String?
   poNumber        String?
