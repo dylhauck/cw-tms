@@ -1,0 +1,2 @@
+ALTER TABLE "Quote" ADD COLUMN "carrierId" TEXT, ADD COLUMN "carrierRateDetails" JSONB;
+ALTER TABLE "Quote" ADD CONSTRAINT "Quote_carrierId_fkey" FOREIGN KEY ("carrierId") REFERENCES "Carrier"("id") ON DELETE SET NULL ON UPDATE CASCADE;

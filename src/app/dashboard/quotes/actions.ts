@@ -3,9 +3,38 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
-import { PieceType, ServiceType } from "@/generated/prisma/client";
+import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
+import { verifyRate } from "@/lib/rating/engine";
+
+async function resolveRating(formData: FormData, userId: string, existing?: { carrierId: string | null; carrierRateDetails: unknown }) {
+  const token = cleanValue(formData.get("ratingToken"));
+  const parsed = readRatingInput(formData);
+  const prior = savedRatingSchema.safeParse(existing?.carrierRateDetails);
+  if (!token) {
+    if (prior.success && parsed.success && JSON.stringify(prior.data.input) === JSON.stringify(parsed.data) &&
+        Number(formData.get("buyRate")) === Number(prior.data.rate.buyRate)) {
+      return { carrierId: existing?.carrierId || null, carrierRateDetails: prior.data, ratedBuyRate: null };
+    }
+    return { carrierId: null, carrierRateDetails: Prisma.DbNull, ratedBuyRate: null };
+  }
+  if (!parsed.success) throw new Error("Freight details changed. Request new rates.");
+  const saved = verifyRate(token, parsed.data, userId);
+  if (saved.rate.deliveryTime) throw new Error("Guaranteed service is not yet selectable.");
+  const carrier = await prisma.carrier.findFirst({
+    where: { OR: [{ scac: { equals: saved.rate.scac, mode: "insensitive" } }, { name: { equals: saved.rate.carrier, mode: "insensitive" } }] },
+    orderBy: { createdAt: "asc" },
+  });
+  const selectedCarrier = carrier || await prisma.carrier.create({ data: { name: saved.rate.carrier, scac: saved.rate.scac } });
+  if (!selectedCarrier.isActive) throw new Error("The selected carrier is inactive.");
+  return { carrierId: selectedCarrier.id, carrierRateDetails: saved, ratedBuyRate: saved.rate.buyRate };
+}
+function ratingPickupDate(value: unknown) {
+  const result = savedRatingSchema.safeParse(value);
+  return result.success ? new Date(result.data.input.pickupDate + "T12:00:00Z") : null;
+}
 
 function cleanValue(value: FormDataEntryValue | null) {
   const stringValue = value?.toString().trim();
@@ -59,7 +88,8 @@ export async function createQuote(formData: FormData) {
   }
 
   const sellRate = cleanDecimal(formData.get("sellRate"));
-  const buyRate = cleanDecimal(formData.get("buyRate"));
+  const { ratedBuyRate, ...ratingData } = await resolveRating(formData, session.user.id);
+  const buyRate = ratedBuyRate ?? cleanDecimal(formData.get("buyRate"));
   const margin =
     sellRate && buyRate ? String(Number(sellRate) - Number(buyRate)) : null;
 
@@ -110,6 +140,7 @@ export async function createQuote(formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      ...ratingData,
       sellRate,
       buyRate,
       margin,
@@ -142,7 +173,10 @@ export async function updateQuote(quoteId: string, formData: FormData) {
   }
 
   const sellRate = cleanDecimal(formData.get("sellRate"));
-  const buyRate = cleanDecimal(formData.get("buyRate"));
+  const existingQuote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { carrierId: true, carrierRateDetails: true, status: true } });
+  if (!existingQuote || existingQuote.status === "CONVERTED") throw new Error("Quote cannot be edited.");
+  const { ratedBuyRate, ...ratingData } = await resolveRating(formData, session.user.id, existingQuote);
+  const buyRate = ratedBuyRate ?? cleanDecimal(formData.get("buyRate"));
   const margin =
     sellRate && buyRate ? String(Number(sellRate) - Number(buyRate)) : null;
 
@@ -191,6 +225,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      ...ratingData,
       sellRate,
       buyRate,
       margin,
@@ -237,6 +272,8 @@ export async function convertQuoteToShipment(quoteId: string) {
         shipmentNumber: quote.quoteNumber,
         serviceType: quote.serviceType,
         status: "BOOKED",
+        carrierId: quote.carrierId,
+        pickupDate: ratingPickupDate(quote.carrierRateDetails),
         bolNumber: quote.quoteNumber,
 
         customerId: quote.customerId,
@@ -352,6 +389,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           shipmentNumber: quote.quoteNumber,
           serviceType: quote.serviceType,
           status: "BOOKED",
+          carrierId: quote.carrierId,
+          pickupDate: ratingPickupDate(quote.carrierRateDetails),
           bolNumber: quote.quoteNumber,
 
           customerId: quote.customerId,
