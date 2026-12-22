@@ -167,5 +167,5 @@ export function ActivityList({ logs }: { logs: { id: string; message: string; cr
   return logs.length ? <ul className="cw-log-list">{logs.map(log => <li key={log.id}><span>{log.message}</span><time>{dateTime(log.createdAt)}</time></li>)}</ul> : <p className="cw-muted">No activity yet.</p>;
 }
 export function RecordFooter({ createdAt, updatedAt }: { createdAt: Date; updatedAt: Date }) {
-  return <footer className="cw-record-footer"><span>Created: {dateTime(createdAt)}</span><span>Last modified: {dateTime(updatedAt)}</span><a href="#record-top">Back to top ↑</a></footer>;
+  return <footer className="cw-record-footer"><span>Created: {dateTime(createdAt)}</span><span>Last modified: {dateTime(updatedAt)}</span></footer>;
 }
