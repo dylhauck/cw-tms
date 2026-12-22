@@ -25,3 +25,14 @@ test("maps total weight and per-pallet dimensions, including billing and accesso
   assert.equal(p.get("TPBPay"),"Y");
   assert.equal(p.get("Acc_GRD_DEL"),"Y");
 });
+
+test("surfaces carrier error details without exposing configured credentials", () => {
+  const xml = '<ABF><NUMERRORS>1</NUMERRORS><ERROR><ERRORCODE>17</ERRORCODE><ERRORMESSAGE>Example billing validation failure for account ACCT-123 and key KEY-456.</ERRORMESSAGE></ERROR></ABF>';
+  assert.throws(() => parseAbfResponse(xml, ["ACCT-123", "KEY-456"]), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /code 17/);
+    assert.match(error.message, /Example billing validation failure/);
+    assert.doesNotMatch(error.message, /ACCT-123|KEY-456/);
+    return true;
+  });
+});
