@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList } from "lucide-react";
+import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
 import { accessorials, type SavedRating } from "@/lib/rating/types";
 
 export function display(value: unknown) {
@@ -60,11 +60,24 @@ export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
   assignedTo?: { firstName: string; lastName: string } | null;
   createdBy?: { firstName: string; lastName: string } | null;
 }) {
-  const city = [customer.physicalCity, customer.physicalState, customer.physicalZip].filter(Boolean).join(" ");
-  return <Panel title="End Customer" icon="customer">
-    <Link className="cw-customer-name" href={"/dashboard/customers/" + customer.id}>{customer.name}</Link>
-    <address className="cw-address">{[customer.physicalAddress, customer.physicalAddress2, city, city ? customer.physicalCountry : null].filter(Boolean).join("\n") || "No address on file"}</address>
-    <Fields columns={1} items={[["Contact", contact ? nameOf(contact) : "—"], ["Email", display(contact?.email || customer.email)], ["Phone", display(customer.phone)], ["Assigned to", nameOf(assignedTo)], ["Created by", nameOf(createdBy)]]} />
+  const city = [customer.physicalCity, [customer.physicalState, customer.physicalZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const email = contact?.email || customer.email;
+  const lines = [customer.physicalAddress, customer.physicalAddress2, city, customer.physicalCountry !== "US" ? customer.physicalCountry : null].filter(Boolean);
+  const href = "/dashboard/customers/" + customer.id;
+  return <Panel title="Customer" icon="customer" className="cw-customer-card"
+    action={<Link href={href + "/edit"} className="cw-customer-edit" aria-label="Edit customer" title="Edit customer"><Pencil size={15} aria-hidden="true" /></Link>}>
+    <Link className="cw-customer-name" href={href}>{customer.name}</Link>
+    <div className="cw-customer-contact-grid">
+      <address className="cw-address">{lines.join("\n") || "No address on file"}</address>
+      <div className="cw-customer-phone"><Phone size={13} aria-hidden="true" /><span>{customer.phone ? <a href={"tel:" + customer.phone.replace(/[^\d+]/g, "")}>{customer.phone}</a> : "No phone"}</span></div>
+      <div className="cw-customer-contact"><User size={14} aria-hidden="true" /><span title="Customer contact">{contact ? nameOf(contact) : "No contact"}</span></div>
+      <div className="cw-customer-contact"><Building2 size={14} aria-hidden="true" /><span>CW Worldwide, Inc.</span></div>
+      {email && <div className="cw-customer-email"><Mail size={13} aria-hidden="true" /><a href={"mailto:" + email}>{email}</a></div>}
+    </div>
+    <div className="cw-customer-assignments">
+      <div><strong>Assigned to:</strong> <span>{nameOf(assignedTo)}</span></div>
+      <div><strong>Created by:</strong> <span>{nameOf(createdBy)}</span></div>
+    </div>
   </Panel>;
 }
 export function StopCard({ title, name, address, address2, city, state, zip, country, miles }: {

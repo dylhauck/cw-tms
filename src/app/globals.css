@@ -138,3 +138,22 @@ body {
   .cw-log-list li { flex-direction: column; gap: 4px; }
   .cw-user > span { max-width: 95px; }
 }
+
+
+/* Customer summary: compact address/contact layout, shared by quotes and shipments. */
+.cw-customer-card .cw-panel-body { padding: 9px 11px 11px; }
+.cw-customer-card .cw-customer-name { font-size: 19px; font-weight: 700; color: #0f6b31; margin: 0 0 8px; overflow-wrap: anywhere; }
+.cw-customer-name:hover, .cw-customer-card a:hover { text-decoration: underline; }
+.cw-customer-edit { display: inline-flex; padding: 3px; color: #0f6b31; }
+.cw-customer-contact-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 10px; row-gap: 5px; align-items: start; }
+.cw-customer-card .cw-address { padding: 0; margin: 0; line-height: 1.45; font-size: 12px; }
+.cw-customer-phone, .cw-customer-contact, .cw-customer-email { display: flex; align-items: flex-start; gap: 5px; font-size: 12px; line-height: 1.45; min-width: 0; }
+.cw-customer-contact-grid svg { flex: 0 0 auto; margin-top: 2px; color: #62717b; }
+.cw-customer-contact-grid span, .cw-customer-contact-grid a { min-width: 0; overflow-wrap: anywhere; }
+.cw-customer-contact-grid a { color: #0f6b31; text-decoration: none; }
+.cw-customer-email { grid-column: 1 / -1; }
+.cw-customer-assignments { display: grid; gap: 3px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #cdd4d8; font-size: 12px; overflow-wrap: anywhere; }
+.cw-customer-assignments strong { color: #344653; font-weight: 600; }
+@media (max-width: 380px) {
+  .cw-customer-contact-grid { grid-template-columns: minmax(0, 1fr); }
+}
