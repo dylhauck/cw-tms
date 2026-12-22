@@ -4,8 +4,9 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 
 async function main() {
-  const email = "dylanhauck@cwwide.com";
-  const password = "Password123!";
+  const email = process.env.CW_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.CW_ADMIN_PASSWORD;
+  if (!email || !password || password.length < 16) throw new Error("Set CW_ADMIN_EMAIL and a unique CW_ADMIN_PASSWORD of at least 16 characters.");
 
   const existingUser = await prisma.user.findUnique({
     where: { email },

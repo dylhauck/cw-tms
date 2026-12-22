@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches:
-      - feature/abf-ltl-rating
+      - main
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npx prisma generate
       - run: npx tsc --noEmit
       - run: npm run test:rating
+      - run: npx tsx --test src/lib/shipment-references.test.ts

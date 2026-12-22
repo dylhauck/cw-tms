@@ -20,6 +20,8 @@ async function requireStaffSession() {
     redirect("/login");
   }
 
+  const staff = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isActive: true, userType: true } });
+  if (!staff?.isActive || staff.userType !== "STAFF") redirect("/login");
   return session;
 }
 
