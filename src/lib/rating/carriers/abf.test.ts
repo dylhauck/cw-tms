@@ -17,13 +17,30 @@ test("rejects carrier errors and non-XML or entity declarations", () => {
 });
 test("maps total weight and per-pallet dimensions, including billing and accessorials", () => {
   const input: RatingInput = { customerId:"test",serviceType:"LTL", origin:{city:"Dallas",state:"TX",zip:"75201",country:"US",name:"",address:""}, destination:{city:"Tulsa",state:"OK",zip:"74104",country:"US",name:"",address:""}, pickupDate:"2026-12-22",pallets:3,weightLbs:400,lengthIn:48,widthIn:48,heightIn:48,freightClass:"50",description:"",nmfc:"",accessorials:["liftgateDelivery"] };
-  const p = buildAbfRequest(input,{key:"test",account:"test",billingMode:"third-party"});
+  const p = buildAbfRequest(input,{key:"test",account:"test",billingMode:"third-party",billingCity:"Chicago",billingState:"il",billingZip:"60601",billingAddress:"123 Test Street"});
   assert.equal(p.get("Wgt1"),"400");
   assert.equal(p.get("UnitNo1"),"3");
   assert.equal(p.get("FrtLng1"),"48");
   assert.equal(p.get("Class1"),"50.0");
   assert.equal(p.get("TPBPay"),"Y");
+  assert.equal(p.get("TPBCity"),"Chicago");
+  assert.equal(p.get("TPBState"),"IL");
+  assert.equal(p.get("TPBZip"),"60601");
+  assert.equal(p.get("TPBCountry"),"US");
+  assert.equal(p.get("TPBAddr"),"123 Test Street");
   assert.equal(p.get("Acc_GRD_DEL"),"Y");
+  const config = { key: "test", account: "test", billingMode: "third-party" as const };
+  assert.throws(() => buildAbfRequest(input, config), /ABF_BILLING_ZIP/);
+  assert.throws(() => buildAbfRequest(input, { ...config, billingZip: "bad" }), /ABF_BILLING_ZIP/);
+  const zipOnly = buildAbfRequest(input, { ...config, billingZip: "00501" });
+  assert.equal(zipOnly.get("TPBZip"), "00501");
+  assert.equal(zipOnly.has("TPBCity"), false);
+  const cityStateOnly = buildAbfRequest(input, { ...config, billingCity: "Chicago", billingState: "IL" });
+  assert.equal(cityStateOnly.get("TPBCity"), "Chicago");
+  assert.equal(cityStateOnly.get("TPBState"), "IL");
+  const shipper = buildAbfRequest(input, { key: "test", billingMode: "shipper" });
+  assert.equal(shipper.get("ShipAff"), "Y");
+  assert.equal(shipper.has("TPBZip"), false);
 });
 
 test("surfaces carrier error details without exposing configured credentials", () => {

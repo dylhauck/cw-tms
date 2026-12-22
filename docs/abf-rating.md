@@ -6,6 +6,11 @@ Configure these server-only variables in the ignored local .env or hosting envir
 - ABF_ACCOUNT_NUMBER: required for third-party mode; optional for shipper mode.
 - ABF_APP_ID: when assigned by ArcBest.
 - ABF_COMPANY_NAME: optional third-party name; defaults to CW Worldwide.
+- ABF_BILLING_ZIP: five-digit US ZIP of the CW account's billing location; required in third-party mode unless both city and state are provided.
+- ABF_BILLING_CITY and ABF_BILLING_STATE: account billing city and two-letter state (recommended together with ZIP; required together if ZIP omitted).
+- ABF_BILLING_ADDRESS: optional street address of the third-party billing account.
+
+Use the billing location on file with ABF, not the shipment origin/destination. The adapter sends TPBZip and/or TPBCity/TPBState, plus TPBCountry=US. Error 17 indicates missing or invalid third-party city/state or ZIP.
 - NEXTAUTH_SECRET: existing stable server secret for signed rate selections.
 
 After checking out this branch, run npm ci, npx prisma migrate deploy against the intended database, npx prisma generate, npm run build, and npm run dev. Use a test database first.

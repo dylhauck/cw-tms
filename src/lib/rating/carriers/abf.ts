@@ -10,6 +10,7 @@ const accessorialCodes: Record<Accessorial, string> = {
 
 export function buildAbfRequest(input: RatingInput, config: {
   key: string; account?: string; appId?: string; company?: string; billingMode: "shipper" | "third-party";
+  billingCity?: string; billingState?: string; billingZip?: string; billingAddress?: string;
 }) {
   const [year, month, day] = input.pickupDate.split("-");
   const p = new URLSearchParams({
@@ -35,7 +36,21 @@ export function buildAbfRequest(input: RatingInput, config: {
   if (config.billingMode === "third-party") {
     if (!config.account) throw new Error("ABF third-party billing account is not configured.");
     p.set("TPBAff", "Y"); p.set("TPBPay", "Y"); p.set("TPBAcct", config.account);
-    p.set("TPBName", config.company || "CW Worldwide");
+    p.set("TPBName", config.company?.trim() || "CW Worldwide");
+    const city = config.billingCity?.trim() || "";
+    const state = config.billingState?.trim().toUpperCase() || "";
+    const zip = config.billingZip?.trim() || "";
+    if ((zip && !/^\d{5}$/.test(zip)) || (state && !/^[A-Z]{2}$/.test(state)) ||
+        (!zip && !(city && state))) {
+      throw new Error("Configure ABF_BILLING_ZIP (5 digits) or both ABF_BILLING_CITY and ABF_BILLING_STATE for the third-party account.");
+    }
+    p.set("TPBCountry", "US");
+    if (zip) p.set("TPBZip", zip);
+    if (city && state) {
+      p.set("TPBCity", city);
+      p.set("TPBState", state);
+    }
+    if (config.billingAddress?.trim()) p.set("TPBAddr", config.billingAddress.trim());
   } else {
     p.set("ShipAff", "Y");
     if (config.account) { p.set("ShipPay", "Y"); p.set("ShipAcct", config.account); }
@@ -124,7 +139,9 @@ export async function rateAbf(input: RatingInput): Promise<CarrierRate[]> {
   if (billingMode !== "shipper" && billingMode !== "third-party")
     throw new Error("Set ABF_BILLING_MODE to the billing arrangement confirmed by ABF.");
   const body = buildAbfRequest(input, { key, billingMode, account: process.env.ABF_ACCOUNT_NUMBER,
-    company: process.env.ABF_COMPANY_NAME, appId: process.env.ABF_APP_ID });
+    company: process.env.ABF_COMPANY_NAME, appId: process.env.ABF_APP_ID,
+    billingCity: process.env.ABF_BILLING_CITY, billingState: process.env.ABF_BILLING_STATE,
+    billingZip: process.env.ABF_BILLING_ZIP, billingAddress: process.env.ABF_BILLING_ADDRESS });
   let response: Response;
   try {
     response = await fetch(endpoint, { method: "POST", body, cache: "no-store",
