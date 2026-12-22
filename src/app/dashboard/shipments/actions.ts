@@ -10,7 +10,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { Prisma } from "@/generated/prisma/client";
-import { readFreightSection, storedAccessorials, readFullShipmentEdit } from "@/lib/shipment-edit";
+import { readFreightItems, storedAccessorials, readFullShipmentEdit } from "@/lib/shipment-edit";
 import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
@@ -147,7 +147,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   await prisma.shipment.update({
     where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
-      ...data, status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
+      ...data, ...readFreightItems(formData), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: (stopLaneChanged(recordStop(shipment, "origin"), origin) || stopLaneChanged(recordStop(shipment, "destination"), destination)) && miles === shipment.miles ? null : miles,
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
@@ -215,7 +215,7 @@ export async function updateShipmentSection(id:string,section:"freight"|"pickup"
  const shipment=await prisma.shipment.findUnique({where:{id},include:{quote:true}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  let data:Prisma.ShipmentUpdateInput;
- if(section==="freight"){data=readFreightSection(form);}
+ if(section==="freight"){data=readFreightItems(form);}
  else {
   if(!["pickup","shipment","delivery"].includes(section))throw new Error("Invalid section.");
   const selected=form.getAll("accessorial").map(k=>{if(!isShipmentAccessorial(k)||shipmentAccessorialCatalog[k].group!==section)throw new Error("Invalid accessorial.");return k;});

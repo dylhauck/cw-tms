@@ -88,3 +88,22 @@ export function readFreightSection(form:FormData){
  const fields=schema.pick({pieces:true,pallets:true,weightLbs:true,pieceType:true,freightClass:true,nmfc:true,description:true}).extend({lengthIn:weight,widthIn:weight,heightIn:weight,miles:count});
  return fields.parse(Object.fromEntries(Object.keys(fields.shape).map(key=>[key,form.get(key)])));
 }
+
+export function readFreightItems(form:FormData){
+ const first=readFreightSection(form);
+ const raw=form.get("extraFreightItems");
+ const extra:unknown=typeof raw==="string"?JSON.parse(raw):[];
+ if(!Array.isArray(extra)||extra.length>49)throw new Error("Invalid freight items.");
+ const rows=[first,...extra.map(row=>{
+  const fields=new FormData();
+  for(const key of ["pieces","pallets","weightLbs","pieceType","freightClass","nmfc","description","lengthIn","widthIn","heightIn"]){
+   if(typeof row?.[key]!=="string")throw new Error("Invalid freight item.");
+   fields.set(key,row[key]);
+  }
+  fields.set("miles","");
+  return readFreightSection(fields);
+ })];
+ const sum=(key:"pieces"|"pallets"|"weightLbs")=>rows.every(r=>r[key]===null)?null:rows.reduce((n,r)=>n+Number(r[key]||0),0);
+ const weightTotal=sum("weightLbs");
+ return {...first,pieces:sum("pieces"),pallets:sum("pallets"),weightLbs:weightTotal===null?null:String(weightTotal),freightItems:rows};
+}

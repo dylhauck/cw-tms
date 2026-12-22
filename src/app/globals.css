@@ -262,3 +262,5 @@ body {
 }
 
 .cw-shipment-pricing-layout{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(0,2.5fr);gap:16px;align-items:start}.cw-shipment-pricing-layout h3{font-size:14px;margin:0 0 8px}.cw-shipment-pricing-layout fieldset{border:0;padding:0;min-width:0}.cw-shipment-pricing-layout input{max-width:100%;box-sizing:border-box}.cw-shipment-pricing-layout .cw-pricing-table td{vertical-align:middle}@media(max-width:1000px){.cw-shipment-pricing-layout{grid-template-columns:1fr 1fr}.cw-shipment-pricing-layout>div:last-child{grid-column:1/-1}}@media(max-width:600px){.cw-shipment-pricing-layout{grid-template-columns:1fr}}
+
+.cw-freight-item-fields select,.cw-freight-item-fields textarea{min-width:0;width:100%;padding:7px 8px;border:1px solid #cfd6da;border-radius:4px;background:#fff;font-size:13px;font-weight:400;color:#253342;box-sizing:border-box}.cw-freight-item-fields{margin-bottom:12px}.cw-add-freight-item{background:#0875c1;color:white;border:1px solid #0875c1;border-radius:4px;padding:8px 12px;font-weight:600;cursor:pointer;margin-bottom:12px}.cw-add-freight-item:disabled{opacity:.5}

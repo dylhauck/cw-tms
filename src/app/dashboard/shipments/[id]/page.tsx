@@ -1,3 +1,4 @@
+import FreightItemFields from "@/components/operations/FreightItemFields";
 import { InlineShipmentSection } from "@/components/operations/InlineShipmentSection";
 import { shipmentAccessorialGroups, shipmentAccessorialColumns, shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
 import ShipmentPricing from "@/components/operations/ShipmentPricing";
@@ -57,6 +58,8 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const freightChanged = !!rating && (shipment.serviceType !== rating.input.serviceType || Number(shipment.pallets) !== rating.input.pallets || Number(shipment.weightLbs) !== rating.input.weightLbs || Number(shipment.freightClass) !== Number(rating.input.freightClass) || (shipment.nmfc || "") !== rating.input.nmfc || (shipment.description || "") !== rating.input.description || shipment.carrier?.scac?.toUpperCase() !== rating.rate.scac.toUpperCase());
   const selectedAccessorials = storedAccessorials(shipment.accessorials) ?? rating?.input.accessorials ?? null;
   const freight = shipment;
+  const freightRows = Array.isArray(shipment.freightItems) && shipment.freightItems.length ? shipment.freightItems as unknown as (typeof shipment)[] : [shipment];
+  const itemFields = freightRows.map(r=>({pallets:String(r.pallets??""),pieces:String(r.pieces??""),pieceType:r.pieceType||"",weightLbs:String(r.weightLbs??""),freightClass:r.freightClass||"",nmfc:r.nmfc||"",lengthIn:String(r.lengthIn??""),widthIn:String(r.widthIn??""),heightIn:String(r.heightIn??""),description:r.description||""}));
   const rateChanged = freightChanged || (!!rating && (Number(shipment.lengthIn) !== rating.input.lengthIn || Number(shipment.widthIn) !== rating.input.widthIn || Number(shipment.heightIn) !== rating.input.heightIn || JSON.stringify([...(selectedAccessorials || [])].sort()) !== JSON.stringify([...rating.input.accessorials].sort()) || shipmentDateInput(shipment.pickupDate) !== rating.input.pickupDate || shipment.customerId !== rating.input.customerId));
   const quoteNumber = effectiveCarrierReference(shipment.carrierQuoteNumberOverride ?? shipment.quote?.carrierQuoteNumberOverride, rating?.rate.quoteNumber);
   const expiration = effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate);
@@ -102,27 +105,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     <StopDetailPanels details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
     <StopSchedulePanels details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
     {editing ? <AccessorialFields selected={selectedAccessorials||[]}/> : <div className="cw-grid-three cw-accessorial-panels">{shipmentAccessorialGroups().map((group,index)=><InlineShipmentSection key={group.title+shipment.updatedAt.toISOString()} title={group.title} version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,(["pickup","shipment","delivery"] as const)[index]):undefined} view={group.keys.some(k=>selectedAccessorials?.includes(k))?<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys.filter(k=>selectedAccessorials?.includes(k))).map(column=><ul className="cw-accessorial-list" key={column[0]}>{column.map(k=><li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul>)}</div>:<p className="cw-muted">{selectedAccessorials?"None selected":"Not recorded"}</p>} fields={<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys).map(column=><div className="cw-edit-accessorials" key={column[0]}>{column.map(k=><label key={k}><input type="checkbox" name="accessorial" value={k} defaultChecked={selectedAccessorials?.includes(k)}/><span>{shipmentAccessorialCatalog[k].label}</span></label>)}</div>)}</div>}/>)}</div>}
-    <div id="freight">{editing ? <Panel title="Items to Ship" icon="freight"><div className="cw-reference-inputs">
-      <label>Pallets<input name="pallets" type="number" min="0" step="1" defaultValue={shipment.pallets??""}/></label>
-      <label>Pieces<input name="pieces" type="number" min="0" step="1" defaultValue={shipment.pieces??""}/></label>
-      <label>Piece Type<select name="pieceType" defaultValue={shipment.pieceType||""}><option value="">Not set</option>{Object.values(PieceType).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-      <label>Total Weight (lb)<input name="weightLbs" type="number" min="0" step="any" defaultValue={shipment.weightLbs?.toString()||""}/></label>
-      <label>Freight Class<input name="freightClass" maxLength={30} defaultValue={shipment.freightClass||""}/></label>
-      <label>NMFC<input name="nmfc" maxLength={50} defaultValue={shipment.nmfc||""}/></label>
-      {([["lengthIn","Length (in)"],["widthIn","Width (in)"],["heightIn","Height (in)"]] as const).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min="0" step="any" defaultValue={shipment[key]?.toString()||""}/></label>)}
-      <label>Mileage<input name="miles" type="number" min="0" step="1" defaultValue={shipment.miles??""}/></label>
-      <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
-    </div></Panel> : <InlineShipmentSection key={shipment.updatedAt.toISOString()} title="Items to Ship" freight version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,"freight"):undefined} view={<FreightTable freight={freight} rating={rating} selectedAccessorials={selectedAccessorials} bare/>} fields={<div className="cw-reference-inputs">
-      <label>Pallets<input name="pallets" type="number" min="0" step="1" defaultValue={shipment.pallets??""}/></label>
-      <label>Pieces<input name="pieces" type="number" min="0" step="1" defaultValue={shipment.pieces??""}/></label>
-      <label>Piece Type<select name="pieceType" defaultValue={shipment.pieceType||""}><option value="">Not set</option>{Object.values(PieceType).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-      <label>Total Weight (lb)<input name="weightLbs" type="number" min="0" step="any" defaultValue={shipment.weightLbs?.toString()||""}/></label>
-      <label>Freight Class<input name="freightClass" maxLength={30} defaultValue={shipment.freightClass||""}/></label>
-      <label>NMFC<input name="nmfc" maxLength={50} defaultValue={shipment.nmfc||""}/></label>
-      {([["lengthIn","Length (in)"],["widthIn","Width (in)"],["heightIn","Height (in)"]] as const).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min="0" step="any" defaultValue={shipment[key]?.toString()||""}/></label>)}
-      <label>Mileage<input name="miles" type="number" min="0" step="1" defaultValue={shipment.miles??""}/></label>
-      <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
-    </div>}/>}</div>
+    <div id="freight">{editing ? <Panel title="Items to Ship" icon="freight"><FreightItemFields initial={itemFields} miles={String(shipment.miles??"")}/></Panel> : <InlineShipmentSection key={shipment.updatedAt.toISOString()} title="Items to Ship" freight version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,"freight"):undefined} view={<FreightTable freight={freight} items={freightRows} rating={rating} selectedAccessorials={selectedAccessorials} bare/>} fields={<FreightItemFields initial={itemFields} miles={String(shipment.miles??"")}/>}/>}</div>
     <div id="pricing"><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} customer={shipment.customer.name} status={statusLabel(shipment.status)} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
     <RecordFooter createdAt={shipment.createdAt} updatedAt={shipment.updatedAt} />
   </>;

@@ -380,6 +380,7 @@ model Shipment {
   linehaulPickupNumber String?
   scheduleDetails Json?
   pricingDetails Json?
+  freightItems Json?
   proNumber       String?
   bolNumber       String?
   poNumber        String?
