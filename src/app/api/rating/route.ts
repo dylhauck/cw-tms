@@ -18,7 +18,9 @@ export async function POST(request: Request) {
   try {
     const parsed = readRatingInput(await request.formData());
     if (!parsed.success) return NextResponse.json({ error: "Enter a customer, US origin and destination, pickup date, pallet count, total weight, all three per-pallet dimensions and freight class." }, { status: 400 });
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = (name: string) => parts.find(p => p.type === name)?.value;
+    const today = [part("year"), part("month"), part("day")].join("-");
     if (parsed.data.pickupDate < today) return NextResponse.json({ error: "Pickup date cannot be in the past." }, { status: 400 });
     const result = await getLtlRates(parsed.data);
     return NextResponse.json({ rates: result.rates.map(rate => ({ ...rate, token: signRate(parsed.data, rate, session.user.id) })), errors: result.errors }, { headers: { "Cache-Control": "no-store" } });

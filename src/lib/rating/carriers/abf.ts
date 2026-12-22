@@ -73,7 +73,8 @@ export function parseAbfResponse(xml: string): CarrierRate[] {
   if (xml.length > 1000000 || /<!DOCTYPE|<!ENTITY/i.test(xml) || !/^\s*(?:<\?xml[^?]*\?>\s*)?<ABF(?:\s[^>]*)?>[\s\S]*<\/ABF>\s*$/i.test(xml))
     throw new Error("ABF returned an unexpected response.");
   const root = section(xml, "ABF");
-  const errors = field(root, "NUMERRORS");
+  const topLevel = root.replace(/<(SHIP|CONS|TPB)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  const errors = field(topLevel, "NUMERRORS");
   if (errors !== "0") {
     // Carrier error text can echo account information. Return codes only.
     const codes = blocks(root, "ERROR").map(e => field(e, "ERRORCODE")).filter(c => /^[a-z0-9_-]{1,20}$/i.test(c));
@@ -98,7 +99,7 @@ export function parseAbfResponse(xml: string): CarrierRate[] {
     const time = field(option, "GUARANTEEDBYTIME"), deliveryDate = field(option, "GUARANTEEDDELDATE");
     const amount = field(option, "GUARANTEEDCHARGE");
     if (!time || !deliveryDate || !amount) return [];
-    return [{ ...standard, service: "Guaranteed by " + time, deliveryDate, deliveryTime: time,
+    return [{ ...standard, service: "Guaranteed by " + (/^\d{4}$/.test(time) ? time.slice(0, 2) + ":" + time.slice(2) : time), deliveryDate, deliveryTime: time,
       buyRate: money(amount), charges: [], notes: ["Guaranteed service requires the carrier quote reference and delivery commitment on the BOL."] }];
   });
   return [standard, ...guarantees];

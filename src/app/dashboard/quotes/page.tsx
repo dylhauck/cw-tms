@@ -74,6 +74,7 @@ export default async function QuotesPage({
       createdAt: "desc",
     },
     include: {
+      carrier: true,
       customer: true,
       requestedBy: true,
       assignedTo: true,
@@ -344,7 +345,7 @@ export default async function QuotesPage({
                             Carrier
                           </p>
                           <p className="mt-1">
-                            {quote.shipment?.carrier?.name || "Unassigned"}
+                            {quote.shipment?.carrier?.name || quote.carrier?.name || "Unassigned"}
                           </p>
                         </div>
 

@@ -92,6 +92,7 @@ const freightClasses = [
   "400",
   "300",
   "250",
+  "200",
   "175",
   "150",
   "125",
@@ -300,7 +301,8 @@ export default function QuoteForm({
 });
 
   const [freight, setFreight] = useState<FreightState>(
-  calculateDensity({
+  {
+  ...calculateDensity({
     commodity: quote?.description || "",
     freightClass: quote?.freightClass || "",
     nmfc: quote?.nmfc || "",
@@ -312,7 +314,9 @@ export default function QuoteForm({
     heightIn: quote?.heightIn || "",
     cubicFeet: "",
     pcf: "",
-  })
+  }),
+  ...(quote?.freightClass ? { freightClass: quote.freightClass } : {}),
+  }
 );
 
   const selectedCustomer = useMemo(
@@ -440,7 +444,7 @@ export default function QuoteForm({
       [field]: value,
     };
 
-    setFreight(field === "freightClass" ? nextFreight : calculateDensity(nextFreight));
+    setFreight(["pallets", "weightLbs", "lengthIn", "widthIn", "heightIn"].includes(field) ? calculateDensity(nextFreight) : nextFreight);
   }
 
   function applyOrigin(locationId: string) {
@@ -962,7 +966,7 @@ export default function QuoteForm({
         />
       </div>
 
-      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
+      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
       <div className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>

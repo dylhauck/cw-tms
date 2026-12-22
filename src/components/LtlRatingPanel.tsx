@@ -6,8 +6,9 @@ import { accessorials, type RatedOption, type RatingResponse, type SavedRating }
 const money = (value: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value));
 const button = "rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white disabled:opacity-50";
 
-export default function LtlRatingPanel({ revision, saved, selected, onSelect }: {
+export default function LtlRatingPanel({ revision, initialRating, saved, selected, onSelect }: {
   revision: string;
+  initialRating?: SavedRating | null;
   saved?: SavedRating | null;
   selected: RatedOption | null;
   onSelect: (rate: RatedOption) => void;
@@ -36,10 +37,10 @@ export default function LtlRatingPanel({ revision, saved, selected, onSelect }: 
       <h2 className="text-xl font-bold text-[#111111]">LTL Carrier Rates</h2>
       <p className="mt-2 text-sm text-[#5F6B66]">Live ABF rates for US palletized freight with one freight class and identical pallet dimensions. For other freight or services not listed, enter a manual rate.</p>
       <label className="mt-4 block text-sm font-bold">Pickup Date
-        <input name="ratingPickupDate" type="date" defaultValue={saved?.input.pickupDate || ""} className="ml-3 rounded-xl border border-[#D8DCD8] bg-white px-3 py-2" />
+        <input name="ratingPickupDate" type="date" defaultValue={initialRating?.input.pickupDate || ""} className="ml-3 rounded-xl border border-[#D8DCD8] bg-white px-3 py-2" />
       </label>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        {Object.entries(accessorials).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name={"rating_" + key} defaultChecked={saved?.input.accessorials.some(a => a === key) || false} />{label}</label>)}
+        {Object.entries(accessorials).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name={"rating_" + key} defaultChecked={initialRating?.input.accessorials.some(a => a === key) || false} />{label}</label>)}
       </div>
       <button type="button" onClick={getRates} disabled={loading} className={"mt-4 " + button}>{loading ? "Getting rates..." : "Get LTL Rates"}</button>
       <div aria-live="polite">
