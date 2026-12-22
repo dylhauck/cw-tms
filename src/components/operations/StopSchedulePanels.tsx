@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 import { Panel, Fields, display } from "./RecordView";
-import { scheduleFields, type ScheduleDetails, type ScheduleSide } from "@/lib/stop-schedule";
+import { scheduleFields, populatedScheduleFields, type ScheduleDetails, type ScheduleSide } from "@/lib/stop-schedule";
 
 type SaveAction = (side:ScheduleSide,form:FormData)=>Promise<void>;
 
@@ -13,6 +13,7 @@ function SchedulePanel({side,details,fullEdit,saveAction}:{side:ScheduleSide;det
   const [error,setError]=useState("");
   const title=side==="pickup"?"Pickup Information":"Delivery Information";
   const fields=scheduleFields[side];
+  const visibleFields=populatedScheduleFields(side,details);
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(!saveAction||pending)return;
@@ -31,12 +32,12 @@ function SchedulePanel({side,details,fullEdit,saveAction}:{side:ScheduleSide;det
     {fullEdit?inputs:editing?<form className="cw-reference-inline-form" onSubmit={submit}><fieldset disabled={pending}>
       {inputs}{error&&<p className="cw-alert" role="alert">{error}</p>}
       <div className="cw-reference-inline-actions"><button type="button" className="cw-secondary" onClick={()=>setEditing(false)}>Cancel</button><button type="submit" className="cw-primary">{pending?"Saving...":"Save"}</button></div>
-    </fieldset></form>:<Fields columns={4} items={fields.map(field=>{
+    </fieldset></form>:visibleFields.length ? <Fields columns={4} items={visibleFields.map(field=>{
       const value=details[field.key];
       const formatted=field.type==="date"&&value?value.slice(5,7)+"/"+value.slice(8,10)+"/"+value.slice(0,4):value;
       return [field.label,display(formatted)];
-    })}/>}
-    <p className="cw-muted cw-schedule-note">Times are local to the {side} location.</p>
+    })}/> : <p className="cw-muted">No schedule information entered.</p>}
+    {(fullEdit || editing || visibleFields.some(field=>field.type==="time")) && <p className="cw-muted cw-schedule-note">Times are local to the {side} location.</p>}
   </Panel>;
 }
 

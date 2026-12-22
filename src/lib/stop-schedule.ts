@@ -40,6 +40,14 @@ export type ScheduleSide = keyof typeof scheduleFields;
 export type ScheduleDetails = Partial<Record<(typeof scheduleFields)[ScheduleSide][number]["key"], string>>;
 const allFields = [...scheduleFields.pickup, ...scheduleFields.delivery];
 
+/** Read-only schedule panels show populated values, never empty placeholders. */
+export function populatedScheduleFields(side: ScheduleSide, details: ScheduleDetails) {
+  return scheduleFields[side].filter(field => {
+    const value = details[field.key];
+    return typeof value === "string" && value.trim() !== "";
+  });
+}
+
 function validValue(field: Field, value: string) {
   if (value === "") return true;
   if (field.type === "date") {

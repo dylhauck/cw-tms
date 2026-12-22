@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {readSchedule,validateSchedule,quoteSchedule,shipmentSchedule,shipmentScheduleDates,scheduleFields} from "./stop-schedule";
+import {readSchedule,validateSchedule,quoteSchedule,shipmentSchedule,shipmentScheduleDates,scheduleFields,populatedScheduleFields} from "./stop-schedule";
 
 test("pickup and delivery have all requested fields; side-specific edits do not change the other stop",()=>{
   assert.equal(scheduleFields.pickup.length,14);
@@ -36,4 +36,14 @@ test("quote manual dates override rate defaults and explicit blanks stay blank",
   assert.equal(details.deliveryDate,"2026-12-25");
   assert.equal(details.estimatedTransitDays,"1");
   assert.equal(shipmentScheduleDates(details).pickupDate,null);
+});
+
+test("read-only schedules omit blank fields while retaining order, midnight and zero transit days",()=>{
+  const details={pickupDate:"2026-12-23",pickupReadyTime:"00:00",pickupCloseDate:"2026-12-23",actualPickup:"",pickupArrivalTime:"",estimatedTransitDays:"0",carrierPickupWeight:" ",deliveryDate:"2026-12-24",deliveryAppointmentDate:"",deliveryAppointmentStartTime:"",actualDelivery:"",deliverySignedBy:""};
+  assert.deepEqual(populatedScheduleFields("pickup",details).map(field=>field.key),["pickupDate","pickupReadyTime","pickupCloseDate","estimatedTransitDays"]);
+  assert.deepEqual(populatedScheduleFields("delivery",details).map(field=>field.key),["deliveryDate"]);
+  assert.deepEqual(populatedScheduleFields("delivery",{...details,actualDelivery:"2026-12-24",deliverySignedBy:"Receiving"}).map(field=>field.key),["deliveryDate","actualDelivery","deliverySignedBy"]);
+  assert.deepEqual(populatedScheduleFields("pickup",{}),[]);
+  assert.equal(scheduleFields.pickup.length,14);
+  assert.equal(scheduleFields.delivery.length,13);
 });
