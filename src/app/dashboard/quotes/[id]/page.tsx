@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, StopCard } from "@/components/operations/RecordView";
+import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, ShipmentReferences, StopCard } from "@/components/operations/RecordView";
 import { updateQuoteStatus } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,10 +25,14 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     <div className="cw-record-tools"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a></div>
     <div className="cw-grid-overview">
       <CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} />
-      <div id="references"><Panel title="Shipment References" icon="references">
-        <Fields columns={3} items={[["CW Quote #", quote.quoteNumber], ["API Quote #", display(rating?.rate.quoteNumber)], ["Carrier", display(quote.carrier?.name || rating?.rate.carrier)], ["Service level", display(rating?.rate.service)], ["Rate expiration", display(rating?.rate.expirationDate)], ["Linked shipment", quote.shipment ? <Link className="cw-text-link" href={"/dashboard/shipments/" + quote.shipment.id}>{quote.shipment.shipmentNumber}</Link> : "—"]]} />
-        {rating && <p className="cw-muted cw-pricing-note">Carrier quotation only. Recheck rate validity before tendering.</p>}
-      </Panel></div>
+      <div id="references"><ShipmentReferences
+        shipperReference={quote.shipment ? quote.shipment.shipperReference : quote.shipperReference}
+        poNumber={quote.shipment ? quote.shipment.poNumber : quote.poNumber}
+        loadReleaseNumber={quote.shipment ? quote.shipment.loadReleaseNumber : quote.loadReleaseNumber}
+        quoteNumber={rating?.rate.quoteNumber} expirationDate={rating?.rate.expirationDate}
+        carrier={quote.carrier?.name || rating?.rate.carrier} proNumber={quote.shipment?.proNumber}
+        action={editable ? <Link className="cw-text-link" href={editHref + "#shipment-references"}>Edit</Link> : null}
+      /></div>
       <div className="cw-stack">
         {rating?.input.accessorials.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}
         {editable && <Panel title="Quote Action"><QuoteStatusForm currentStatus={quote.status} action={updateQuoteStatus.bind(null, quote.id)} /></Panel>}

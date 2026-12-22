@@ -157,3 +157,17 @@ body {
 @media (max-width: 380px) {
   .cw-customer-contact-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Shipment references: customer references first; carrier identifiers on their own row. */
+.cw-reference-main .cw-fields { gap: 10px 14px; }
+.cw-reference-carrier { margin-top: 12px; padding-top: 12px; border-top: 1px solid #cdd4d8; }
+.cw-reference-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+.cw-reference-inputs label { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; color: #53616d; }
+.cw-reference-inputs input { min-width: 0; width: 100%; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: #fff; font-size: 13px; font-weight: 400; color: #253342; }
+.cw-reference-edit { margin-top: 12px; }
+.cw-reference-edit summary { cursor: pointer; color: #0f6b31; font-weight: 600; font-size: 12px; }
+.cw-reference-form { margin-top: 10px; display: grid; gap: 10px; }
+.cw-reference-form > button { justify-self: start; cursor: pointer; }
+#shipment-references { scroll-margin-top: 110px; }
+@media (max-width: 700px) { .cw-reference-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

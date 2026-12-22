@@ -151,6 +151,9 @@ export default async function EditQuotePage({
             nmfc: quote.nmfc,
             description: quote.description,
 
+            shipperReference: quote.shipperReference,
+            poNumber: quote.poNumber,
+            loadReleaseNumber: quote.loadReleaseNumber,
             savedRating: parsedRating.success ? parsedRating.data : null,
             buyRate: quote.buyRate?.toString() || null,
             sellRate: quote.sellRate?.toString() || null,

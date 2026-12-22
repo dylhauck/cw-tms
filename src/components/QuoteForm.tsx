@@ -250,6 +250,9 @@ type QuoteFormQuote = {
   buyRate: string | null;
   sellRate: string | null;
   savedRating?: SavedRating | null;
+  shipperReference?: string | null;
+  poNumber?: string | null;
+  loadReleaseNumber?: string | null;
 
   notes: string | null;
   miles: number | null;
@@ -585,6 +588,15 @@ export default function QuoteForm({
           ))}
         </select>
       </div>
+
+      <section id="shipment-references" className="cw-panel">
+        <header className="cw-panel-header"><h2>Shipment References</h2></header>
+        <div className="cw-panel-body cw-reference-inputs">
+          <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={quote?.shipperReference || ""} /></label>
+          <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={quote?.poNumber || ""} /></label>
+          <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={quote?.loadReleaseNumber || ""} /></label>
+        </div>
+      </section>
 
       <div className="grid gap-6 border-t border-[#D8DCD8] pt-6 xl:grid-cols-2">
         <div className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">

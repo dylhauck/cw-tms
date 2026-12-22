@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
-import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, statusLabel, StopCard } from "@/components/operations/RecordView";
-import { cancelShipment } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, ShipmentReferences, statusLabel, StopCard } from "@/components/operations/RecordView";
+import { cancelShipment, updateShipmentReferences } from "../actions";
 
 export default async function ShipmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,9 +25,24 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
     <div className="cw-record-tools"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#tracking">Tracking</a><a href="#documents">Documents <span>{shipment.documents.length}</span></a><a href="#activity">Activity Log <span>{shipment.activityLogs.length}</span></a></div>
     <div className="cw-grid-overview">
       <CustomerCard customer={shipment.customer} contact={shipment.quote?.requestedBy} assignedTo={shipment.assignedTo} createdBy={shipment.createdBy} />
-      <div id="references"><Panel title="Shipment References" icon="references">
-        <Fields columns={3} items={[["API Quote #", display(rating?.rate.quoteNumber)], ["BOL #", shipment.bolNumber || shipment.shipmentNumber], ["PRO #", display(shipment.proNumber)], ["PO #", display(shipment.poNumber)], ["Tracking #", display(shipment.trackingNumber)], ["Container #", display(shipment.containerNumber)], ["CW Quote #", shipment.quote ? <Link className="cw-text-link" href={"/dashboard/quotes/" + shipment.quote.id}>{shipment.quote.quoteNumber}</Link> : "—"], ["Carrier", display(shipment.carrier?.name)], ["Rate expiration", display(rating?.rate.expirationDate)]]} />
-      </Panel></div>
+      <div id="references"><ShipmentReferences
+        shipperReference={shipment.shipperReference} poNumber={shipment.poNumber}
+        loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={rating?.rate.quoteNumber}
+        expirationDate={rating?.rate.expirationDate} carrier={shipment.carrier?.name} proNumber={shipment.proNumber}
+      >
+        {shipment.status !== "CANCELLED" && <details className="cw-reference-edit">
+          <summary>Edit references</summary>
+          <form action={updateShipmentReferences.bind(null, shipment.id)} className="cw-reference-form">
+            <div className="cw-reference-inputs">
+              <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={shipment.shipperReference || ""} /></label>
+              <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={shipment.poNumber || ""} /></label>
+              <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={shipment.loadReleaseNumber || ""} /></label>
+              <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={shipment.proNumber || ""} /></label>
+            </div>
+            <button className="cw-primary" type="submit">Save References</button>
+          </form>
+        </details>}
+      </ShipmentReferences></div>
       <Panel title="Alerts">
         {rating?.input.accessorials.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}

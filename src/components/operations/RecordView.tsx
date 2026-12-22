@@ -40,6 +40,27 @@ export function Fields({ items, columns = 2 }: { items: [string, ReactNode][]; c
     {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>)}
   </dl>;
 }
+export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumber, quoteNumber, expirationDate, carrier, proNumber, action, children }: {
+  shipperReference?: string | null; poNumber?: string | null; loadReleaseNumber?: string | null;
+  quoteNumber?: string | null; expirationDate?: string | null; carrier?: string | null; proNumber?: string | null;
+  action?: ReactNode; children?: ReactNode;
+}) {
+  return <Panel title="Shipment References" icon="references" action={action}>
+    <div className="cw-reference-main">
+      <Fields columns={3} items={[
+        ["Shipper Reference", display(shipperReference)],
+        ["Purchase Order", display(poNumber)],
+        ["Load Release Number", display(loadReleaseNumber)],
+        ["Quote Number", display(quoteNumber)],
+        ["Quote Expiration Date", display(expirationDate)],
+      ]} />
+    </div>
+    <div className="cw-reference-carrier">
+      <Fields columns={2} items={[["Carrier", display(carrier)], ["PRO Number", display(proNumber)]]} />
+    </div>
+    {children}
+  </Panel>;
+}
 export function RecordHeader({ kind, number, serviceType, status, backHref, actions }: {
   kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; backHref: string; actions?: ReactNode;
 }) {

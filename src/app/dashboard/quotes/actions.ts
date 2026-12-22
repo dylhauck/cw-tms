@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readCustomerReferences } from "@/lib/shipment-references";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
 import { verifyRate } from "@/lib/rating/engine";
 
@@ -140,6 +141,7 @@ export async function createQuote(formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      ...readCustomerReferences(formData),
       ...ratingData,
       sellRate,
       buyRate,
@@ -225,6 +227,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      ...readCustomerReferences(formData),
       ...ratingData,
       sellRate,
       buyRate,
@@ -275,6 +278,9 @@ export async function convertQuoteToShipment(quoteId: string) {
         carrierId: quote.carrierId,
         pickupDate: ratingPickupDate(quote.carrierRateDetails),
         bolNumber: quote.quoteNumber,
+        shipperReference: quote.shipperReference,
+        poNumber: quote.poNumber,
+        loadReleaseNumber: quote.loadReleaseNumber,
 
         customerId: quote.customerId,
         quoteId: quote.id,
@@ -392,6 +398,9 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           carrierId: quote.carrierId,
           pickupDate: ratingPickupDate(quote.carrierRateDetails),
           bolNumber: quote.quoteNumber,
+          shipperReference: quote.shipperReference,
+          poNumber: quote.poNumber,
+          loadReleaseNumber: quote.loadReleaseNumber,
 
           customerId: quote.customerId,
           quoteId: quote.id,
