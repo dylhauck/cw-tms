@@ -36,11 +36,11 @@ export default function LtlRatingPanel({ revision, initialRating, saved, selecte
     <div ref={panel} className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">
       <h2 className="text-xl font-bold text-[#111111]">LTL Carrier Rates</h2>
       <p className="mt-2 text-sm text-[#5F6B66]">Live ABF rates for US palletized freight with one freight class and identical pallet dimensions. For other freight or services not listed, enter a manual rate.</p>
-      <label className="mt-4 block text-sm font-bold">Pickup Date
+      <label className="mt-4 text-sm font-bold" style={{ display: "flex", alignItems: "center", gap: "12px" }}>Pickup Date
         <input name="ratingPickupDate" type="date" defaultValue={initialRating?.input.pickupDate || ""} className="ml-3 rounded-xl border border-[#D8DCD8] bg-white px-3 py-2" />
       </label>
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        {Object.entries(accessorials).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name={"rating_" + key} defaultChecked={initialRating?.input.accessorials.some(a => a === key) || false} />{label}</label>)}
+      <div className="mt-4" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px 20px" }}>
+        {Object.entries(accessorials).map(([key, label]) => <label key={key} className="text-sm" style={{ display: "flex", alignItems: "center", gap: "8px" }}><input type="checkbox" name={"rating_" + key} defaultChecked={initialRating?.input.accessorials.some(a => a === key) || false} />{label}</label>)}
       </div>
       <button type="button" onClick={getRates} disabled={loading} className={"mt-4 " + button}>{loading ? "Getting rates..." : "Get LTL Rates"}</button>
       <div aria-live="polite">
