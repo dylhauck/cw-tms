@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readStopDetailSection, type StopDetailSection } from "@/lib/stop-details";
+import { readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { Prisma } from "@/generated/prisma/client";
 import { readFullShipmentEdit, updateScheduledDate } from "@/lib/shipment-edit";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
@@ -108,8 +108,9 @@ export async function updateShipmentStop(recordId: string, kind: StopKind, formD
     where: { id: record.id, status: { not: "CANCELLED" } },
     data: {
       ...stopUpdateData(kind, stop),
+      ...readStopDetailSection(formData, kind, "contact"),
       ...(laneChanged ? { miles: null } : {}),
-      activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
+      activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address and contact information." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
     },
   });
   revalidatePath("/dashboard/shipments");
@@ -151,18 +152,18 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   revalidatePath("/dashboard/shipments/" + shipmentId);
 }
 
-export async function updateShipmentStopDetails(id: string, kind: StopKind, section: StopDetailSection, formData: FormData) {
+export async function updateShipmentStopDetails(id: string, kind: StopKind, section: StopDetailSection | "notes", formData: FormData) {
   const session = await requireStaffSession();
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
   if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_SHIPMENTS" && !p.enabled))
     throw new Error("Location detail editing is not permitted.");
-  const details = readStopDetailSection(formData, kind, section);
+  const details = section === "notes" ? readStopNotes(formData, kind) : readStopDetailSection(formData, kind, section);
   if (!Object.keys(details).length) throw new Error("No location details supplied.");
   const record = await prisma.shipment.findUnique({ where: { id } });
   if (!record || record.status === "CANCELLED") throw new Error("Location details cannot be edited.");
   await prisma.shipment.update({
     where: { id, status: { not: "CANCELLED" } },
-    data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
+    data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : section === "notes" ? "internal notes and instructions" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
   });
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/" + id);

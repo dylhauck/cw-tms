@@ -108,9 +108,10 @@ export function StopMapLink({ stop }: { stop: StopAddress }) {
   const url = stopMapUrl(stop);
   return url ? <a className="cw-text-link cw-stop-map" href={url} target="_blank" rel="noreferrer">View map ↗</a> : null;
 }
-export function StopCard({ title, action, ...stop }: StopAddress & { title: string; action?: ReactNode }) {
+export function StopCard({ title, action, children, ...stop }: StopAddress & { title: string; action?: ReactNode; children?: ReactNode }) {
   return <Panel title={title} icon="stop" titleAside={<StopMapLink stop={stop} />} action={action}>
     <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{formatStopAddress(stop) || "No address entered"}</address></div>
+    {children}
   </Panel>;
 }
 type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };

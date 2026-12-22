@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readStopDetails, readStopDetailSection, pickStopDetails } from "./stop-details";
+import { readStopDetails, readStopDetailSection, readStopNotes, pickStopDetails } from "./stop-details";
 import { shipmentAccessorialCatalog, shipmentAccessorialGroups, shipmentAccessorialColumns, type ShipmentAccessorial } from "./shipment-accessorials";
 import { accessorials as apiAccessorials } from "./rating/types";
 import { readShipmentEdit, readFullShipmentEdit, shipmentDateInput, updateScheduledDate, storedAccessorials } from "./shipment-edit";
@@ -121,4 +121,17 @@ test("accessorial columns contain no more than six entries and retain sorted ord
   assert.deepEqual(groups.map(group => shipmentAccessorialColumns(group.keys).map(c => c.length)), [[6,2],[6,6,5],[6,2]]);
   for (const group of groups) assert.deepEqual(shipmentAccessorialColumns(group.keys).flat(), group.keys);
   assert.deepEqual(shipmentAccessorialColumns([]), []);
+});
+
+
+test("combined notes and contact edits are confined to their own stop and section", () => {
+  const data = new FormData();
+  data.set("originContactName", "Shipping");
+  data.set("originInternalNotes", "Private note");
+  data.set("originInstructions", "Call on arrival");
+  data.set("destinationInternalNotes", "Receiving note");
+  data.set("destinationInstructions", " ");
+  assert.deepEqual(readStopDetailSection(data, "origin", "contact"), {originContactName: "Shipping"});
+  assert.deepEqual(readStopNotes(data, "origin"), {originInternalNotes: "Private note", originInstructions: "Call on arrival"});
+  assert.deepEqual(readStopNotes(data, "destination"), {destinationInternalNotes: "Receiving note", destinationInstructions: null});
 });

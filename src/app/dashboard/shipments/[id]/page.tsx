@@ -42,6 +42,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   ]) : [[],[],[],[]];
   const parsed = savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const stopDetails = pickStopDetails(shipment);
   const origin = recordStop(shipment, "origin");
   const destination = recordStop(shipment, "destination");
   const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
@@ -84,12 +85,12 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     </div>
     <Panel title="Customer Notes" icon="notes">{editing ? <label className="cw-edit-notes">Notes<textarea name="notes" rows={3} maxLength={10000} defaultValue={shipment.notes||""}/></label> : <p className="cw-preline">{shipment.notes || "No notes added."}</p>}</Panel>
     <div className="cw-grid-two">
-      {editing ? <><StopFields title="First Pickup" prefix="origin" stop={origin}/><StopFields title="Last Drop" prefix="destination" stop={destination}/></> : <>
-        <StopAddressEditor title="First Pickup" {...origin} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"origin") : undefined}/>
-        <StopAddressEditor title="Last Drop" {...destination} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"destination") : undefined}/>
+      {editing ? <><StopFields title="First Pickup" prefix="origin" stop={origin} details={stopDetails}/><StopFields title="Last Drop" prefix="destination" stop={destination} details={stopDetails}/></> : <>
+        <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"origin") : undefined}/>
+        <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"destination") : undefined}/>
       </>}
     </div>
-    <StopDetailPanels details={pickStopDetails(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
+    <StopDetailPanels details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled pickup date<input type="date" name="pickupDate" defaultValue={shipmentDateInput(shipment.pickupDate)}/></label><label>Actual pickup date<input type="date" name="actualPickup" defaultValue={shipmentDateInput(shipment.actualPickup)}/></label></div> : <Fields items={[["Scheduled pickup date",dateOnly(shipment.pickupDate)],["Actual pickup",dateTime(shipment.actualPickup)],["Advertised transit",display(rating?.rate.transit)]]}/>}</Panel>
       <Panel title="Delivery Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled delivery date<input type="date" name="deliveryDate" defaultValue={shipmentDateInput(shipment.deliveryDate)}/></label><label>Actual delivery date<input type="date" name="actualDelivery" defaultValue={shipmentDateInput(shipment.actualDelivery)}/></label></div> : <Fields items={[["Scheduled delivery date",dateOnly(shipment.deliveryDate)],["Actual delivery",dateTime(shipment.actualDelivery)],["Carrier estimated delivery",display(rating?.rate.deliveryDate)]]}/>}</Panel>

@@ -5,10 +5,13 @@ import { Pencil } from "lucide-react";
 import { countries } from "@/lib/countries";
 import { normalizeCountry, type StopAddress } from "@/lib/stop-address";
 import { Panel, StopCard, StopMapLink } from "./RecordView";
+import { StopContactInformation } from "./StopDetailPanels";
+import type { StopDetails } from "@/lib/stop-details";
+import type { StopKind } from "@/lib/stop-address";
 
-type Props = StopAddress & { title: string; saveAction?: (formData: FormData) => Promise<void> };
+type Props = StopAddress & { title: string; kind: StopKind; details: StopDetails; saveAction?: (formData: FormData) => Promise<void> };
 
-export default function StopAddressEditor({ title, saveAction, ...stop }: Props) {
+export default function StopAddressEditor({ title, kind, details, saveAction, ...stop }: Props) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -27,7 +30,7 @@ export default function StopAddressEditor({ title, saveAction, ...stop }: Props)
         await saveAction(data);
         setEditing(false);
       } catch {
-        setError("Unable to save the address. Check the fields and try again.");
+        setError("Unable to save the address and contact information. Check the fields and try again.");
       }
     });
   }
@@ -36,7 +39,7 @@ export default function StopAddressEditor({ title, saveAction, ...stop }: Props)
     title={editing ? "Cancel editing" : "Edit address"} aria-expanded={editing}
     onClick={toggleEditing} disabled={pending}><Pencil size={15} aria-hidden="true" /></button> : null;
 
-  if (!editing || !saveAction) return <StopCard title={title} {...stop} action={pencil} />;
+  if (!editing || !saveAction) return <StopCard title={title} {...stop} action={pencil}><StopContactInformation kind={kind} details={details}/></StopCard>;
   const country = normalizeCountry(stop.country);
   return <Panel title={title} icon="stop" titleAside={<StopMapLink stop={stop} />} action={pencil}>
     <form className="cw-reference-inline-form" onSubmit={submit}>
@@ -54,6 +57,7 @@ export default function StopAddressEditor({ title, saveAction, ...stop }: Props)
             {countries.map(c => <option key={c.value} value={c.value}>{c.value === "US" ? "USA" : c.label}</option>)}
           </select></label>
         </div>
+        <StopContactInformation kind={kind} details={details} editing/>
         <p className="cw-muted cw-pricing-note">Address changes may affect mileage and carrier pricing.</p>
         {error && <p className="cw-alert" role="alert">{error}</p>}
         <div className="cw-reference-inline-actions">

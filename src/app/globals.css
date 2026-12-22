@@ -225,3 +225,12 @@ body {
 @media (max-width: 460px) {
   .cw-accessorial-columns { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Keep each stop's contact data within its address panel and both note fields together. */
+.cw-stop-contact { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e6e8; min-width: 0; }
+.cw-stop-contact > h3 { margin: 0 0 8px; border-bottom: 0; padding-bottom: 0; }
+.cw-stop-contact .cw-fields dd { overflow-wrap: anywhere; }
+.cw-stop-notes { display: grid; gap: 12px; }
+.cw-stop-notes > div + div { padding-top: 10px; border-top: 1px solid #e2e6e8; }
+.cw-stop-notes .cw-preline { padding-top: 5px; overflow-wrap: anywhere; }

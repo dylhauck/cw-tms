@@ -21,6 +21,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   if (!quote) notFound();
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const stopDetails = pickStopDetails(quote);
   const origin = recordStop(quote, "origin");
   const destination = recordStop(quote, "destination");
   const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
@@ -53,10 +54,10 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     </div>
     <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{quote.notes || "No notes added."}</p></Panel>
     <div className="cw-grid-two">
-      <StopAddressEditor title="First Pickup" {...origin} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "origin") : undefined} />
-      <StopAddressEditor title="Last Drop" {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />
+      <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "origin") : undefined} />
+      <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />
     </div>
-    <StopDetailPanels details={pickStopDetails(quote)} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
+    <StopDetailPanels details={stopDetails} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates"><Fields items={[["Requested pickup date", display(rating?.input.pickupDate)], ["Advertised transit", display(rating?.rate.transit)]]} /></Panel>
       <Panel title="Delivery Information" icon="dates"><Fields items={[["Estimated delivery date", display(rating?.rate.deliveryDate)], ["Service level", display(rating?.rate.service)]]} /></Panel>

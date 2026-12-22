@@ -54,3 +54,12 @@ export function pickStopDetails(record: StopDetails): StopDetails {
   }
   return result;
 }
+
+
+/** The notes box edits both note fields together, without modifying contacts or the other stop. */
+export function readStopNotes(form: FormData, kind: StopKind): StopDetails {
+  return {
+    ...readStopDetailSection(form, kind, "internal"),
+    ...readStopDetailSection(form, kind, "instructions"),
+  };
+}

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { countries } from "@/lib/countries";
-import StopDetailPanels from "./operations/StopDetailPanels";
+import StopDetailPanels, { StopContactInformation } from "./operations/StopDetailPanels";
 import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
 import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
@@ -658,6 +658,7 @@ export default function QuoteForm({
               ))}
             </select>
           </div>
+          <StopContactInformation kind="origin" details={quote?.stopDetails || {}} editing/>
         </div>
 
         <div className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">
@@ -771,8 +772,11 @@ export default function QuoteForm({
               ))}
             </select>
           </div>
+          <StopContactInformation kind="destination" details={quote?.stopDetails || {}} editing/>
         </div>
       </div>
+
+      <StopDetailPanels details={quote?.stopDetails || {}} fullEdit />
 
       <input name="miles" type="hidden" value={miles} />
 
@@ -792,8 +796,6 @@ export default function QuoteForm({
           </p>
         </div>
       </div>
-
-      <StopDetailPanels details={quote?.stopDetails || {}} fullEdit />
 
       <div className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Freight Details</h2>
