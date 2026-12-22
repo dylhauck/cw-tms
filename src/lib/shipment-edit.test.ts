@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readShipmentEdit, shipmentDateInput, updateScheduledDate } from "./shipment-edit";
+import { readShipmentEdit, readFullShipmentEdit, shipmentDateInput, updateScheduledDate, storedAccessorials } from "./shipment-edit";
 
 function form() {
   const result = new FormData();
@@ -26,4 +26,34 @@ test("unchanged scheduled date retains its original timestamp", () => {
   assert.equal(shipmentDateInput(prior),"2026-12-23");
   assert.equal(updateScheduledDate("2026-12-23",prior),prior);
   assert.equal(updateScheduledDate("",prior),null);
+});
+
+
+function fullForm() {
+  const data = form();
+  for (const [key,value] of Object.entries({ customerId:"customer1",requestedById:"",status:"IN_TRANSIT",lengthIn:"48",widthIn:"48",heightIn:"43",miles:"25",buyRate:"155.85",sellRate:"183.35",actualPickup:"",actualDelivery:"",version:"2026-12-22T20:00:00.000Z",carrierQuoteNumber:"00123",carrierQuoteExpiration:"2026-12-31",proNumber:"0001" })) data.set(key,value);
+  for (const prefix of ["origin","destination"]) for (const [key,value] of Object.entries({name:"Test",address:"1 Main St",address2:"",city:"Chicago",state:"IL",zip:"00501",country:"USA"})) data.set(prefix+"_"+key,value);
+  data.append("accessorial","hazmat");
+  data.append("accessorial","hazmat");
+  return data;
+}
+test("full shipment edit includes addresses, references, prices, status and unique accessorials", () => {
+  const data=readFullShipmentEdit(fullForm());
+  assert.equal(data.origin.country,"US");
+  assert.equal(data.origin.zip,"00501");
+  assert.equal(data.carrierQuoteNumberOverride,"00123");
+  assert.equal(data.buyRate,"155.85");
+  assert.deepEqual(data.accessorials,["hazmat"]);
+  assert.equal(data.status,"IN_TRANSIT");
+  assert.equal(data.lengthIn,"48");
+});
+test("full shipment edit rejects invalid statuses and unsupported accessorials", () => {
+  const data=fullForm();
+  data.set("status","CANCELLED");
+  assert.throws(()=>readFullShipmentEdit(data));
+  data.set("status","BOOKED");
+  data.append("accessorial","unknown");
+  assert.throws(()=>readFullShipmentEdit(data));
+  assert.deepEqual(storedAccessorials(["hazmat","unknown"]),["hazmat"]);
+  assert.equal(storedAccessorials(null),null);
 });

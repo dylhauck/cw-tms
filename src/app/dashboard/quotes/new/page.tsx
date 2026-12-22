@@ -105,7 +105,15 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
           customers={customers}
           staffUsers={staffUsers}
           action={createQuote}
-          quote={duplicate ? { ...duplicate, id: "", weightLbs:duplicate.weightLbs?.toString()||null, lengthIn:duplicate.lengthIn?.toString()||null, widthIn:duplicate.widthIn?.toString()||null, heightIn:duplicate.heightIn?.toString()||null, buyRate:null, sellRate:null, shipperReference:null, poNumber:null, loadReleaseNumber:null, notes:null } : undefined}
+          quote={duplicate ? {
+            id: "", customerId: duplicate.customerId, requestedById: duplicate.requestedById, assignedToId: duplicate.assignedToId, serviceType: duplicate.serviceType,
+            originName: duplicate.originName, originAddress: duplicate.originAddress, originAddress2: duplicate.originAddress2, originCity: duplicate.originCity, originState: duplicate.originState, originZip: duplicate.originZip, originCountry: duplicate.originCountry,
+            destinationName: duplicate.destinationName, destinationAddress: duplicate.destinationAddress, destinationAddress2: duplicate.destinationAddress2, destinationCity: duplicate.destinationCity, destinationState: duplicate.destinationState, destinationZip: duplicate.destinationZip, destinationCountry: duplicate.destinationCountry,
+            pieces: duplicate.pieces, pallets: duplicate.pallets, pieceType: duplicate.pieceType,
+            weightLbs: duplicate.weightLbs?.toString() || null, lengthIn: duplicate.lengthIn?.toString() || null, widthIn: duplicate.widthIn?.toString() || null, heightIn: duplicate.heightIn?.toString() || null,
+            freightClass: duplicate.freightClass, nmfc: duplicate.nmfc, description: duplicate.description, miles: duplicate.miles,
+            buyRate: null, sellRate: null, shipperReference: null, poNumber: null, loadReleaseNumber: null, notes: null
+          } : undefined}
         />
       </div>
     </div>
