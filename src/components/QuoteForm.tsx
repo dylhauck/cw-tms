@@ -499,7 +499,8 @@ export default function QuoteForm({
 
   return (
     <form action={action} className="grid gap-4" onChange={event => {
-      const target = event.target as HTMLInputElement;
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
       if (ratingFieldNames.has(target.name) || (target.tagName === "SELECT" && !target.name)) invalidateRating();
       if (target.name === "buyRate") { setSelectedRate(null); setSavedRating(null); }
     }}>
