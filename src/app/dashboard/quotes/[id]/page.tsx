@@ -1,6 +1,8 @@
 import Link from "next/link";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import StopSchedulePanels from "@/components/operations/StopSchedulePanels";
+import { quoteSchedule, shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
@@ -9,8 +11,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar } from "@/components/operations/RecordView";
-import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteStopDetails } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, display, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar } from "@/components/operations/RecordView";
+import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteStopDetails, updateQuoteSchedule } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -61,10 +63,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
       <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />
     </div>
     <StopDetailPanels details={stopDetails} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
-    <div className="cw-grid-two">
-      <Panel title="Pickup Information" icon="dates"><Fields items={[["Requested pickup date", display(rating?.input.pickupDate)], ["Advertised transit", display(rating?.rate.transit)]]} /></Panel>
-      <Panel title="Delivery Information" icon="dates"><Fields items={[["Estimated delivery date", display(rating?.rate.deliveryDate)], ["Service level", display(rating?.rate.service)]]} /></Panel>
-    </div>
+    <StopSchedulePanels details={quote.shipment ? shipmentSchedule(quote.shipment) : quoteSchedule(quote.scheduleDetails, rating ? {pickupDate:rating.input.pickupDate,deliveryDate:rating.rate.deliveryDate,transit:rating.rate.transit} : undefined)} saveAction={editable ? updateQuoteSchedule.bind(null,quote.id) : undefined}/>
     <AccessorialPanels rating={rating} />
     <div id="freight"><FreightTable freight={quote} rating={rating} /></div>
     <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>

@@ -7,7 +7,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { Prisma } from "@/generated/prisma/client";
-import { readFullShipmentEdit, updateScheduledDate } from "@/lib/shipment-edit";
+import { readFullShipmentEdit } from "@/lib/shipment-edit";
+import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
 import { readCustomerReferences, readReference, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
@@ -136,6 +137,8 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     throw new Error("Select an active carrier.");
   if (assignedToId && assignedToId !== shipment.assignedToId && !(await prisma.user.findFirst({ where: { id: assignedToId, userType: "STAFF", isActive: true }, select: { id: true } })))
     throw new Error("Select an active staff member.");
+  const schedule = {...shipmentSchedule(shipment), ...readSchedule(formData), pickupDate, deliveryDate, actualPickup, actualDelivery};
+  validateSchedule(schedule);
   await prisma.shipment.update({
     where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
@@ -143,10 +146,8 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: (stopLaneChanged(recordStop(shipment, "origin"), origin) || stopLaneChanged(recordStop(shipment, "destination"), destination)) && miles === shipment.miles ? null : miles,
       buyRate, sellRate, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
-      pickupDate: updateScheduledDate(pickupDate, shipment.pickupDate),
-      deliveryDate: updateScheduledDate(deliveryDate, shipment.deliveryDate),
-      actualPickup: updateScheduledDate(actualPickup, shipment.actualPickup),
-      actualDelivery: updateScheduledDate(actualDelivery, shipment.actualDelivery),
+      scheduleDetails: schedule,
+      ...shipmentScheduleDates(schedule, shipment),
       ...(data.status !== shipment.status && !(shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT") ? { trackingEvents: { create: { status: data.status, description: "Manually updated shipment status." } } } : {}),
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId } },
     },
@@ -170,4 +171,23 @@ export async function updateShipmentStopDetails(id: string, kind: StopKind, sect
   });
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/" + id);
+}
+
+
+export async function updateShipmentSchedule(id:string,side:ScheduleSide,formData:FormData) {
+  const session=await requireStaffSession();
+  const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+  if(!user?.isActive||user.userType!=="STAFF"||user.staffPermissions.some(p=>p.key==="MANAGE_SHIPMENTS"&&!p.enabled)) throw new Error("Schedule editing is not permitted.");
+  const shipment=await prisma.shipment.findUnique({where:{id}});
+  if(!shipment||shipment.status==="CANCELLED") throw new Error("Shipment cannot be edited.");
+  const patch=readSchedule(formData,side);
+  if(!Object.keys(patch).length) throw new Error("No schedule information supplied.");
+  const schedule={...shipmentSchedule(shipment),...patch};
+  validateSchedule(schedule);
+  await prisma.shipment.update({
+    where:{id,status:{not:"CANCELLED"},updatedAt:shipment.updatedAt},
+    data:{scheduleDetails:schedule,...shipmentScheduleDates(schedule,shipment),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:shipment.customerId}}},
+  });
+  revalidatePath("/dashboard/shipments");
+  revalidatePath("/dashboard/shipments/"+id);
 }

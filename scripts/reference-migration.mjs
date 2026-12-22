@@ -3,8 +3,8 @@ import { Client } from "pg";
 
 // This flag authorizes only the reviewed, additive references migration.
 // Never silently run older, failed or unrelated pending migrations.
-const target = "20261223000000_add_linehaul_pickup_and_manual_carrier";
-const expected = "ALTER TABLE \"Quote\" ADD COLUMN \"carrierNameOverride\" TEXT, ADD COLUMN \"linehaulPickupNumber\" TEXT; ALTER TABLE \"Shipment\" ADD COLUMN \"carrierNameOverride\" TEXT, ADD COLUMN \"linehaulPickupNumber\" TEXT;";
+const target = "20261223003000_add_stop_schedule_details";
+const expected = "ALTER TABLE \"Quote\" ADD COLUMN \"scheduleDetails\" JSONB; ALTER TABLE \"Shipment\" ADD COLUMN \"scheduleDetails\" JSONB;";
 export async function referenceMigrationPending() {
   if (!process.env.DATABASE_URL || !process.env.NEXTAUTH_SECRET)
     throw new Error("Production database and authentication environment must be configured.");
@@ -26,12 +26,12 @@ export async function referenceMigrationPending() {
   if (rows.some(r => !r.finished_at && !r.rolled_back_at)) throw new Error("Unresolved migration history; no automatic migration attempted.");
   const applied = new Set(rows.filter(r => r.finished_at && !r.rolled_back_at).map(r => r.migration_name));
   if (applied.has(target)) {
-    console.log("Linehaul reference migration already applied.");
+    console.log("Stop schedule migration already applied.");
     return false;
   }
   const pending = folders.filter(name => !applied.has(name));
   if (pending.length !== 1 || pending[0] !== target)
     throw new Error("Unexpected pending migrations; no automatic migration attempted.");
-  console.log("Verified migration history; applying only the reviewed additive linehaul reference migration.");
+  console.log("Verified migration history; applying only the reviewed additive stop schedule migration.");
   return true;
 }

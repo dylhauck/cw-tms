@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readSchedule, validateSchedule, quoteSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopDetails, pickStopDetails, readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { revalidatePath } from "next/cache";
@@ -40,9 +41,13 @@ function ratingAccessorials(value: unknown) {
   const result = savedRatingSchema.safeParse(value);
   return result.success ? result.data.input.accessorials : Prisma.DbNull;
 }
-function ratingPickupDate(value: unknown) {
-  const result = savedRatingSchema.safeParse(value);
-  return result.success ? new Date(result.data.input.pickupDate + "T12:00:00Z") : null;
+function quoteScheduleDetails(quote: { scheduleDetails: unknown; carrierRateDetails: unknown }) {
+  const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
+  return quoteSchedule(quote.scheduleDetails, parsed.success ? {pickupDate:parsed.data.input.pickupDate,deliveryDate:parsed.data.rate.deliveryDate,transit:parsed.data.rate.transit} : undefined);
+}
+function quoteScheduleForShipment(quote: {scheduleDetails:unknown;carrierRateDetails:unknown}) {
+  const schedule = quoteScheduleDetails(quote);
+  return {scheduleDetails:schedule,...shipmentScheduleDates(schedule)};
 }
 
 function cleanValue(value: FormDataEntryValue | null) {
@@ -289,7 +294,7 @@ export async function convertQuoteToShipment(quoteId: string) {
         serviceType: quote.serviceType,
         status: "BOOKED",
         carrierId: quote.carrierId,
-        pickupDate: ratingPickupDate(quote.carrierRateDetails),
+        ...quoteScheduleForShipment(quote),
         bolNumber: quote.quoteNumber,
         shipperReference: quote.shipperReference,
         poNumber: quote.poNumber,
@@ -419,7 +424,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           serviceType: quote.serviceType,
           status: "BOOKED",
           carrierId: quote.carrierId,
-          pickupDate: ratingPickupDate(quote.carrierRateDetails),
+          ...quoteScheduleForShipment(quote),
           bolNumber: quote.quoteNumber,
           shipperReference: quote.shipperReference,
           poNumber: quote.poNumber,
@@ -587,4 +592,23 @@ export async function updateQuoteStopDetails(id: string, kind: StopKind, section
   });
   revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/quotes/" + id);
+}
+
+
+export async function updateQuoteSchedule(id:string,side:ScheduleSide,formData:FormData) {
+  const session=await requireStaffSession();
+  const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+  if(!user?.isActive||user.userType!=="STAFF"||user.staffPermissions.some(p=>p.key==="MANAGE_QUOTES"&&!p.enabled)) throw new Error("Schedule editing is not permitted.");
+  const quote=await prisma.quote.findUnique({where:{id},include:{shipment:{select:{id:true}}}});
+  if(!quote||quote.shipment||quote.status==="CONVERTED"||quote.status==="CANCELLED") throw new Error("Quote cannot be edited.");
+  const patch=readSchedule(formData,side);
+  if(!Object.keys(patch).length) throw new Error("No schedule information supplied.");
+  const schedule={...quoteScheduleDetails(quote),...patch};
+  validateSchedule(schedule);
+  await prisma.quote.update({
+    where:{id,status:{notIn:["CONVERTED","CANCELLED"]},shipment:{is:null},updatedAt:quote.updatedAt},
+    data:{scheduleDetails:schedule,activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:quote.customerId}}},
+  });
+  revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/quotes/"+id);
 }

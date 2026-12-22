@@ -14,11 +14,13 @@ import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import StopSchedulePanels from "@/components/operations/StopSchedulePanels";
+import { shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
-import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
+import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
@@ -94,10 +96,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
       </>}
     </div>
     <StopDetailPanels details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
-    <div className="cw-grid-two">
-      <Panel title="Pickup Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled pickup date<input type="date" name="pickupDate" defaultValue={shipmentDateInput(shipment.pickupDate)}/></label><label>Actual pickup date<input type="date" name="actualPickup" defaultValue={shipmentDateInput(shipment.actualPickup)}/></label></div> : <Fields items={[["Scheduled pickup date",dateOnly(shipment.pickupDate)],["Actual pickup",dateTime(shipment.actualPickup)],["Advertised transit",display(rating?.rate.transit)]]}/>}</Panel>
-      <Panel title="Delivery Information" icon="dates">{editing ? <div className="cw-reference-inputs cw-stop-inputs"><label>Scheduled delivery date<input type="date" name="deliveryDate" defaultValue={shipmentDateInput(shipment.deliveryDate)}/></label><label>Actual delivery date<input type="date" name="actualDelivery" defaultValue={shipmentDateInput(shipment.actualDelivery)}/></label></div> : <Fields items={[["Scheduled delivery date",dateOnly(shipment.deliveryDate)],["Actual delivery",dateTime(shipment.actualDelivery)],["Carrier estimated delivery",display(rating?.rate.deliveryDate)]]}/>}</Panel>
-    </div>
+    <StopSchedulePanels details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
     {editing ? <AccessorialFields selected={selectedAccessorials||[]}/> : <AccessorialPanels rating={rating} selectedAccessorials={selectedAccessorials}/>}
     <div id="freight">{editing ? <Panel title="Items to Ship" icon="freight"><div className="cw-reference-inputs">
       <label>Pallets<input name="pallets" type="number" min="0" step="1" defaultValue={shipment.pallets??""}/></label>
