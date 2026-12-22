@@ -1,3 +1,5 @@
+import { InlineShipmentSection } from "@/components/operations/InlineShipmentSection";
+import { shipmentAccessorialGroups, shipmentAccessorialColumns, shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
 import ShipmentPricing from "@/components/operations/ShipmentPricing";
 import {pricingRows} from "@/lib/shipment-pricing";
 import Link from "next/link";
@@ -21,8 +23,8 @@ import { shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { AccessorialPanels, ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
-import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule, updateShipmentPricing } from "../actions";
+import { ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
+import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule, updateShipmentPricing, updateShipmentSection } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
@@ -99,7 +101,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     </div>
     <StopDetailPanels details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
     <StopSchedulePanels details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
-    {editing ? <AccessorialFields selected={selectedAccessorials||[]}/> : <AccessorialPanels rating={rating} selectedAccessorials={selectedAccessorials}/>}
+    {editing ? <AccessorialFields selected={selectedAccessorials||[]}/> : <div className="cw-grid-three cw-accessorial-panels">{shipmentAccessorialGroups().map((group,index)=><InlineShipmentSection key={group.title+shipment.updatedAt.toISOString()} title={group.title} version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,(["pickup","shipment","delivery"] as const)[index]):undefined} view={group.keys.some(k=>selectedAccessorials?.includes(k))?<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys.filter(k=>selectedAccessorials?.includes(k))).map(column=><ul className="cw-accessorial-list" key={column[0]}>{column.map(k=><li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul>)}</div>:<p className="cw-muted">{selectedAccessorials?"None selected":"Not recorded"}</p>} fields={<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys).map(column=><div className="cw-edit-accessorials" key={column[0]}>{column.map(k=><label key={k}><input type="checkbox" name="accessorial" value={k} defaultChecked={selectedAccessorials?.includes(k)}/><span>{shipmentAccessorialCatalog[k].label}</span></label>)}</div>)}</div>}/>)}</div>}
     <div id="freight">{editing ? <Panel title="Items to Ship" icon="freight"><div className="cw-reference-inputs">
       <label>Pallets<input name="pallets" type="number" min="0" step="1" defaultValue={shipment.pallets??""}/></label>
       <label>Pieces<input name="pieces" type="number" min="0" step="1" defaultValue={shipment.pieces??""}/></label>
@@ -110,7 +112,17 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
       {([["lengthIn","Length (in)"],["widthIn","Width (in)"],["heightIn","Height (in)"]] as const).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min="0" step="any" defaultValue={shipment[key]?.toString()||""}/></label>)}
       <label>Mileage<input name="miles" type="number" min="0" step="1" defaultValue={shipment.miles??""}/></label>
       <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
-    </div></Panel> : <FreightTable freight={freight} rating={rating} selectedAccessorials={selectedAccessorials}/>}</div>
+    </div></Panel> : <InlineShipmentSection key={shipment.updatedAt.toISOString()} title="Items to Ship" freight version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,"freight"):undefined} view={<FreightTable freight={freight} rating={rating} selectedAccessorials={selectedAccessorials} bare/>} fields={<div className="cw-reference-inputs">
+      <label>Pallets<input name="pallets" type="number" min="0" step="1" defaultValue={shipment.pallets??""}/></label>
+      <label>Pieces<input name="pieces" type="number" min="0" step="1" defaultValue={shipment.pieces??""}/></label>
+      <label>Piece Type<select name="pieceType" defaultValue={shipment.pieceType||""}><option value="">Not set</option>{Object.values(PieceType).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+      <label>Total Weight (lb)<input name="weightLbs" type="number" min="0" step="any" defaultValue={shipment.weightLbs?.toString()||""}/></label>
+      <label>Freight Class<input name="freightClass" maxLength={30} defaultValue={shipment.freightClass||""}/></label>
+      <label>NMFC<input name="nmfc" maxLength={50} defaultValue={shipment.nmfc||""}/></label>
+      {([["lengthIn","Length (in)"],["widthIn","Width (in)"],["heightIn","Height (in)"]] as const).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min="0" step="any" defaultValue={shipment[key]?.toString()||""}/></label>)}
+      <label>Mileage<input name="miles" type="number" min="0" step="1" defaultValue={shipment.miles??""}/></label>
+      <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
+    </div>}/>}</div>
     <div id="pricing"><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} customer={shipment.customer.name} status={statusLabel(shipment.status)} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
     <div id="tracking"><Panel title="Tracking Updates" icon="activity">
       {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}

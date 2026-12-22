@@ -83,3 +83,8 @@ export function readFullShipmentEdit(form: FormData) {
     accessorials: [...new Set(selected)] as ShipmentAccessorial[],
   };
 }
+
+export function readFreightSection(form:FormData){
+ const fields=schema.pick({pieces:true,pallets:true,weightLbs:true,pieceType:true,freightClass:true,nmfc:true,description:true}).extend({lengthIn:weight,widthIn:weight,heightIn:weight,miles:count});
+ return fields.parse(Object.fromEntries(Object.keys(fields.shape).map(key=>[key,form.get(key)])));
+}

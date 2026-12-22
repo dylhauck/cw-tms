@@ -1,5 +1,7 @@
 "use server";
 
+import {isShipmentAccessorial, shipmentAccessorialCatalog} from "@/lib/shipment-accessorials";
+import {savedRatingSchema} from "@/lib/rating/types";
 import {readPricing} from "@/lib/shipment-pricing";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -8,7 +10,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { Prisma } from "@/generated/prisma/client";
-import { readFullShipmentEdit } from "@/lib/shipment-edit";
+import { readFreightSection, storedAccessorials, readFullShipmentEdit } from "@/lib/shipment-edit";
 import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
@@ -203,5 +205,24 @@ export async function updateShipmentPricing(id:string,form:FormData){
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  const pricing=readPricing(form);
  await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...pricing,margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,activityLogs:{create:{action:"UPDATED",message:"Updated shipment pricing.",userId:session.user.id,customerId:shipment.customerId}}}});
+ revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
+}
+
+export async function updateShipmentSection(id:string,section:"freight"|"pickup"|"shipment"|"delivery",form:FormData){
+ const session=await requireStaffSession();
+ const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+ if(!user?.isActive||user.userType!=="STAFF"||user.staffPermissions.some(p=>p.key==="MANAGE_SHIPMENTS"&&!p.enabled))throw new Error("Shipment editing is not permitted.");
+ const shipment=await prisma.shipment.findUnique({where:{id},include:{quote:true}});
+ if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
+ let data:Prisma.ShipmentUpdateInput;
+ if(section==="freight"){data=readFreightSection(form);}
+ else {
+  if(!["pickup","shipment","delivery"].includes(section))throw new Error("Invalid section.");
+  const selected=form.getAll("accessorial").map(k=>{if(!isShipmentAccessorial(k)||shipmentAccessorialCatalog[k].group!==section)throw new Error("Invalid accessorial.");return k;});
+  const parsed=savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
+  const previous=storedAccessorials(shipment.accessorials)??(parsed.success?parsed.data.input.accessorials:[]);
+  data={accessorials:[...new Set([...previous.filter(k=>shipmentAccessorialCatalog[k].group!==section),...selected])]};
+ }
+ await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...data,activityLogs:{create:{action:"UPDATED",message:"Updated "+(section==="freight"?"items to ship":section+" accessorials")+". Verify carrier pricing if applicable.",userId:session.user.id,customerId:shipment.customerId}}}});
  revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
 }
