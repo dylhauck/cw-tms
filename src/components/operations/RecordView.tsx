@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
-import { accessorials, type Accessorial, type SavedRating } from "@/lib/rating/types";
+import type { SavedRating } from "@/lib/rating/types";
+import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
 import { formatStopAddress, stopMapUrl, type StopAddress } from "@/lib/stop-address";
 
 export function display(value: unknown) {
@@ -113,7 +114,7 @@ export function StopCard({ title, action, ...stop }: StopAddress & { title: stri
   </Panel>;
 }
 type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };
-export function FreightTable({ freight, rating, selectedAccessorials }: { freight: Freight; rating: SavedRating | null; selectedAccessorials?: Accessorial[] | null }) {
+export function FreightTable({ freight, rating, selectedAccessorials }: { freight: Freight; rating: SavedRating | null; selectedAccessorials?: ShipmentAccessorial[] | null }) {
   const dims = [freight.lengthIn, freight.widthIn, freight.heightIn].map(Number);
   const hasCube = dims.every(n => Number.isFinite(n) && n > 0) && Number(freight.pallets) > 0;
   const cube = hasCube ? dims[0] * dims[1] * dims[2] * Number(freight.pallets) / 1728 : null;
@@ -125,15 +126,11 @@ export function FreightTable({ freight, rating, selectedAccessorials }: { freigh
     <div className="cw-freight-summary"><Fields columns={5} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Total PCF", pcf === null ? "—" : pcf.toFixed(2)], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"]]} /></div>
   </Panel>;
 }
-export function AccessorialPanels({ rating, selectedAccessorials }: { rating: SavedRating | null; selectedAccessorials?: Accessorial[] | null }) {
+export function AccessorialPanels({ rating, selectedAccessorials }: { rating: SavedRating | null; selectedAccessorials?: ShipmentAccessorial[] | null }) {
   const selected = selectedAccessorials ?? rating?.input.accessorials ?? [];
-  const groups = [
-    { title: "Pickup Accessorials", keys: selected.filter(k => k.endsWith("Pickup")) },
-    { title: "Shipment Accessorials", keys: selected.filter(k => !k.endsWith("Pickup") && !k.endsWith("Delivery") && k !== "arrivalNotification") },
-    { title: "Delivery Accessorials", keys: selected.filter(k => k.endsWith("Delivery") || k === "arrivalNotification") },
-  ];
+  const groups = shipmentAccessorialGroups(selected);
   return <div className="cw-grid-three">{groups.map(group => <Panel key={group.title} title={group.title}>
-    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
+    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
 export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false, freightChanged = false }: {

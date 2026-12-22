@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { accessorials, type Accessorial } from "./rating/types";
+import { isShipmentAccessorial, type ShipmentAccessorial } from "./shipment-accessorials";
 import { readStopAddress } from "./stop-address";
 import { readCustomerReferences, readCarrierReferenceOverrides, readReference } from "./shipment-references";
 import { ServiceType, PieceType } from "@/generated/prisma/enums";
@@ -47,9 +47,9 @@ export function updateScheduledDate(value: string, previous: Date | null) {
 
 
 export const editableShipmentStatuses = ["BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
-export function storedAccessorials(value: unknown): Accessorial[] | null {
+export function storedAccessorials(value: unknown): ShipmentAccessorial[] | null {
   if (!Array.isArray(value)) return null;
-  return value.filter((key): key is Accessorial => typeof key === "string" && Object.hasOwn(accessorials, key));
+  return value.filter(isShipmentAccessorial);
 }
 
 export function readFullShipmentEdit(form: FormData) {
@@ -74,11 +74,11 @@ export function readFullShipmentEdit(form: FormData) {
     return readStopAddress(fields);
   };
   const selected = form.getAll("accessorial");
-  if (selected.some(key => typeof key !== "string" || !Object.hasOwn(accessorials, key))) throw new Error("Invalid accessorial.");
+  if (selected.some(key => !isShipmentAccessorial(key))) throw new Error("Invalid accessorial.");
   return {
     ...basic, ...extra,
     ...readCustomerReferences(form), ...readCarrierReferenceOverrides(form), proNumber: readReference(form,"proNumber"),
     origin: stop("origin"), destination: stop("destination"),
-    accessorials: [...new Set(selected)] as Accessorial[],
+    accessorials: [...new Set(selected)] as ShipmentAccessorial[],
   };
 }

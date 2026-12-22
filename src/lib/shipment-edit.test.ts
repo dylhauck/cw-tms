@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { shipmentAccessorialCatalog, shipmentAccessorialGroups, type ShipmentAccessorial } from "./shipment-accessorials";
+import { accessorials as apiAccessorials } from "./rating/types";
 import { readShipmentEdit, readFullShipmentEdit, shipmentDateInput, updateScheduledDate, storedAccessorials } from "./shipment-edit";
 
 function form() {
@@ -56,4 +58,27 @@ test("full shipment edit rejects invalid statuses and unsupported accessorials",
   assert.throws(()=>readFullShipmentEdit(data));
   assert.deepEqual(storedAccessorials(["hazmat","unknown"]),["hazmat"]);
   assert.equal(storedAccessorials(null),null);
+});
+
+
+test("operational accessorials are alphabetical by group and keep legacy API keys", () => {
+  const groups = shipmentAccessorialGroups();
+  const labels = groups.map(g => g.keys.map(k => shipmentAccessorialCatalog[k].label));
+  assert.deepEqual(labels, [
+    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential"],
+    ["Corrected BOL","Detention","Freeze Protection","Hazardous Materials","Layover","Lumper","Reconsignment","Redelivery","Sort and Seg","Storage","TONU","Weight and Inspection"],
+    ["Appointment","Driver Assist","Inside","Liftgate","Limited Access","Notify","Residential"],
+  ]);
+  assert.equal(new Set(groups.flatMap(g=>g.keys)).size,26);
+  assert.ok(Object.keys(apiAccessorials).every(k=>Object.hasOwn(shipmentAccessorialCatalog,k)));
+  assert.equal(Object.keys(apiAccessorials).length,9);
+  assert.deepEqual(shipmentAccessorialGroups(["arrivalNotification","notifyPickup","liftgateDelivery"]).map(g=>g.keys), [["notifyPickup"],[],["liftgateDelivery","arrivalNotification"]]);
+});
+test("all expanded shipment accessorials can be saved and loaded independently of live rating", () => {
+  const data=fullForm();
+  data.delete("accessorial");
+  const keys=Object.keys(shipmentAccessorialCatalog) as ShipmentAccessorial[];
+  for(const key of keys) data.append("accessorial",key);
+  assert.deepEqual(readFullShipmentEdit(data).accessorials,keys);
+  assert.deepEqual(storedAccessorials(keys),keys);
 });
