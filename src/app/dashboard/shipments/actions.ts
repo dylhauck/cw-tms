@@ -87,5 +87,5 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   });
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/" + shipment.id);
-  redirect("/dashboard/shipments/" + shipment.id + "#references");
+  // Refresh the server-rendered values in place; the editor closes after saving.
 }

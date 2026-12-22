@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
@@ -31,7 +32,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         loadReleaseNumber={quote.shipment ? quote.shipment.loadReleaseNumber : quote.loadReleaseNumber}
         quoteNumber={rating?.rate.quoteNumber} expirationDate={rating?.rate.expirationDate}
         carrier={quote.carrier?.name || rating?.rate.carrier} proNumber={quote.shipment?.proNumber}
-        action={editable ? <Link className="cw-text-link" href={editHref + "#shipment-references"}>Edit</Link> : null}
+        action={editable ? <Link className="cw-customer-edit" href={editHref + "#shipment-references"} aria-label="Edit shipment references" title="Edit shipment references"><Pencil size={15} aria-hidden="true" /></Link> : null}
       /></div>
       <div className="cw-stack">
         {rating?.input.accessorials.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}

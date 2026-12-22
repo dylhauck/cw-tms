@@ -165,9 +165,15 @@ body {
 .cw-reference-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
 .cw-reference-inputs label { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; color: #53616d; }
 .cw-reference-inputs input { min-width: 0; width: 100%; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: #fff; font-size: 13px; font-weight: 400; color: #253342; }
-.cw-reference-edit { margin-top: 12px; }
-.cw-reference-edit summary { cursor: pointer; color: #0f6b31; font-weight: 600; font-size: 12px; }
-.cw-reference-form { margin-top: 10px; display: grid; gap: 10px; }
-.cw-reference-form > button { justify-self: start; cursor: pointer; }
+.cw-reference-pencil { background: transparent; border: 0; cursor: pointer; }
+.cw-reference-pencil:disabled { opacity: .5; cursor: default; }
+.cw-reference-pencil:focus-visible { outline: 2px solid #0f6b31; outline-offset: 2px; border-radius: 3px; }
+.cw-reference-inline-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cw-reference-edit-readonly { margin-top: 12px; }
+.cw-reference-inline-carrier { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cw-reference-inline-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.cw-reference-inline-actions button { cursor: pointer; }
+.cw-reference-inline-form fieldset:disabled { opacity: .7; }
+.cw-reference-inline-form .cw-alert { margin-top: 10px; }
 #shipment-references { scroll-margin-top: 110px; }
 @media (max-width: 700px) { .cw-reference-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
