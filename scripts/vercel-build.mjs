@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { referenceMigrationPending } from "./reference-migration.mjs";
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" });
@@ -12,7 +13,11 @@ run("npm", ["run", "build"]);
 
 // Only the explicitly configured production environment may migrate its database.
 // Do not run migrations during previews or against an unconfigured database.
-if (process.env.VERCEL_ENV === "production" && process.env.CW_AUTO_MIGRATE === "true") {
+if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_REFERENCE_MIGRATION === "true") {
+  if (await referenceMigrationPending()) {
+    run("npx", ["--no-install", "prisma", "migrate", "deploy"]);
+  }
+} else if (process.env.VERCEL_ENV === "production" && process.env.CW_AUTO_MIGRATE === "true") {
   if (!process.env.DATABASE_URL || !process.env.NEXTAUTH_SECRET) {
     throw new Error("Production database and authentication environment must be configured.");
   }
