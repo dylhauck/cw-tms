@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
-import { accessorials, type SavedRating } from "@/lib/rating/types";
+import { accessorials, type Accessorial, type SavedRating } from "@/lib/rating/types";
 import { formatStopAddress, stopMapUrl, type StopAddress } from "@/lib/stop-address";
 
 export function display(value: unknown) {
@@ -72,7 +72,7 @@ export function RecordHeader({ kind, number, serviceType, status, backHref, acti
     <div className="cw-record-title"><Link href={backHref} className="cw-back"><ArrowLeft size={15} /> Return to list</Link>
       <h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span></div>
     <ol className="cw-stepper" aria-label={kind + " progress"}>{steps.map((step, index) =>
-      <li key={step} className={index === current ? "current" : index < current ? "complete" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
+      <li key={step} className={index === current ? "current" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
     )}</ol>
     <div className="cw-record-actions">{actions}</div>
   </div>;
@@ -113,39 +113,39 @@ export function StopCard({ title, action, ...stop }: StopAddress & { title: stri
   </Panel>;
 }
 type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };
-export function FreightTable({ freight, rating }: { freight: Freight; rating: SavedRating | null }) {
+export function FreightTable({ freight, rating, selectedAccessorials }: { freight: Freight; rating: SavedRating | null; selectedAccessorials?: Accessorial[] | null }) {
   const dims = [freight.lengthIn, freight.widthIn, freight.heightIn].map(Number);
   const hasCube = dims.every(n => Number.isFinite(n) && n > 0) && Number(freight.pallets) > 0;
   const cube = hasCube ? dims[0] * dims[1] * dims[2] * Number(freight.pallets) / 1728 : null;
   const pcf = cube && Number(freight.weightLbs) > 0 ? Number(freight.weightLbs) / cube : null;
   const headers = ["Handling units", "Piece type", "Pieces", "Total weight (lb)", "Description", "NMFC", "Class", "Hazmat", "Cube (ft³)", "PCF", "L (in)", "W (in)", "H (in)"];
-  const values = [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), rating ? (rating.input.accessorials.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];
+  const values = [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), (selectedAccessorials ?? rating?.input.accessorials) ? ((selectedAccessorials ?? rating?.input.accessorials)?.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];
   return <Panel title="Items to Ship" icon="freight">
     <div className="cw-table-scroll"><table className="cw-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody><tr>{values.map((v, i) => <td key={headers[i]}>{v}</td>)}</tr></tbody></table></div>
     <div className="cw-freight-summary"><Fields columns={5} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Total PCF", pcf === null ? "—" : pcf.toFixed(2)], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"]]} /></div>
   </Panel>;
 }
-export function AccessorialPanels({ rating }: { rating: SavedRating | null }) {
-  const selected = rating?.input.accessorials || [];
+export function AccessorialPanels({ rating, selectedAccessorials }: { rating: SavedRating | null; selectedAccessorials?: Accessorial[] | null }) {
+  const selected = selectedAccessorials ?? rating?.input.accessorials ?? [];
   const groups = [
     { title: "Pickup Accessorials", keys: selected.filter(k => k.endsWith("Pickup")) },
     { title: "Shipment Accessorials", keys: selected.filter(k => !k.endsWith("Pickup") && !k.endsWith("Delivery") && k !== "arrivalNotification") },
     { title: "Delivery Accessorials", keys: selected.filter(k => k.endsWith("Delivery") || k === "arrivalNotification") },
   ];
   return <div className="cw-grid-three">{groups.map(group => <Panel key={group.title} title={group.title}>
-    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating ? "None selected" : "Not recorded"}</p>}
+    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
 export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false, freightChanged = false }: {
   carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode; addressChanged?: boolean; freightChanged?: boolean;
 }) {
   const rate = rating?.rate;
-  const charges = rate && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
+  const charges = rate && !addressChanged && !freightChanged && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
   return <Panel title="Cost Calculations" icon="pricing" action={action}>
     {(addressChanged || freightChanged) && <p className="cw-alert cw-address-rate-warning">Shipment details differ from the original carrier quote. Verify the rate before tendering.</p>}
     <div className="cw-pricing-layout">
-      <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || rate?.carrier || "Carrier not assigned"}</h3>
-        <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", rate ? "Carrier API" : "Manual entry"]]} />
+      <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || (!freightChanged && rate?.carrier) || "Carrier not assigned"}</h3>
+        <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", charges.length ? "Carrier API" : "Manual entry / review"]]} />
       </div>
       <div className="cw-table-scroll"><table className="cw-table cw-pricing-table"><thead><tr><th>Charge</th><th className="cw-number">Buy</th><th className="cw-number">Sell</th></tr></thead>
         <tbody>{charges.length ? charges.map((charge, index) => <tr key={index}><td>{charge.description || charge.code}</td><td className="cw-number">{money(charge.amount)}</td><td className="cw-number">—</td></tr>) : <tr><td>Rate total (not itemized)</td><td className="cw-number">{money(buy)}</td><td className="cw-number">—</td></tr>}

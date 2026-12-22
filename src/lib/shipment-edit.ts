@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { accessorials, type Accessorial } from "./rating/types";
+import { readStopAddress } from "./stop-address";
+import { readCustomerReferences, readCarrierReferenceOverrides, readReference } from "./shipment-references";
 import { ServiceType, PieceType } from "@/generated/prisma/enums";
 
 const optionalText = (max: number) => z.string().trim().max(max).transform(value => value || null);
@@ -40,4 +43,42 @@ export function shipmentDateInput(date: Date | null) {
 export function updateScheduledDate(value: string, previous: Date | null) {
   if (value === shipmentDateInput(previous)) return previous;
   return value ? new Date(value + "T12:00:00Z") : null;
+}
+
+
+export const editableShipmentStatuses = ["BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
+export function storedAccessorials(value: unknown): Accessorial[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.filter((key): key is Accessorial => typeof key === "string" && Object.hasOwn(accessorials, key));
+}
+
+export function readFullShipmentEdit(form: FormData) {
+  const basic = readShipmentEdit(form);
+  const extra = z.object({
+    customerId: z.string().trim().min(1).max(100),
+    requestedById: optionalText(100),
+    status: z.enum(editableShipmentStatuses),
+    lengthIn: weight, widthIn: weight, heightIn: weight,
+    miles: count, buyRate: weight, sellRate: weight,
+    actualPickup: date, actualDelivery: date,
+    version: z.string().datetime(),
+  }).parse(Object.fromEntries(["customerId","requestedById","status","lengthIn","widthIn","heightIn","miles","buyRate","sellRate","actualPickup","actualDelivery","version"].map(key => [key, form.get(key)])));
+  if (extra.actualPickup && extra.actualDelivery && extra.actualPickup > extra.actualDelivery) throw new Error("Actual delivery cannot precede pickup.");
+  const stop = (prefix: string) => {
+    const fields = new FormData();
+    for (const key of ["name","address","address2","city","state","zip","country"]) {
+      const value = form.get(prefix + "_" + key);
+      if (typeof value !== "string") throw new Error("Missing address field.");
+      fields.set(key,value);
+    }
+    return readStopAddress(fields);
+  };
+  const selected = form.getAll("accessorial");
+  if (selected.some(key => typeof key !== "string" || !Object.hasOwn(accessorials, key))) throw new Error("Invalid accessorial.");
+  return {
+    ...basic, ...extra,
+    ...readCustomerReferences(form), ...readCarrierReferenceOverrides(form), proNumber: readReference(form,"proNumber"),
+    origin: stop("origin"), destination: stop("destination"),
+    accessorials: [...new Set(selected)] as Accessorial[],
+  };
 }

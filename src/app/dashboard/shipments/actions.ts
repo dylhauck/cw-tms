@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readShipmentEdit, updateScheduledDate } from "@/lib/shipment-edit";
+import { Prisma } from "@/generated/prisma/client";
+import { readFullShipmentEdit, updateScheduledDate } from "@/lib/shipment-edit";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCustomerReferences, readReference, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
@@ -122,18 +123,27 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     throw new Error("Shipment editing is not permitted.");
   const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId } });
   if (!shipment || shipment.status === "CANCELLED") throw new Error("Shipment cannot be edited.");
-  const { pickupDate, deliveryDate, carrierId, assignedToId, ...data } = readShipmentEdit(formData);
+  const { pickupDate, deliveryDate, actualPickup, actualDelivery, carrierId, assignedToId, customerId, requestedById, origin, destination, version, buyRate, sellRate, miles, ...data } = readFullShipmentEdit(formData);
+  if (shipment.updatedAt.toISOString() !== version) throw new Error("Shipment changed. Reload before saving.");
+  if (!(await prisma.customer.findUnique({ where: { id: customerId }, select: { id: true } }))) throw new Error("Select a customer.");
+  if (requestedById && !(await prisma.user.findFirst({ where: { id: requestedById, customerId, userType: "CUSTOMER", OR: [{ isActive: true }, { id: shipment.requestedById || "" }] }, select: { id: true } }))) throw new Error("Select a contact belonging to this customer.");
   if (carrierId && carrierId !== shipment.carrierId && !(await prisma.carrier.findFirst({ where: { id: carrierId, isActive: true }, select: { id: true } })))
     throw new Error("Select an active carrier.");
   if (assignedToId && assignedToId !== shipment.assignedToId && !(await prisma.user.findFirst({ where: { id: assignedToId, userType: "STAFF", isActive: true }, select: { id: true } })))
     throw new Error("Select an active staff member.");
   await prisma.shipment.update({
-    where: { id: shipmentId, status: { not: "CANCELLED" } },
+    where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
-      ...data, carrierId, assignedToId,
+      ...data, status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, assignedToId, customerId, requestedById,
+      ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
+      miles: (stopLaneChanged(recordStop(shipment, "origin"), origin) || stopLaneChanged(recordStop(shipment, "destination"), destination)) && miles === shipment.miles ? null : miles,
+      buyRate, sellRate, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
       pickupDate: updateScheduledDate(pickupDate, shipment.pickupDate),
       deliveryDate: updateScheduledDate(deliveryDate, shipment.deliveryDate),
-      activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId: shipment.customerId } },
+      actualPickup: updateScheduledDate(actualPickup, shipment.actualPickup),
+      actualDelivery: updateScheduledDate(actualDelivery, shipment.actualDelivery),
+      ...(data.status !== shipment.status && !(shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT") ? { trackingEvents: { create: { status: data.status, description: "Manually updated shipment status." } } } : {}),
+      activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId } },
     },
   });
   revalidatePath("/dashboard/shipments");

@@ -992,7 +992,7 @@ export default function QuoteForm({
           type="submit"
           className="rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white"
         >
-          {quote ? "Save Changes" : "Create Quote"}
+          {quote?.id ? "Save Changes" : "Create Quote"}
         </button>
       </div>
     </form>

@@ -34,6 +34,10 @@ async function resolveRating(formData: FormData, userId: string, existing?: { ca
   if (!selectedCarrier.isActive) throw new Error("The selected carrier is inactive.");
   return { carrierId: selectedCarrier.id, carrierRateDetails: saved, ratedBuyRate: saved.rate.buyRate };
 }
+function ratingAccessorials(value: unknown) {
+  const result = savedRatingSchema.safeParse(value);
+  return result.success ? result.data.input.accessorials : Prisma.DbNull;
+}
 function ratingPickupDate(value: unknown) {
   const result = savedRatingSchema.safeParse(value);
   return result.success ? new Date(result.data.input.pickupDate + "T12:00:00Z") : null;
@@ -291,6 +295,7 @@ export async function convertQuoteToShipment(quoteId: string) {
 
         customerId: quote.customerId,
         quoteId: quote.id,
+        requestedById: quote.requestedById,
         createdById: session.user.id,
         assignedToId: quote.assignedToId,
 
@@ -314,6 +319,10 @@ export async function convertQuoteToShipment(quoteId: string) {
         pieceType: quote.pieceType,
         pallets: quote.pallets,
         weightLbs: quote.weightLbs,
+        lengthIn: quote.lengthIn,
+        widthIn: quote.widthIn,
+        heightIn: quote.heightIn,
+        accessorials: ratingAccessorials(quote.carrierRateDetails),
         freightClass: quote.freightClass,
         nmfc: quote.nmfc,
         miles: quote.miles,
@@ -413,6 +422,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
 
           customerId: quote.customerId,
           quoteId: quote.id,
+          requestedById: quote.requestedById,
           createdById: session.user.id,
           assignedToId: quote.assignedToId,
 
@@ -436,6 +446,10 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           pieceType: quote.pieceType,
           pallets: quote.pallets,
           weightLbs: quote.weightLbs,
+          lengthIn: quote.lengthIn,
+          widthIn: quote.widthIn,
+          heightIn: quote.heightIn,
+          accessorials: ratingAccessorials(quote.carrierRateDetails),
           freightClass: quote.freightClass,
           nmfc: quote.nmfc,
           miles: quote.miles,

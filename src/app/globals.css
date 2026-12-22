@@ -194,3 +194,10 @@ body {
 .cw-shipment-edit select, .cw-shipment-edit textarea { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: white; font: inherit; font-weight: 400; color: #253342; }
 .cw-edit-notes { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #53616d; }
 .cw-shipment-edit button:disabled { opacity: .6; cursor: default; }
+
+.cw-shipment-edit > fieldset { gap: 12px; }
+.cw-edit-gap { margin-top: 12px; }
+.cw-edit-accessorials { display:grid; gap:8px; }
+.cw-edit-accessorials label { display:flex; align-items:center; gap:8px; }
+.cw-record-tools .cw-tool-disabled { padding:6px 9px; color:#697782; background:transparent; font-size:13px; border-radius:0; }
+.cw-record-actions button[type=submit] { cursor:pointer; }

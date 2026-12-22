@@ -1,8 +1,18 @@
 import QuoteForm from "@/components/QuoteForm";
+import { notFound, redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createQuote } from "../actions";
 
-export default async function NewQuotePage() {
+export default async function NewQuotePage({searchParams}:{searchParams:Promise<{duplicateShipment?:string}>}) {
+  const {duplicateShipment}=await searchParams;
+  const session=await getServerSession(authOptions);
+  if (!session?.user || session.user.userType!=="STAFF") redirect("/login");
+  const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+  if (!user?.isActive || user.userType!=="STAFF" || user.staffPermissions.some(p=>p.key==="MANAGE_QUOTES"&&!p.enabled)) redirect("/dashboard/quotes");
+  const duplicate=duplicateShipment ? await prisma.shipment.findUnique({where:{id:duplicateShipment}}) : null;
+  if (duplicateShipment && !duplicate) notFound();
   const customersFromDb = await prisma.customer.findMany({
     orderBy: { name: "asc" },
     include: {
@@ -83,11 +93,10 @@ export default async function NewQuotePage() {
           Quotes
         </p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
-          Create Quote
+          {duplicate ? "Duplicate Shipment as New Quote" : "Create Quote"}
         </h1>
         <p className="mt-3 text-lg text-[#5F6B66]">
-          Select a customer, reuse saved locations and commodities, then create
-          the quote.
+          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : "Select a customer, reuse saved locations and commodities, then create the quote."}
         </p>
       </div>
 
@@ -96,6 +105,7 @@ export default async function NewQuotePage() {
           customers={customers}
           staffUsers={staffUsers}
           action={createQuote}
+          quote={duplicate ? { ...duplicate, id: "", weightLbs:duplicate.weightLbs?.toString()||null, lengthIn:duplicate.lengthIn?.toString()||null, widthIn:duplicate.widthIn?.toString()||null, heightIn:duplicate.heightIn?.toString()||null, buyRate:null, sellRate:null, shipperReference:null, poNumber:null, loadReleaseNumber:null, notes:null } : undefined}
         />
       </div>
     </div>
