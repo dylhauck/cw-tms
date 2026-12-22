@@ -8,7 +8,7 @@ function run(command, args) {
 }
 run("npx", ["--no-install", "prisma", "generate"]);
 run("npm", ["run", "test:rating"]);
-run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts"]);
+run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts", "src/lib/stop-address.test.ts"]);
 run("npm", ["run", "build"]);
 
 // Only the explicitly configured production environment may migrate its database.

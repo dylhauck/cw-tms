@@ -1,12 +1,14 @@
 import Link from "next/link";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
+import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
 import { effectiveCarrierReference } from "@/lib/shipment-references";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, StopCard } from "@/components/operations/RecordView";
-import { updateQuoteStatus, updateQuoteReferences } from "../actions";
+import { AccessorialPanels, ActivityList, CustomerCard, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader } from "@/components/operations/RecordView";
+import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop } from "../actions";
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,6 +19,9 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   if (!quote) notFound();
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const origin = recordStop(quote, "origin");
+  const destination = recordStop(quote, "destination");
+  const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
   const editable = !quote.shipment && quote.status !== "CANCELLED" && quote.status !== "CONVERTED";
   const editHref = "/dashboard/quotes/" + quote.id + "/edit";
   return <div id="record-top" className="cw-record">
@@ -46,8 +51,8 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     </div>
     <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{quote.notes || "No notes added."}</p></Panel>
     <div className="cw-grid-two">
-      <StopCard title="First Pickup" name={quote.originName} address={quote.originAddress} address2={quote.originAddress2} city={quote.originCity} state={quote.originState} zip={quote.originZip} country={quote.originCountry} />
-      <StopCard title="Last Drop" name={quote.destinationName} address={quote.destinationAddress} address2={quote.destinationAddress2} city={quote.destinationCity} state={quote.destinationState} zip={quote.destinationZip} country={quote.destinationCountry} />
+      <StopAddressEditor title="First Pickup" {...origin} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "origin") : undefined} />
+      <StopAddressEditor title="Last Drop" {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />
     </div>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates"><Fields items={[["Requested pickup date", display(rating?.input.pickupDate)], ["Advertised transit", display(rating?.rate.transit)]]} /></Panel>
@@ -55,7 +60,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     </div>
     <AccessorialPanels rating={rating} />
     <div id="freight"><FreightTable freight={quote} rating={rating} /></div>
-    <div id="pricing"><PricingPanel carrier={quote.carrier?.name} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
+    <div id="pricing"><PricingPanel addressChanged={addressChanged} carrier={quote.carrier?.name} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
     <div id="activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={quote.activityLogs} /></Panel></div>
     <RecordFooter createdAt={quote.createdAt} updatedAt={quote.updatedAt} />
   </div>;

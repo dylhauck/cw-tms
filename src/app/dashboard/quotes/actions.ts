@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PieceType, ServiceType, Prisma } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { revalidatePath } from "next/cache";
 import { readCustomerReferences, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
@@ -521,4 +522,26 @@ export async function updateQuoteReferences(quoteId: string, formData: FormData)
   });
   revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/quotes/" + quote.id);
+}
+
+export async function updateQuoteStop(recordId: string, kind: StopKind, formData: FormData) {
+  const session = await requireStaffSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_QUOTES" && !p.enabled))
+    throw new Error("Address editing is not permitted.");
+  if (kind !== "origin" && kind !== "destination") throw new Error("Invalid stop.");
+  const record = await prisma.quote.findUnique({ where: { id: recordId }, include: { shipment: { select: { id: true } } } });
+  if (!record || record.status === "CANCELLED" || record.status === "CONVERTED" || record.shipment) throw new Error("Address cannot be edited.");
+  const stop = readStopAddress(formData);
+  const laneChanged = stopLaneChanged(recordStop(record, kind), stop);
+  await prisma.quote.update({
+    where: { id: record.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
+    data: {
+      ...stopUpdateData(kind, stop),
+      ...(laneChanged ? { miles: null } : {}),
+      activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
+    },
+  });
+  revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/quotes/" + record.id);
 }

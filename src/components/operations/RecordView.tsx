@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
 import { accessorials, type SavedRating } from "@/lib/rating/types";
+import { formatStopAddress, stopMapUrl, type StopAddress } from "@/lib/stop-address";
 
 export function display(value: unknown) {
   return value === null || value === undefined || value === "" ? "—" : String(value);
@@ -26,12 +27,12 @@ export function statusLabel(status: string) {
     DELIVERED: "Delivered", LOST: "Lost", CANCELLED: "Cancelled" } as Record<string,string>)[status] || status.replaceAll("_", " ");
 }
 const icons = { customer: Building2, references: FileText, stop: MapPin, freight: Package, dates: CalendarDays, carrier: Truck, pricing: CircleDollarSign, activity: Clock, notes: ClipboardList };
-export function Panel({ title, icon, action, children, className = "" }: {
-  title: string; icon?: keyof typeof icons; action?: ReactNode; children: ReactNode; className?: string;
+export function Panel({ title, icon, action, titleAside, children, className = "" }: {
+  title: string; icon?: keyof typeof icons; action?: ReactNode; titleAside?: ReactNode; children: ReactNode; className?: string;
 }) {
   const Icon = icon ? icons[icon] : null;
   return <section className={"cw-panel " + className}>
-    <header className="cw-panel-header"><h2>{Icon && <Icon size={17} aria-hidden="true" />}{title}</h2>{action && <div className="cw-panel-action">{action}</div>}</header>
+    <header className="cw-panel-header"><div className="cw-panel-heading"><h2>{Icon && <Icon size={17} aria-hidden="true" />}{title}</h2>{titleAside}</div>{action && <div className="cw-panel-action">{action}</div>}</header>
     <div className="cw-panel-body">{children}</div>
   </section>;
 }
@@ -101,14 +102,13 @@ export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
     </div>
   </Panel>;
 }
-export function StopCard({ title, name, address, address2, city, state, zip, country }: {
-  title: string; name: string | null; address: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null;
-}) {
-  const location = [city, state, zip].filter(Boolean).join(" ");
-  const lines = [name, address, address2, location, location ? country : null].filter(Boolean);
-  const query = [address, address2, location, location ? country : null].filter(Boolean).join(", ");
-  return <Panel title={title} icon="stop" action={query ? <a className="cw-text-link" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)} target="_blank" rel="noreferrer">View map ↗</a> : null}>
-    <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{lines.join("\n") || "No address entered"}</address></div>
+export function StopMapLink({ stop }: { stop: StopAddress }) {
+  const url = stopMapUrl(stop);
+  return url ? <a className="cw-text-link cw-stop-map" href={url} target="_blank" rel="noreferrer">View map ↗</a> : null;
+}
+export function StopCard({ title, action, ...stop }: StopAddress & { title: string; action?: ReactNode }) {
+  return <Panel title={title} icon="stop" titleAside={<StopMapLink stop={stop} />} action={action}>
+    <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{formatStopAddress(stop) || "No address entered"}</address></div>
   </Panel>;
 }
 type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };
@@ -135,12 +135,13 @@ export function AccessorialPanels({ rating }: { rating: SavedRating | null }) {
     {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
-export function PricingPanel({ carrier, rating, buy, sell, action }: {
-  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode;
+export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false }: {
+  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode; addressChanged?: boolean;
 }) {
   const rate = rating?.rate;
   const charges = rate && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
   return <Panel title="Cost Calculations" icon="pricing" action={action}>
+    {addressChanged && <p className="cw-alert cw-address-rate-warning">Pickup or delivery address differs from the original carrier quote. Verify the rate before tendering.</p>}
     <div className="cw-pricing-layout">
       <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || rate?.carrier || "Carrier not assigned"}</h3>
         <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", rate ? "Carrier API" : "Manual entry"]]} />

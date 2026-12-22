@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCustomerReferences, readReference, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
 
@@ -88,4 +89,26 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/" + shipment.id);
   // Refresh the server-rendered values in place; the editor closes after saving.
+}
+
+export async function updateShipmentStop(recordId: string, kind: StopKind, formData: FormData) {
+  const session = await requireStaffSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_SHIPMENTS" && !p.enabled))
+    throw new Error("Address editing is not permitted.");
+  if (kind !== "origin" && kind !== "destination") throw new Error("Invalid stop.");
+  const record = await prisma.shipment.findUnique({ where: { id: recordId } });
+  if (!record || record.status === "CANCELLED") throw new Error("Address cannot be edited.");
+  const stop = readStopAddress(formData);
+  const laneChanged = stopLaneChanged(recordStop(record, kind), stop);
+  await prisma.shipment.update({
+    where: { id: record.id, status: { not: "CANCELLED" } },
+    data: {
+      ...stopUpdateData(kind, stop),
+      ...(laneChanged ? { miles: null } : {}),
+      activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
+    },
+  });
+  revalidatePath("/dashboard/shipments");
+  revalidatePath("/dashboard/shipments/" + record.id);
 }

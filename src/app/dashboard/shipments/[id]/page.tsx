@@ -5,8 +5,10 @@ import { effectiveCarrierReference } from "@/lib/shipment-references";
 import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
-import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, statusLabel, StopCard } from "@/components/operations/RecordView";
-import { cancelShipment, updateShipmentReferences } from "../actions";
+import StopAddressEditor from "@/components/operations/StopAddressEditor";
+import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
+import { AccessorialPanels, ActivityList, CustomerCard, dateOnly, dateTime, display, Fields, FreightTable, Panel, PricingPanel, RecordFooter, RecordHeader, statusLabel } from "@/components/operations/RecordView";
+import { cancelShipment, updateShipmentReferences, updateShipmentStop } from "../actions";
 
 export default async function ShipmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +20,9 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
   if (!shipment) notFound();
   const parsed = savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const origin = recordStop(shipment, "origin");
+  const destination = recordStop(shipment, "destination");
+  const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
   const freight = { ...shipment, lengthIn: shipment.quote?.lengthIn, widthIn: shipment.quote?.widthIn, heightIn: shipment.quote?.heightIn };
   return <div id="record-top" className="cw-record">
     <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} backHref="/dashboard/shipments" actions={<>
@@ -41,8 +46,8 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
     </div>
     <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{shipment.notes || "No notes added."}</p></Panel>
     <div className="cw-grid-two">
-      <StopCard title="First Pickup" name={shipment.originName} address={shipment.originAddress} address2={shipment.originAddress2} city={shipment.originCity} state={shipment.originState} zip={shipment.originZip} country={shipment.originCountry} />
-      <StopCard title="Last Drop" name={shipment.destinationName} address={shipment.destinationAddress} address2={shipment.destinationAddress2} city={shipment.destinationCity} state={shipment.destinationState} zip={shipment.destinationZip} country={shipment.destinationCountry} />
+      <StopAddressEditor title="First Pickup" {...origin} saveAction={shipment.status !== "CANCELLED" ? updateShipmentStop.bind(null, shipment.id, "origin") : undefined} />
+      <StopAddressEditor title="Last Drop" {...destination} saveAction={shipment.status !== "CANCELLED" ? updateShipmentStop.bind(null, shipment.id, "destination") : undefined} />
     </div>
     <div className="cw-grid-two">
       <Panel title="Pickup Information" icon="dates"><Fields items={[["Scheduled pickup date", dateOnly(shipment.pickupDate)], ["Actual pickup", dateTime(shipment.actualPickup)], ["Advertised transit", display(rating?.rate.transit)]]} /></Panel>
@@ -50,7 +55,7 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
     </div>
     <AccessorialPanels rating={rating} />
     <div id="freight"><FreightTable freight={freight} rating={rating} /></div>
-    <div id="pricing"><PricingPanel carrier={shipment.carrier?.name} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate} /></div>
+    <div id="pricing"><PricingPanel addressChanged={addressChanged} carrier={shipment.carrier?.name} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate} /></div>
     <div id="tracking"><Panel title="Tracking Events" icon="activity">
       {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}
     </Panel></div>

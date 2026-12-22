@@ -84,7 +84,6 @@ body {
 .cw-customer-name { display: block; margin-bottom: 6px; font-size: 18px; line-height: 1.2; font-weight: 700; text-decoration: none; color: #0f6b31; }
 .cw-address { font-style: normal; white-space: pre-line; line-height: 1.55; padding: 8px 0 12px; overflow-wrap: anywhere; }
 .cw-stop { min-height: 108px; display: flex; flex-direction: column; }
-.cw-stop-miles { margin-top: auto; border-top: 1px solid #e5e8ea; padding-top: 8px; color: #52616d; font-size: 12px; }
 .cw-muted { color: #697782; font-size: 12px; }
 .cw-preline { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cw-alert { color: #9b252c; font-weight: 600; background: #fef2f2; padding: 7px 9px; border-radius: 3px; }
@@ -177,3 +176,13 @@ body {
 .cw-reference-inline-form .cw-alert { margin-top: 10px; }
 #shipment-references { scroll-margin-top: 110px; }
 @media (max-width: 700px) { .cw-reference-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* Stop panels: map link beside the title, pencil on the right. */
+.cw-panel-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.cw-stop-map { font-size: 12px; font-weight: 400; white-space: nowrap; }
+.cw-stop-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cw-stop-wide { grid-column: 1 / -1; }
+.cw-stop-inputs select { min-width: 0; width: 100%; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: #fff; color: #253342; font: inherit; font-weight: 400; }
+.cw-address-rate-warning { margin-bottom: 12px !important; }
+@media (max-width: 420px) { .cw-stop-inputs { grid-template-columns: minmax(0, 1fr); } }
