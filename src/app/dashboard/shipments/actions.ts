@@ -14,7 +14,7 @@ import { readFreightItems, storedAccessorials, readFullShipmentEdit } from "@/li
 import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
-import { readCustomerReferences, readReference, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
+import { readDeclaredValue, readCustomerReferences, readReference, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
 
 function cleanValue(value: FormDataEntryValue | null) {
@@ -91,7 +91,7 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   await prisma.shipment.update({
     where: { id: shipment.id, status: { not: "CANCELLED" } },
     data: {
-      ...references, ...readCarrierReferenceOverrides(formData), ...readLinehaulPickupReference(formData), ...carrierAssignment, proNumber,
+      ...references, ...readDeclaredValue(formData), ...readCarrierReferenceOverrides(formData), ...readLinehaulPickupReference(formData), ...carrierAssignment, proNumber,
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment references.", userId: session.user.id, customerId: shipment.customerId } },
     },
   });

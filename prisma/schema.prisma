@@ -381,6 +381,7 @@ model Shipment {
   scheduleDetails Json?
   pricingDetails Json?
   freightItems Json?
+  declaredValue Decimal? @db.Decimal(12, 2)
   proNumber       String?
   bolNumber       String?
   poNumber        String?

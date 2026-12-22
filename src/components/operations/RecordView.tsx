@@ -42,9 +42,9 @@ export function Fields({ items, columns = 2 }: { items: [string, ReactNode][]; c
     {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>)}
   </dl>;
 }
-export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumber, quoteNumber, expirationDate, carrier, linehaulPickupNumber, proNumber, action, children }: {
+export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumber, quoteNumber, expirationDate, declaredValue, carrier, linehaulPickupNumber, proNumber, action, children }: {
   shipperReference?: string | null; poNumber?: string | null; loadReleaseNumber?: string | null;
-  quoteNumber?: string | null; expirationDate?: string | null; carrier?: string | null; linehaulPickupNumber?: string | null; proNumber?: string | null;
+  quoteNumber?: string | null; expirationDate?: string | null; declaredValue?: string | null; carrier?: string | null; linehaulPickupNumber?: string | null; proNumber?: string | null;
   action?: ReactNode; children?: ReactNode;
 }) {
   return <Panel title="Shipment References" icon="references" action={action}>
@@ -55,6 +55,7 @@ export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumb
         ["Load Release Number", display(loadReleaseNumber)],
         ["Quote Number", display(quoteNumber)],
         ["Quote Expiration Date", display(expirationDate)],
+        ...(declaredValue != null && declaredValue !== "" ? [["Declared Value", Number(declaredValue).toLocaleString("en-US",{style:"currency",currency:"USD"})] as [string,string]] : []),
       ]} />
     </div>
     <div className="cw-reference-carrier">

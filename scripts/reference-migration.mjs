@@ -3,8 +3,8 @@ import { Client } from "pg";
 
 // This flag authorizes only the reviewed, additive references migration.
 // Never silently run older, failed or unrelated pending migrations.
-const target = "20261223013000_shipment_freight_items";
-const expected = "ALTER TABLE \"Shipment\" ADD COLUMN \"freightItems\" JSONB;";
+const target = "20261223014000_shipment_declared_value";
+const expected = "ALTER TABLE \"Shipment\" ADD COLUMN \"declaredValue\" DECIMAL(12,2);";
 export async function referenceMigrationPending() {
   if (!process.env.DATABASE_URL || !process.env.NEXTAUTH_SECRET)
     throw new Error("Production database and authentication environment must be configured.");
@@ -26,12 +26,12 @@ export async function referenceMigrationPending() {
   if (rows.some(r => !r.finished_at && !r.rolled_back_at)) throw new Error("Unresolved migration history; no automatic migration attempted.");
   const applied = new Set(rows.filter(r => r.finished_at && !r.rolled_back_at).map(r => r.migration_name));
   if (applied.has(target)) {
-    console.log("Shipment freight items migration already applied.");
+    console.log("Shipment declared value migration already applied.");
     return false;
   }
   const pending = folders.filter(name => !applied.has(name));
   if (pending.length !== 1 || pending[0] !== target)
     throw new Error("Unexpected pending migrations; no automatic migration attempted.");
-  console.log("Verified migration history; applying only the reviewed additive shipment freight items migration.");
+  console.log("Verified migration history; applying only the reviewed additive shipment declared value migration.");
   return true;
 }

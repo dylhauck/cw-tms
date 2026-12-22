@@ -52,3 +52,10 @@ export function chooseCarrier(name: string, current: CarrierChoice | null, match
   if (matches.length === 1) return { carrierId: matches[0].id, carrierNameOverride: null };
   return { carrierId: null, carrierNameOverride: name };
 }
+
+export function readDeclaredValue(form: FormData) {
+ if (!form.has("declaredValue")) return {};
+ const value = form.get("declaredValue");
+ if (typeof value !== "string" || (value !== "" && !/^\d{1,10}(\.\d{1,2})?$/.test(value))) throw new Error("Enter a valid declared value.");
+ return {declaredValue: value || null};
+}

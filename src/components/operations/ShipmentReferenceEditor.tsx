@@ -11,6 +11,7 @@ type Props = {
   loadReleaseNumber?: string | null;
   quoteNumber?: string | null;
   expirationDate?: string | null;
+  declaredValue?: string | null;
   carrier?: string | null;
   carrierOptions?: string[];
   linehaulPickupNumber?: string | null;
@@ -66,6 +67,7 @@ export default function ShipmentReferenceEditor({ saveAction, editProNumber = tr
         <div className="cw-reference-edit-readonly cw-reference-inputs">
           <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={references.quoteNumber || ""} /></label>
           <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={references.expirationDate || ""} /></label>
+          {references.declaredValue !== undefined && <label>Declared Value ($)<input name="declaredValue" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={references.declaredValue || ""}/></label>}
         </div>
         <div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
           <CarrierNameField name={references.carrier} options={carrierOptions}/>
