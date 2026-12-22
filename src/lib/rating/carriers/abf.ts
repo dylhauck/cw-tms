@@ -69,16 +69,28 @@ function money(value: string) {
   return Number(value).toFixed(2);
 }
 
-export function parseAbfResponse(xml: string): CarrierRate[] {
+export function parseAbfResponse(xml: string, sensitiveValues: (string | undefined)[] = []): CarrierRate[] {
   if (xml.length > 1000000 || /<!DOCTYPE|<!ENTITY/i.test(xml) || !/^\s*(?:<\?xml[^?]*\?>\s*)?<ABF(?:\s[^>]*)?>[\s\S]*<\/ABF>\s*$/i.test(xml))
     throw new Error("ABF returned an unexpected response.");
   const root = section(xml, "ABF");
   const topLevel = root.replace(/<(SHIP|CONS|TPB)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
   const errors = field(topLevel, "NUMERRORS");
   if (errors !== "0") {
-    // Carrier error text can echo account information. Return codes only.
-    const codes = blocks(root, "ERROR").map(e => field(e, "ERRORCODE")).filter(c => /^[a-z0-9_-]{1,20}$/i.test(c));
-    throw new Error("ABF rejected the rate request" + (codes.length ? " (code " + codes.join(", ") + ")" : "") + ". Check freight, lane and billing configuration.");
+    // Return only the documented error fields, not the raw XML or request.
+    const messages = blocks(root, "ERROR").slice(0, 5).map(e => {
+      const code = field(e, "ERRORCODE");
+      let message = field(e, "ERRORMESSAGE");
+      for (const value of sensitiveValues) {
+        const secret = value?.trim();
+        if (!secret) continue;
+        for (const variant of new Set([secret, encodeURIComponent(secret)])) {
+          message = message.replace(new RegExp(variant.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&"), "gi"), "[redacted]");
+        }
+      }
+      message = message.replace(/[\r\n\t]+/g, " ").slice(0, 300);
+      return (/^[a-z0-9_-]{1,20}$/i.test(code) ? "(code " + code + ") " : "") + message;
+    }).map(m => m.trim()).filter(Boolean);
+    throw new Error("ABF rejected the rate request" + (messages.length ? ": " + messages.join("; ") : ". Check freight, lane and billing configuration."));
   }
   const quoteNumber = field(root, "QUOTEID");
   if (!quoteNumber || quoteNumber.length > 100) throw new Error("ABF did not return a quote reference.");
@@ -119,5 +131,5 @@ export async function rateAbf(input: RatingInput): Promise<CarrierRate[]> {
       redirect: "error", signal: AbortSignal.timeout(20000) });
   } catch { throw new Error("ABF connection failed or timed out. Try again."); }
   if (!response.ok) throw new Error("ABF rate service returned HTTP " + response.status + ".");
-  return parseAbfResponse(await response.text());
+  return parseAbfResponse(await response.text(), [key, process.env.ABF_ACCOUNT_NUMBER, process.env.ABF_APP_ID]);
 }
