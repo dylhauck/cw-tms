@@ -23,7 +23,7 @@ import { shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { ActivityList, CustomerCard, dateTime, display, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
+import { CustomerCard, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
 import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule, updateShipmentPricing, updateShipmentSection } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
@@ -65,7 +65,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <RecordToolbar backHref="/dashboard/shipments"><a href="#activity">Activity Log <span>{shipment.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><a href="#tracking">Tracking Updates</a><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<a href="#documents">Documents <span>{shipment.documents.length}</span></a></RecordToolbar>
+    <RecordToolbar backHref="/dashboard/shipments"><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}</RecordToolbar>
     <div className="cw-grid-overview">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">
         <ShipmentCustomerFields customers={customers} contacts={contacts} customerId={shipment.customerId} requestedById={shipment.requestedById}/>
@@ -124,13 +124,6 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
       <label className="cw-stop-wide">Description<textarea name="description" rows={2} maxLength={2000} defaultValue={shipment.description||""}/></label>
     </div>}/>}</div>
     <div id="pricing"><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} customer={shipment.customer.name} status={statusLabel(shipment.status)} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
-    <div id="tracking"><Panel title="Tracking Updates" icon="activity">
-      {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}
-    </Panel></div>
-    <div id="documents"><Panel title="Documents" icon="references">
-      {shipment.documents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Type</th><th>File name</th><th>Added</th></tr></thead><tbody>{shipment.documents.map(doc => <tr key={doc.id}><td>{doc.type.replaceAll("_", " ")}</td><td>{doc.fileName}</td><td>{dateTime(doc.createdAt)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No documents recorded.</p>}
-    </Panel></div>
-    <div id="activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={shipment.activityLogs} /></Panel></div>
     <RecordFooter createdAt={shipment.createdAt} updatedAt={shipment.updatedAt} />
   </>;
   return <div id="record-top" className="cw-record">{editing ? <ShipmentEditForm action={updateShipment.bind(null,shipment.id)} returnHref={href}>{content}</ShipmentEditForm> : content}</div>;
