@@ -28,7 +28,7 @@ export default function DashboardNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="space-y-2 px-5 py-7">
+    <nav className="cw-appnav" aria-label="Main navigation">
       {navigation.map((item) => {
         const Icon = item.icon;
         const isActive =
@@ -40,13 +40,10 @@ export default function DashboardNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-base font-semibold transition ${
-              isActive
-                ? "bg-white/15 text-white"
-                : "text-white/95 hover:bg-white/10"
-            }`}
+            className={isActive ? "cw-nav-link is-active" : "cw-nav-link"}
+            aria-current={isActive ? "page" : undefined}
           >
-            <Icon size={20} />
+            <Icon size={15} aria-hidden="true" />
             {item.name}
           </Link>
         );

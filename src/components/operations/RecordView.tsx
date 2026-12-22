@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList } from "lucide-react";
+import { accessorials, type SavedRating } from "@/lib/rating/types";
+
+export function display(value: unknown) {
+  return value === null || value === undefined || value === "" ? "—" : String(value);
+}
+export function money(value: unknown) {
+  if (value === null || value === undefined || value === "") return "—";
+  const n = Number(value);
+  return Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n) : "—";
+}
+export function dateTime(value: Date | null | undefined) {
+  return value ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Chicago" }).format(value) + " CT" : "—";
+}
+export function dateOnly(value: Date | null | undefined) {
+  return value ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/Chicago" }).format(value) : "—";
+}
+export function nameOf(person?: { firstName: string; lastName: string } | null) {
+  return person ? [person.firstName, person.lastName].filter(Boolean).join(" ") : "Unassigned";
+}
+export function statusLabel(status: string) {
+  return ({ QUOTED: "Quote", CONVERTED: "Converted", BOOKED: "Booked", DISPATCHED: "Dispatched",
+    PICKED_UP: "Picked Up", IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
+    DELIVERED: "Delivered", LOST: "Lost", CANCELLED: "Cancelled" } as Record<string,string>)[status] || status.replaceAll("_", " ");
+}
+const icons = { customer: Building2, references: FileText, stop: MapPin, freight: Package, dates: CalendarDays, carrier: Truck, pricing: CircleDollarSign, activity: Clock, notes: ClipboardList };
+export function Panel({ title, icon, action, children, className = "" }: {
+  title: string; icon?: keyof typeof icons; action?: ReactNode; children: ReactNode; className?: string;
+}) {
+  const Icon = icon ? icons[icon] : null;
+  return <section className={"cw-panel " + className}>
+    <header className="cw-panel-header"><h2>{Icon && <Icon size={17} aria-hidden="true" />}{title}</h2>{action && <div className="cw-panel-action">{action}</div>}</header>
+    <div className="cw-panel-body">{children}</div>
+  </section>;
+}
+export function Fields({ items, columns = 2 }: { items: [string, ReactNode][]; columns?: number }) {
+  return <dl className="cw-fields" style={{ gridTemplateColumns: "repeat(" + columns + ", minmax(0, 1fr))" }}>
+    {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>)}
+  </dl>;
+}
+export function RecordHeader({ kind, number, serviceType, status, backHref, actions }: {
+  kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; backHref: string; actions?: ReactNode;
+}) {
+  const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["BOOKED", "DISPATCHED", "PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
+  const current = steps.indexOf(status);
+  return <div className="cw-record-header">
+    <div className="cw-record-title"><Link href={backHref} className="cw-back"><ArrowLeft size={15} /> Return to list</Link>
+      <h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + status.toLowerCase()}>{statusLabel(status)}</span></div>
+    <ol className="cw-stepper" aria-label={kind + " progress"}>{steps.map((step, index) =>
+      <li key={step} className={index === current ? "current" : index < current ? "complete" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
+    )}</ol>
+    <div className="cw-record-actions">{actions}</div>
+  </div>;
+}
+export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
+  customer: { id: string; name: string; phone: string | null; email: string | null; physicalAddress: string | null; physicalAddress2: string | null; physicalCity: string | null; physicalState: string | null; physicalZip: string | null; physicalCountry: string | null };
+  contact?: { firstName: string; lastName: string; email: string | null } | null;
+  assignedTo?: { firstName: string; lastName: string } | null;
+  createdBy?: { firstName: string; lastName: string } | null;
+}) {
+  const city = [customer.physicalCity, customer.physicalState, customer.physicalZip].filter(Boolean).join(" ");
+  return <Panel title="End Customer" icon="customer">
+    <Link className="cw-customer-name" href={"/dashboard/customers/" + customer.id}>{customer.name}</Link>
+    <address className="cw-address">{[customer.physicalAddress, customer.physicalAddress2, city, city ? customer.physicalCountry : null].filter(Boolean).join("\n") || "No address on file"}</address>
+    <Fields columns={1} items={[["Contact", contact ? nameOf(contact) : "—"], ["Email", display(contact?.email || customer.email)], ["Phone", display(customer.phone)], ["Assigned to", nameOf(assignedTo)], ["Created by", nameOf(createdBy)]]} />
+  </Panel>;
+}
+export function StopCard({ title, name, address, address2, city, state, zip, country, miles }: {
+  title: string; name: string | null; address: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null; miles?: number | null;
+}) {
+  const location = [city, state, zip].filter(Boolean).join(" ");
+  const lines = [name, address, address2, location, location ? country : null].filter(Boolean);
+  const query = [address, address2, location, location ? country : null].filter(Boolean).join(", ");
+  return <Panel title={title} icon="stop" action={query ? <a className="cw-text-link" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)} target="_blank" rel="noreferrer">View map ↗</a> : null}>
+    <div className="cw-stop"><div className="cw-field-label">Company Name &amp; Address</div><address className="cw-address">{lines.join("\n") || "No address entered"}</address>
+    {miles !== undefined && <div className="cw-stop-miles">Mileage to next stop: <strong>{miles === null ? "—" : miles + " mi"}</strong></div>}</div>
+  </Panel>;
+}
+type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown };
+export function FreightTable({ freight, rating }: { freight: Freight; rating: SavedRating | null }) {
+  const dims = [freight.lengthIn, freight.widthIn, freight.heightIn].map(Number);
+  const hasCube = dims.every(n => Number.isFinite(n) && n > 0) && Number(freight.pallets) > 0;
+  const cube = hasCube ? dims[0] * dims[1] * dims[2] * Number(freight.pallets) / 1728 : null;
+  const pcf = cube && Number(freight.weightLbs) > 0 ? Number(freight.weightLbs) / cube : null;
+  const headers = ["Handling units", "Piece type", "Pieces", "Total weight (lb)", "Description", "NMFC", "Class", "Hazmat", "Cube (ft³)", "PCF", "L (in)", "W (in)", "H (in)"];
+  const values = [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), rating ? (rating.input.accessorials.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];
+  return <Panel title="Items to Ship" icon="freight">
+    <div className="cw-table-scroll"><table className="cw-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody><tr>{values.map((v, i) => <td key={headers[i]}>{v}</td>)}</tr></tbody></table></div>
+    <div className="cw-freight-summary"><Fields columns={5} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Total PCF", pcf === null ? "—" : pcf.toFixed(2)], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"]]} /></div>
+  </Panel>;
+}
+export function AccessorialPanels({ rating }: { rating: SavedRating | null }) {
+  const selected = rating?.input.accessorials || [];
+  const groups = [
+    { title: "Pickup Accessorials", keys: selected.filter(k => k.endsWith("Pickup")) },
+    { title: "Shipment Accessorials", keys: selected.filter(k => !k.endsWith("Pickup") && !k.endsWith("Delivery") && k !== "arrivalNotification") },
+    { title: "Delivery Accessorials", keys: selected.filter(k => k.endsWith("Delivery") || k === "arrivalNotification") },
+  ];
+  return <div className="cw-grid-three">{groups.map(group => <Panel key={group.title} title={group.title}>
+    {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating ? "None selected" : "Not recorded"}</p>}
+  </Panel>)}</div>;
+}
+export function PricingPanel({ carrier, rating, buy, sell, action }: {
+  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode;
+}) {
+  const rate = rating?.rate;
+  const charges = rate && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
+  return <Panel title="Cost Calculations" icon="pricing" action={action}>
+    <div className="cw-pricing-layout">
+      <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || rate?.carrier || "Carrier not assigned"}</h3>
+        <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", rate ? "Carrier API" : "Manual entry"]]} />
+      </div>
+      <div className="cw-table-scroll"><table className="cw-table cw-pricing-table"><thead><tr><th>Charge</th><th className="cw-number">Buy</th><th className="cw-number">Sell</th></tr></thead>
+        <tbody>{charges.length ? charges.map((charge, index) => <tr key={index}><td>{charge.description || charge.code}</td><td className="cw-number">{money(charge.amount)}</td><td className="cw-number">—</td></tr>) : <tr><td>Rate total (not itemized)</td><td className="cw-number">{money(buy)}</td><td className="cw-number">—</td></tr>}
+        <tr className="cw-total-row"><td>Total</td><td className="cw-number">{money(buy)}</td><td className="cw-number">{money(sell)}</td></tr></tbody></table>
+        <p className="cw-muted cw-pricing-note">{charges.length ? "Carrier charges are included in the buy total. Sell rate is entered manually." : "Individual fuel and accessorial charges are not available for this rate."}</p>
+      </div>
+    </div>
+  </Panel>;
+}
+export function ActivityList({ logs }: { logs: { id: string; message: string; createdAt: Date }[] }) {
+  return logs.length ? <ul className="cw-log-list">{logs.map(log => <li key={log.id}><span>{log.message}</span><time>{dateTime(log.createdAt)}</time></li>)}</ul> : <p className="cw-muted">No activity yet.</p>;
+}
+export function RecordFooter({ createdAt, updatedAt }: { createdAt: Date; updatedAt: Date }) {
+  return <footer className="cw-record-footer"><span>Created: {dateTime(createdAt)}</span><span>Last modified: {dateTime(updatedAt)}</span><a href="#record-top">Back to top ↑</a></footer>;
+}

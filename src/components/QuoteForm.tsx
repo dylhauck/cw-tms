@@ -498,7 +498,7 @@ export default function QuoteForm({
   }
 
   return (
-    <form action={action} className="grid gap-4" onChange={event => {
+    <form action={action} className="grid gap-4 cw-quote-form" onChange={event => {
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
       if (ratingFieldNames.has(target.name) || (target.tagName === "SELECT" && !target.name)) invalidateRating();
@@ -969,7 +969,7 @@ export default function QuoteForm({
 
       {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
-      <div className="border-t border-[#D8DCD8] pt-6">
+      <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>
       </div>
 
