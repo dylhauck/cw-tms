@@ -186,3 +186,11 @@ body {
 .cw-stop-inputs select { min-width: 0; width: 100%; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: #fff; color: #253342; font: inherit; font-weight: 400; }
 .cw-address-rate-warning { margin-bottom: 12px !important; }
 @media (max-width: 420px) { .cw-stop-inputs { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* Full shipment edit form, using the same compact record panels. */
+.cw-shipment-edit > fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cw-shipment-edit input[readonly] { background: #f0f2f3; color: #64717a; }
+.cw-shipment-edit select, .cw-shipment-edit textarea { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #cfd6da; border-radius: 4px; background: white; font: inherit; font-weight: 400; color: #253342; }
+.cw-edit-notes { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #53616d; }
+.cw-shipment-edit button:disabled { opacity: .6; cursor: default; }

@@ -21,4 +21,4 @@ jobs:
       - run: npx prisma generate
       - run: npx tsc --noEmit
       - run: npm run test:rating
-      - run: npx tsx --test src/lib/shipment-references.test.ts src/lib/stop-address.test.ts
+      - run: npx tsx --test src/lib/shipment-references.test.ts src/lib/stop-address.test.ts src/lib/shipment-edit.test.ts

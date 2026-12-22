@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readShipmentEdit, updateScheduledDate } from "@/lib/shipment-edit";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCustomerReferences, readReference, readCarrierReferenceOverrides } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
@@ -111,4 +112,30 @@ export async function updateShipmentStop(recordId: string, kind: StopKind, formD
   });
   revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/shipments/" + record.id);
+}
+
+
+export async function updateShipment(shipmentId: string, formData: FormData) {
+  const session = await requireStaffSession();
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_SHIPMENTS" && !p.enabled))
+    throw new Error("Shipment editing is not permitted.");
+  const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId } });
+  if (!shipment || shipment.status === "CANCELLED") throw new Error("Shipment cannot be edited.");
+  const { pickupDate, deliveryDate, carrierId, assignedToId, ...data } = readShipmentEdit(formData);
+  if (carrierId && carrierId !== shipment.carrierId && !(await prisma.carrier.findFirst({ where: { id: carrierId, isActive: true }, select: { id: true } })))
+    throw new Error("Select an active carrier.");
+  if (assignedToId && assignedToId !== shipment.assignedToId && !(await prisma.user.findFirst({ where: { id: assignedToId, userType: "STAFF", isActive: true }, select: { id: true } })))
+    throw new Error("Select an active staff member.");
+  await prisma.shipment.update({
+    where: { id: shipmentId, status: { not: "CANCELLED" } },
+    data: {
+      ...data, carrierId, assignedToId,
+      pickupDate: updateScheduledDate(pickupDate, shipment.pickupDate),
+      deliveryDate: updateScheduledDate(deliveryDate, shipment.deliveryDate),
+      activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId: shipment.customerId } },
+    },
+  });
+  revalidatePath("/dashboard/shipments");
+  revalidatePath("/dashboard/shipments/" + shipmentId);
 }

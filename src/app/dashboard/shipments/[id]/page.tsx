@@ -23,10 +23,11 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
   const origin = recordStop(shipment, "origin");
   const destination = recordStop(shipment, "destination");
   const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
+  const freightChanged = !!rating && (shipment.serviceType !== rating.input.serviceType || Number(shipment.pallets) !== rating.input.pallets || Number(shipment.weightLbs) !== rating.input.weightLbs || Number(shipment.freightClass) !== Number(rating.input.freightClass) || (shipment.nmfc || "") !== rating.input.nmfc || (shipment.description || "") !== rating.input.description || shipment.carrier?.scac?.toUpperCase() !== rating.rate.scac.toUpperCase());
   const freight = { ...shipment, lengthIn: shipment.quote?.lengthIn, widthIn: shipment.quote?.widthIn, heightIn: shipment.quote?.heightIn };
   return <div id="record-top" className="cw-record">
     <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} backHref="/dashboard/shipments" actions={<>
-      {shipment.quote && <Link className="cw-secondary" href={"/dashboard/quotes/" + shipment.quote.id}>View Quote</Link>}
+      {shipment.status !== "CANCELLED" && <Link className="cw-primary" href={"/dashboard/shipments/" + shipment.id + "/edit"}>Edit Shipment</Link>}
       {shipment.status !== "CANCELLED" && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}
     </>} />
     <div className="cw-record-tools"><a href="#references">References</a><a href="#freight">Items to Ship</a><a href="#pricing">Pricing</a><a href="#tracking">Tracking</a><a href="#documents">Documents <span>{shipment.documents.length}</span></a><a href="#activity">Activity Log <span>{shipment.activityLogs.length}</span></a></div>
@@ -55,7 +56,7 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
     </div>
     <AccessorialPanels rating={rating} />
     <div id="freight"><FreightTable freight={freight} rating={rating} /></div>
-    <div id="pricing"><PricingPanel addressChanged={addressChanged} carrier={shipment.carrier?.name} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate} /></div>
+    <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={freightChanged} carrier={shipment.carrier?.name} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate} /></div>
     <div id="tracking"><Panel title="Tracking Events" icon="activity">
       {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}
     </Panel></div>

@@ -22,7 +22,7 @@ export function nameOf(person?: { firstName: string; lastName: string } | null) 
   return person ? [person.firstName, person.lastName].filter(Boolean).join(" ") : "Unassigned";
 }
 export function statusLabel(status: string) {
-  return ({ QUOTED: "Quote", CONVERTED: "Converted", BOOKED: "Booked", DISPATCHED: "Dispatched",
+  return ({ QUOTED: "Quoted", CONVERTED: "Converted", BOOKED: "Booked", DISPATCHED: "Dispatched",
     PICKED_UP: "Picked Up", IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
     DELIVERED: "Delivered", LOST: "Lost", CANCELLED: "Cancelled" } as Record<string,string>)[status] || status.replaceAll("_", " ");
 }
@@ -65,11 +65,12 @@ export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumb
 export function RecordHeader({ kind, number, serviceType, status, backHref, actions }: {
   kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; backHref: string; actions?: ReactNode;
 }) {
-  const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["BOOKED", "DISPATCHED", "PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
-  const current = steps.indexOf(status);
+  const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["QUOTED", "BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
+  const visibleStatus = kind === "Shipment" && status === "PICKED_UP" ? "IN_TRANSIT" : status;
+  const current = steps.indexOf(visibleStatus);
   return <div className="cw-record-header">
     <div className="cw-record-title"><Link href={backHref} className="cw-back"><ArrowLeft size={15} /> Return to list</Link>
-      <h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + status.toLowerCase()}>{statusLabel(status)}</span></div>
+      <h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span></div>
     <ol className="cw-stepper" aria-label={kind + " progress"}>{steps.map((step, index) =>
       <li key={step} className={index === current ? "current" : index < current ? "complete" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
     )}</ol>
@@ -135,13 +136,13 @@ export function AccessorialPanels({ rating }: { rating: SavedRating | null }) {
     {group.keys.length ? <ul className="cw-accessorial-list">{group.keys.map(k => <li key={k}>{accessorials[k]}</li>)}</ul> : <p className="cw-muted">{rating ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
-export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false }: {
-  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode; addressChanged?: boolean;
+export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false, freightChanged = false }: {
+  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode; addressChanged?: boolean; freightChanged?: boolean;
 }) {
   const rate = rating?.rate;
   const charges = rate && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
   return <Panel title="Cost Calculations" icon="pricing" action={action}>
-    {addressChanged && <p className="cw-alert cw-address-rate-warning">Pickup or delivery address differs from the original carrier quote. Verify the rate before tendering.</p>}
+    {(addressChanged || freightChanged) && <p className="cw-alert cw-address-rate-warning">Shipment details differ from the original carrier quote. Verify the rate before tendering.</p>}
     <div className="cw-pricing-layout">
       <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || rate?.carrier || "Carrier not assigned"}</h3>
         <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", rate ? "Carrier API" : "Manual entry"]]} />
