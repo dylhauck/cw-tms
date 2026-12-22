@@ -135,3 +135,14 @@ test("combined notes and contact edits are confined to their own stop and sectio
   assert.deepEqual(readStopNotes(data, "origin"), {originInternalNotes: "Private note", originInstructions: "Call on arrival"});
   assert.deepEqual(readStopNotes(data, "destination"), {destinationInternalNotes: "Receiving note", destinationInstructions: null});
 });
+
+
+test("full shipment edit accepts manual carrier input and linehaul pickup number", () => {
+  const data = fullForm();
+  data.delete("carrierId");
+  data.set("carrierName","Local Carrier");
+  data.set("linehaulPickupNumber","000123");
+  const parsed=readFullShipmentEdit(data);
+  assert.equal(parsed.carrierId,null);
+  assert.equal(parsed.linehaulPickupNumber,"000123");
+});

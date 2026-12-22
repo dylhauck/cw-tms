@@ -34,3 +34,21 @@ export function readCarrierReferenceOverrides(form: FormData) {
 export function effectiveCarrierReference(override: string | null | undefined, original: string | null | undefined) {
   return override ?? original ?? "";
 }
+
+
+export function readLinehaulPickupReference(form: FormData) {
+  return form.has("linehaulPickupNumber") ? { linehaulPickupNumber: readReference(form,"linehaulPickupNumber") } : {};
+}
+
+export function carrierDisplayName(record: { carrierNameOverride?: string | null; carrier?: { name: string } | null }) {
+  return record.carrierNameOverride ?? record.carrier?.name ?? "";
+}
+
+type CarrierChoice = { id: string; name: string };
+/** A manual name is not a new master carrier or a verified API identity. */
+export function chooseCarrier(name: string, current: CarrierChoice | null, matches: CarrierChoice[]) {
+  if (!name) return { carrierId: null, carrierNameOverride: "" };
+  if (current && current.name.toLowerCase() === name.toLowerCase()) return { carrierId: current.id, carrierNameOverride: null };
+  if (matches.length === 1) return { carrierId: matches[0].id, carrierNameOverride: null };
+  return { carrierId: null, carrierNameOverride: name };
+}

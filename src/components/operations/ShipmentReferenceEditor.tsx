@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 import { display, Fields, Panel, ShipmentReferences } from "./RecordView";
+import CarrierNameField from "./CarrierNameField";
 
 type Props = {
   shipperReference?: string | null;
@@ -11,12 +12,14 @@ type Props = {
   quoteNumber?: string | null;
   expirationDate?: string | null;
   carrier?: string | null;
+  carrierOptions?: string[];
+  linehaulPickupNumber?: string | null;
   proNumber?: string | null;
   saveAction?: (formData: FormData) => Promise<void>;
   editProNumber?: boolean;
 };
 
-export default function ShipmentReferenceEditor({ saveAction, editProNumber = true, ...references }: Props) {
+export default function ShipmentReferenceEditor({ saveAction, editProNumber = true, carrierOptions, ...references }: Props) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -65,7 +68,8 @@ export default function ShipmentReferenceEditor({ saveAction, editProNumber = tr
           <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={references.expirationDate || ""} /></label>
         </div>
         <div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
-          <Fields columns={1} items={[["Carrier", display(references.carrier)]]} />
+          <CarrierNameField name={references.carrier} options={carrierOptions}/>
+          <label>Linehaul Pickup Number<input name="linehaulPickupNumber" maxLength={150} defaultValue={references.linehaulPickupNumber || ""}/></label>
           {editProNumber ? <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={references.proNumber || ""} /></label> : <Fields columns={1} items={[["PRO Number", display(references.proNumber)]]} />}
         </div>
         {error && <p role="alert" className="cw-alert">{error}</p>}

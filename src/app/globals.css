@@ -83,7 +83,8 @@ body {
 .cw-fields dd { padding-top: 4px; color: #273746; overflow-wrap: anywhere; }
 .cw-customer-name { display: block; margin-bottom: 6px; font-size: 18px; line-height: 1.2; font-weight: 700; text-decoration: none; color: #0f6b31; }
 .cw-address { font-style: normal; white-space: pre-line; line-height: 1.55; padding: 8px 0 12px; overflow-wrap: anywhere; }
-.cw-stop { min-height: 108px; display: flex; flex-direction: column; }
+.cw-stop { display: flex; flex-direction: column; }
+.cw-stop .cw-address { padding-bottom: 0; }
 .cw-muted { color: #697782; font-size: 12px; }
 .cw-preline { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cw-alert { color: #9b252c; font-weight: 600; background: #fef2f2; padding: 7px 9px; border-radius: 3px; }
@@ -169,7 +170,7 @@ body {
 .cw-reference-pencil:focus-visible { outline: 2px solid #0f6b31; outline-offset: 2px; border-radius: 3px; }
 .cw-reference-inline-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .cw-reference-edit-readonly { margin-top: 12px; }
-.cw-reference-inline-carrier { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cw-reference-inline-carrier { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cw-reference-inline-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .cw-reference-inline-actions button { cursor: pointer; }
 .cw-reference-inline-form fieldset:disabled { opacity: .7; }
@@ -228,9 +229,9 @@ body {
 
 
 /* Keep each stop's contact data within its address panel and both note fields together. */
-.cw-stop-contact { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e6e8; min-width: 0; }
-.cw-stop-contact > h3 { margin: 0 0 8px; border-bottom: 0; padding-bottom: 0; }
+.cw-stop-contact { margin-top: 8px; min-width: 0; }
 .cw-stop-contact .cw-fields dd { overflow-wrap: anywhere; }
-.cw-stop-notes { display: grid; gap: 12px; }
-.cw-stop-notes > div + div { padding-top: 10px; border-top: 1px solid #e2e6e8; }
+.cw-stop-notes { display: grid; gap: 10px; }
 .cw-stop-notes .cw-preline { padding-top: 5px; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) { .cw-reference-inline-carrier { grid-template-columns: minmax(0, 1fr); } }

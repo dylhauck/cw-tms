@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Package } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
+import { carrierDisplayName } from "@/lib/shipment-references";
 
 function getShipmentRowStyle(status: string) {
   switch (status) {
@@ -197,7 +198,7 @@ export default async function ShipmentsPage({
 
                     <div className="mt-4 grid gap-1 text-sm text-[#5F6B66]">
                       <p>
-                        Carrier: {shipment.carrier?.name || "Not assigned"}
+                        Carrier: {carrierDisplayName(shipment) || "Not assigned"}
                       </p>
 
                       <p>

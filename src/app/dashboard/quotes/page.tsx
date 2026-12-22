@@ -3,6 +3,7 @@ import { FileText, Plus } from "lucide-react";
 import QuoteRowActions from "@/components/QuoteRowActions";
 import { updateQuoteStatus } from "./actions";
 import { prisma } from "@/lib/prisma";
+import { carrierDisplayName } from "@/lib/shipment-references";
 
 function getQuoteRowStyle(status: string) {
   switch (status) {
@@ -345,7 +346,7 @@ export default async function QuotesPage({
                             Carrier
                           </p>
                           <p className="mt-1">
-                            {quote.shipment?.carrier?.name || quote.carrier?.name || "Unassigned"}
+                            {carrierDisplayName(quote.shipment || quote) || "Unassigned"}
                           </p>
                         </div>
 

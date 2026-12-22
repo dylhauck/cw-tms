@@ -3,8 +3,8 @@ import { Client } from "pg";
 
 // This flag authorizes only the reviewed, additive references migration.
 // Never silently run older, failed or unrelated pending migrations.
-const target = "20261222230000_add_stop_contact_and_notes";
-const expected = "ALTER TABLE \"Quote\" ADD COLUMN \"originContactName\" TEXT, ADD COLUMN \"originContactPhone\" TEXT, ADD COLUMN \"originContactEmail\" TEXT, ADD COLUMN \"originInternalNotes\" TEXT, ADD COLUMN \"originInstructions\" TEXT, ADD COLUMN \"destinationContactName\" TEXT, ADD COLUMN \"destinationContactPhone\" TEXT, ADD COLUMN \"destinationContactEmail\" TEXT, ADD COLUMN \"destinationInternalNotes\" TEXT, ADD COLUMN \"destinationInstructions\" TEXT; ALTER TABLE \"Shipment\" ADD COLUMN \"originContactName\" TEXT, ADD COLUMN \"originContactPhone\" TEXT, ADD COLUMN \"originContactEmail\" TEXT, ADD COLUMN \"originInternalNotes\" TEXT, ADD COLUMN \"originInstructions\" TEXT, ADD COLUMN \"destinationContactName\" TEXT, ADD COLUMN \"destinationContactPhone\" TEXT, ADD COLUMN \"destinationContactEmail\" TEXT, ADD COLUMN \"destinationInternalNotes\" TEXT, ADD COLUMN \"destinationInstructions\" TEXT;";
+const target = "20261223000000_add_linehaul_pickup_and_manual_carrier";
+const expected = "ALTER TABLE \"Quote\" ADD COLUMN \"carrierNameOverride\" TEXT, ADD COLUMN \"linehaulPickupNumber\" TEXT; ALTER TABLE \"Shipment\" ADD COLUMN \"carrierNameOverride\" TEXT, ADD COLUMN \"linehaulPickupNumber\" TEXT;";
 export async function referenceMigrationPending() {
   if (!process.env.DATABASE_URL || !process.env.NEXTAUTH_SECRET)
     throw new Error("Production database and authentication environment must be configured.");
@@ -26,12 +26,12 @@ export async function referenceMigrationPending() {
   if (rows.some(r => !r.finished_at && !r.rolled_back_at)) throw new Error("Unresolved migration history; no automatic migration attempted.");
   const applied = new Set(rows.filter(r => r.finished_at && !r.rolled_back_at).map(r => r.migration_name));
   if (applied.has(target)) {
-    console.log("Stop details migration already applied.");
+    console.log("Linehaul reference migration already applied.");
     return false;
   }
   const pending = folders.filter(name => !applied.has(name));
   if (pending.length !== 1 || pending[0] !== target)
     throw new Error("Unexpected pending migrations; no automatic migration attempted.");
-  console.log("Verified migration history; applying only the reviewed additive stop details migration.");
+  console.log("Verified migration history; applying only the reviewed additive linehaul reference migration.");
   return true;
 }

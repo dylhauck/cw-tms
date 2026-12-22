@@ -9,7 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { readStopDetails, pickStopDetails, readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { revalidatePath } from "next/cache";
-import { readCustomerReferences, readCarrierReferenceOverrides } from "@/lib/shipment-references";
+import { readCarrierAssignment } from "@/lib/carrier-assignment";
+import { readCustomerReferences, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
 import { verifyRate } from "@/lib/rating/engine";
 
@@ -22,7 +23,7 @@ async function resolveRating(formData: FormData, userId: string, existing?: { ca
         Number(formData.get("buyRate")) === Number(prior.data.rate.buyRate)) {
       return { carrierId: existing?.carrierId || null, carrierRateDetails: prior.data, ratedBuyRate: null };
     }
-    return { carrierId: null, carrierRateDetails: Prisma.DbNull, ratedBuyRate: null };
+    return { carrierId: existing?.carrierId ?? null, carrierRateDetails: Prisma.DbNull, ratedBuyRate: null };
   }
   if (!parsed.success) throw new Error("Freight details changed. Request new rates.");
   const saved = verifyRate(token, parsed.data, userId);
@@ -240,7 +241,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,
-      ...(ratedBuyRate !== null ? { carrierQuoteNumberOverride: null, carrierQuoteExpirationOverride: null } : {}),
+      ...(ratedBuyRate !== null ? { carrierQuoteNumberOverride: null, carrierQuoteExpirationOverride: null, carrierNameOverride: null } : {}),
       sellRate,
       buyRate,
       margin,
@@ -294,6 +295,8 @@ export async function convertQuoteToShipment(quoteId: string) {
         poNumber: quote.poNumber,
         loadReleaseNumber: quote.loadReleaseNumber,
         carrierQuoteNumberOverride: quote.carrierQuoteNumberOverride,
+        carrierNameOverride: quote.carrierNameOverride,
+        linehaulPickupNumber: quote.linehaulPickupNumber,
         carrierQuoteExpirationOverride: quote.carrierQuoteExpirationOverride,
 
         customerId: quote.customerId,
@@ -422,6 +425,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           poNumber: quote.poNumber,
           loadReleaseNumber: quote.loadReleaseNumber,
           carrierQuoteNumberOverride: quote.carrierQuoteNumberOverride,
+          carrierNameOverride: quote.carrierNameOverride,
+          linehaulPickupNumber: quote.linehaulPickupNumber,
           carrierQuoteExpirationOverride: quote.carrierQuoteExpirationOverride,
 
           customerId: quote.customerId,
@@ -530,12 +535,13 @@ export async function updateQuoteReferences(quoteId: string, formData: FormData)
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
   if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_QUOTES" && !p.enabled))
     throw new Error("Quote reference editing is not permitted.");
-  const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, shipment: { select: { id: true } } } });
+  const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, carrierId: true, shipment: { select: { id: true } } } });
   if (!quote || quote.shipment || quote.status === "CANCELLED" || quote.status === "CONVERTED") throw new Error("Quote references cannot be edited.");
+  const carrierAssignment = await readCarrierAssignment(formData, quote.carrierId);
   await prisma.quote.update({
     where: { id: quote.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
     data: {
-      ...readCustomerReferences(formData), ...readCarrierReferenceOverrides(formData),
+      ...readCustomerReferences(formData), ...readCarrierReferenceOverrides(formData), ...readLinehaulPickupReference(formData), ...carrierAssignment,
       activityLogs: { create: { action: "UPDATED", message: "Updated quote references.", userId: session.user.id, customerId: quote.customerId } },
     },
   });

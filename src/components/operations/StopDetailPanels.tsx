@@ -13,7 +13,6 @@ export function StopContactInformation({ kind, details, editing = false }: {
 }) {
   const fields = stopDetailFields(kind, "contact");
   return <div className="cw-stop-contact">
-    <h3 className="cw-field-label">Contact Information</h3>
     {editing ? <div className="cw-reference-inputs cw-location-contact-inputs">
       {fields.map(field => <label key={field.key}>{field.label}<input name={field.key} type={field.type} maxLength={field.max} defaultValue={details[field.key] || ""}/></label>)}
     </div> : <Fields columns={3} items={fields.map(field => [field.label, display(details[field.key])])}/>}

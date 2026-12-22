@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isShipmentAccessorial, type ShipmentAccessorial } from "./shipment-accessorials";
 import { readStopDetails } from "./stop-details";
 import { readStopAddress } from "./stop-address";
-import { readCustomerReferences, readCarrierReferenceOverrides, readReference } from "./shipment-references";
+import { readCustomerReferences, readCarrierReferenceOverrides, readReference, readLinehaulPickupReference } from "./shipment-references";
 import { ServiceType, PieceType } from "@/generated/prisma/enums";
 
 const optionalText = (max: number) => z.string().trim().max(max).transform(value => value || null);
@@ -28,7 +28,7 @@ const schema = z.object({
 
 export function readShipmentEdit(form: FormData) {
   const keys = Object.keys(schema.shape);
-  const data = schema.parse(Object.fromEntries(keys.map(key => [key, form.get(key)])));
+  const data = schema.parse(Object.fromEntries(keys.map(key => [key, key === "carrierId" && form.has("carrierName") ? "" : form.get(key)])));
   if (data.pickupDate && data.deliveryDate && data.pickupDate > data.deliveryDate)
     throw new Error("Delivery date cannot be before pickup date.");
   return data;
@@ -78,7 +78,7 @@ export function readFullShipmentEdit(form: FormData) {
   if (selected.some(key => !isShipmentAccessorial(key))) throw new Error("Invalid accessorial.");
   return {
     ...basic, ...extra, ...readStopDetails(form),
-    ...readCustomerReferences(form), ...readCarrierReferenceOverrides(form), proNumber: readReference(form,"proNumber"),
+    ...readCustomerReferences(form), ...readCarrierReferenceOverrides(form), ...readLinehaulPickupReference(form), proNumber: readReference(form,"proNumber"),
     origin: stop("origin"), destination: stop("destination"),
     accessorials: [...new Set(selected)] as ShipmentAccessorial[],
   };

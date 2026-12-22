@@ -8,7 +8,8 @@ import { editableShipmentStatuses, shipmentDateInput, storedAccessorials } from 
 import ShipmentEditForm from "@/components/operations/ShipmentEditForm";
 import ShipmentCustomerFields from "@/components/operations/ShipmentCustomerFields";
 import { StopFields, AccessorialFields } from "@/components/operations/ShipmentFullEditFields";
-import { effectiveCarrierReference } from "@/lib/shipment-references";
+import CarrierNameField from "@/components/operations/CarrierNameField";
+import { effectiveCarrierReference, carrierDisplayName } from "@/lib/shipment-references";
 import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
@@ -34,12 +35,13 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
   const canEdit = !!user?.isActive && user.userType === "STAFF" && !user.staffPermissions.some(p => p.key === "MANAGE_SHIPMENTS" && !p.enabled) && shipment.status !== "CANCELLED";
   if (editing && !canEdit) redirect(href);
-  const [customers, contacts, carriers, staff] = editing ? await Promise.all([
+  const [customers, contacts, staff] = editing ? await Promise.all([
     prisma.customer.findMany({orderBy:{name:"asc"},select:{id:true,name:true}}),
     prisma.user.findMany({where:{userType:"CUSTOMER",OR:[{isActive:true},{id:shipment.requestedById || ""}]},select:{id:true,firstName:true,lastName:true,customerId:true}}),
-    prisma.carrier.findMany({where:{OR:[{isActive:true},{id:shipment.carrierId || ""}]},orderBy:{name:"asc"},select:{id:true,name:true}}),
     prisma.user.findMany({where:{userType:"STAFF",OR:[{isActive:true},{id:shipment.assignedToId || ""}]},orderBy:{lastName:"asc"},select:{id:true,firstName:true,lastName:true}}),
-  ]) : [[],[],[],[]];
+  ]) : [[],[],[]];
+  const carrierOptions = canEdit ? (await prisma.carrier.findMany({where:{isActive:true},orderBy:{name:"asc"},select:{name:true}})).map(c=>c.name) : [];
+  const carrierName = carrierDisplayName(shipment);
   const parsed = savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
   const stopDetails = pickStopDetails(shipment);
@@ -74,9 +76,10 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={quoteNumber}/></label>
         <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={expiration}/></label>
       </div><div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
-        <label>Carrier<select name="carrierId" defaultValue={shipment.carrierId||""}><option value="">Unassigned</option>{carriers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <CarrierNameField name={carrierName} options={carrierOptions}/>
+        <label>Linehaul Pickup Number<input name="linehaulPickupNumber" maxLength={150} defaultValue={shipment.linehaulPickupNumber||""}/></label>
         <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={shipment.proNumber||""}/></label>
-      </div></Panel> : <ShipmentReferenceEditor shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} carrier={shipment.carrier?.name} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
+      </div></Panel> : <ShipmentReferenceEditor shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} carrier={carrierName} carrierOptions={carrierOptions} linehaulPickupNumber={shipment.linehaulPickupNumber} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
       <div id="alerts">      <Panel title="Alerts">
         {selectedAccessorials?.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}
@@ -110,7 +113,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     <div id="pricing">{editing ? <Panel title="Cost Calculations" icon="pricing"><div className="cw-reference-inputs cw-stop-inputs">
       <label>Buy Rate ($)<input name="buyRate" type="number" min="0" step="0.01" defaultValue={shipment.buyRate?.toString()||""}/></label>
       <label>Sell Rate ($)<input name="sellRate" type="number" min="0" step="0.01" defaultValue={shipment.sellRate?.toString()||""}/></label>
-    </div><p className="cw-muted cw-pricing-note">Changing shipment details may affect the original carrier rate. Verify pricing before tendering.</p></Panel> : <PricingPanel addressChanged={addressChanged} freightChanged={rateChanged} carrier={shipment.carrier?.name} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate}/>}</div>
+    </div><p className="cw-muted cw-pricing-note">Changing shipment details may affect the original carrier rate. Verify pricing before tendering.</p></Panel> : <PricingPanel addressChanged={addressChanged} freightChanged={rateChanged} carrier={carrierName} rating={rating} buy={shipment.buyRate} sell={shipment.sellRate}/>}</div>
     <div id="tracking"><Panel title="Tracking Updates" icon="activity">
       {shipment.trackingEvents.length ? <div className="cw-table-scroll"><table className="cw-table"><thead><tr><th>Status</th><th>Location</th><th>Description</th><th>Date / Time</th></tr></thead><tbody>{shipment.trackingEvents.map(event => <tr key={event.id}><td>{statusLabel(event.status)}</td><td>{display(event.location)}</td><td>{display(event.description)}</td><td>{dateTime(event.eventTime)}</td></tr>)}</tbody></table></div> : <p className="cw-muted">No tracking events yet.</p>}
     </Panel></div>
