@@ -332,3 +332,23 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-revenue-period { max-width:100%; min-height:29px; padding:4px 8px; border:1px solid #d8dcd8; border-radius:4px; background:#fff; color:#354652; font-size:12px; cursor:pointer; }
 .cw-revenue-period:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
 .cw-revenue-period:disabled { opacity:.65; cursor:wait; }
+
+/* Expandable operations queues use the existing shipment status palette. */
+.cw-ops-row-group:nth-child(even) .cw-ops-parent { background:#f7f9f8; }
+.cw-ops-parent { position:relative; display:flex; align-items:center; border-bottom:1px solid #eef0f1; }
+.cw-ops-parent .cw-ops-row { flex:1; min-width:0; border-bottom:0; padding-left:27px; background:transparent; }
+.cw-ops-expand { position:absolute; left:6px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:19px; height:23px; border:0; background:transparent; color:#53616d; cursor:pointer; z-index:1; }
+.cw-ops-expand:hover,.cw-ops-expand:focus-visible { color:#0f6b31; background:#e2f1e7; border-radius:3px; }
+.cw-ops-children[hidden] { display:none; }
+.cw-ops-children .cw-ops-row { padding-left:40px; color:#53616d; background:#fff; border-bottom:1px solid #eef0f1; min-height:26px; font-size:11px; }
+.cw-ops-children .cw-ops-row:nth-child(even) { background:#f7f9f8; }
+.cw-ops-rows a.cw-ops-row:hover,.cw-ops-rows a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b31; }
+.cw-ops-row b.cw-ops-count-empty { background:#e9ecee; color:#53616d; }
+.cw-ops-row b.cw-ops-count-normal,.cw-ops-row b.cw-ops-count-booked { background:#e6f1e9; color:#176734; }
+.cw-ops-row b.cw-ops-count-dispatched { background:#fef1c6; color:#795607; }
+.cw-ops-row b.cw-ops-count-in-transit { background:#ffead4; color:#98460c; }
+.cw-ops-row b.cw-ops-count-out-for-delivery { background:#eee5ff; color:#633798; }
+.cw-ops-row b.cw-ops-count-delivered,.cw-ops-row b.cw-ops-count-completed { background:#e2eaf8; color:#254d91; }
+.cw-ops-row b.cw-ops-count-alert { background:#fee2e2; color:#a91e25; }
+.cw-operation-flags { margin-top:8px; }
+.cw-operation-attempt { flex-wrap:wrap; }

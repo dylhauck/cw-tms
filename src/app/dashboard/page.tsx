@@ -5,6 +5,8 @@ import { ShipmentStatus } from "@/generated/prisma/enums";
 import { shipmentModes } from "@/lib/shipment-modes";
 import { parseRevenuePeriod, revenueStart } from "@/lib/revenue-period";
 import RevenuePeriodSelect from "@/components/operations/RevenuePeriodSelect";
+import OperationsPanelRows, { type OperationsRow } from "@/components/operations/OperationsPanelRows";
+import { matchesOperationQueue, operationQueues, operationsToday } from "@/lib/operations-queues";
 
 const modes = ["all", "ltl", "truckload", "intermodal", "parcel", "cartage", "drayage", "domestic", "international"] as const;
 const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = [
@@ -22,13 +24,24 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const period = parseRevenuePeriod((await searchParams).revenuePeriod);
   const now = new Date();
   const start = revenueStart(period, now);
-  const [shipmentCounts, quoteCounts, revenue, billingCandidates] = await Promise.all([
+  const [shipmentCounts, quoteCounts, revenue, billingCandidates, queueShipments] = await Promise.all([
     prisma.shipment.groupBy({ by: ["serviceType", "status"], _count: { _all: true }, where: { status: { not: "CANCELLED" } } }),
     prisma.quote.groupBy({ by: ["serviceType"], _count: { _all: true }, where: { status: "QUOTED", shipment: { is: null } } }),
     prisma.shipment.aggregate({ where: { status: { not: "CANCELLED" }, ...(start ? { createdAt: { gte: start, lte: now } } : {}) }, _sum: { sellRate: true } }),
     prisma.shipment.count({ where: { status: "DELIVERED", buyRate: { not: null }, sellRate: { not: null } } }),
+    prisma.shipment.findMany({ where: { status: { in: ["BOOKED", "DISPATCHED", "PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"] } }, select: { serviceType: true, status: true, assignedToId: true, carrierNameOverride: true, carrier: { select: { name: true } }, proNumber: true, weightLbs: true, pickupDate: true, deliveryDate: true, actualPickup: true, actualDelivery: true, scheduleDetails: true, documents: { where: { type: "POD" }, select: { id: true }, take: 1 } } }),
   ]);
 
+  const today = operationsToday(now);
+  const queueCounts = new Map<string, number>();
+  for (const shipment of queueShipments) {
+    for (const queue of operationQueues) {
+      if (!matchesOperationQueue(queue, shipment, today)) continue;
+      const key = queue.key + ":" + shipment.serviceType;
+      queueCounts.set(key, (queueCounts.get(key) ?? 0) + 1);
+      queueCounts.set(queue.key, (queueCounts.get(queue.key) ?? 0) + 1);
+    }
+  }
   return <div className="cw-ops-dashboard">
     <div className="cw-ops-heading">
       <p>Dashboard</p>
@@ -63,21 +76,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         const shipments = shipmentCounts.filter(row => !mode || mode.services.includes(row.serviceType));
         const quotes = quoteCounts.filter(row => !mode || mode.services.includes(row.serviceType)).reduce((n,row) => n + row._count._all,0);
         const active = shipments.filter(row => row.status !== ShipmentStatus.COMPLETED).reduce((n,row) => n + row._count._all,0);
-        const rows = [
-          {label:"Pending Quotes", count:quotes, href:"/dashboard/quotes?status=pending"+modeQuery},
-          {label:"Active Shipments", count:active, href:"/dashboard/shipments?stage=open"+modeQuery},
-          ...stages.map(stage => ({label:stage.label,count:shipments.filter(row=>stage.statuses.includes(row.status)).reduce((n,row)=>n+row._count._all,0),href:"/dashboard/shipments?stage="+stage.filter+modeQuery})),
+        const childrenFor = (stage: string) => operationQueues.filter(queue=>queue.stage===stage).map(queue=>({
+          label:queue.label,
+          count:configured ? (mode ? mode.services.reduce((n,service)=>n+(queueCounts.get(queue.key+":"+service)??0),0) : queueCounts.get(queue.key)??0) : null,
+          href:"/dashboard/shipments?stage="+stage+"&queue="+queue.key+modeQuery,
+          tone:queue.tone==="alert"?"alert":"normal",
+        }));
+        const rows: OperationsRow[] = [
+          {key:"pending",label:"Pending Quotes",count:configured?quotes:null,href:"/dashboard/quotes?status=pending"+modeQuery,tone:"normal"},
+          {key:"open",label:"Active Shipments",count:configured?active:null,href:"/dashboard/shipments?stage=open"+modeQuery,tone:"normal",children:childrenFor("open")},
+          ...stages.map(stage => ({key:stage.filter,label:stage.label,count:configured?shipments.filter(row=>stage.statuses.includes(row.status)).reduce((n,row)=>n+row._count._all,0):null,href:"/dashboard/shipments?stage="+stage.filter+modeQuery,tone:stage.filter,children:childrenFor(stage.filter)})),
         ];
         return <section className="cw-ops-card" key={key}>
           <header className="cw-ops-panel-heading">
             <h2><Truck size={16} aria-hidden="true"/>{label} Operations</h2>
             {configured && <Link href={key === "all" ? "/dashboard/shipments" : "/dashboard/shipments?mode="+key} aria-label={"Open "+label+" shipments"}><ArrowUpRight size={15}/></Link>}
           </header>
-          <div>
-            {rows.map(row => configured
-              ? <Link className="cw-ops-row" key={row.label} href={row.href}><span>{row.label}</span><b className={row.count ? "has-count" : ""}>{countFormat.format(row.count)}</b></Link>
-              : <div className="cw-ops-row" key={row.label}><span>{row.label}</span><b>—</b></div>)}
-          </div>
+          <OperationsPanelRows rows={rows}/>
         </section>;
       })}
     </div>

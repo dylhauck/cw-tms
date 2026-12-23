@@ -23,6 +23,7 @@ import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEd
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
 import StopSchedulePanels from "@/components/operations/StopSchedulePanels";
 import { shipmentSchedule } from "@/lib/stop-schedule";
+import { operationFlagKeys, operationFlags, storedOperationFlags } from "@/lib/operations-queues";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
@@ -54,6 +55,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const carrierName = carrierDisplayName(shipment);
   const parsed = savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const flags = storedOperationFlags(shipment.scheduleDetails);
   const stopDetails = pickStopDetails(shipment);
   const origin = recordStop(shipment, "origin");
   const destination = recordStop(shipment, "destination");
@@ -99,7 +101,14 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
       <div id="alerts">      <Panel title="Alerts">
         {selectedAccessorials?.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}
-        {!selectedAccessorials?.includes("hazmat") && shipment.status !== "CANCELLED" && <p className="cw-muted">No recorded alerts.</p>}
+        {editing ? <div className="cw-edit-accessorials cw-operation-flags">
+          <input type="hidden" name="operationsFlagsPresent" value="1"/>
+          {operationFlagKeys.filter(key=>key!=="pickupSecondAttempt"&&key!=="pickupThirdAttempt").map(key=><label key={key}><input type="checkbox" name="operationFlag" value={key} defaultChecked={flags.includes(key)}/><span>{operationFlags[key]}</span></label>)}
+          <label className="cw-operation-attempt">Pickup attempt<select name="operationFlag" defaultValue={flags.includes("pickupThirdAttempt")?"pickupThirdAttempt":flags.includes("pickupSecondAttempt")?"pickupSecondAttempt":"none"}><option value="none">First / not rescheduled</option><option value="pickupSecondAttempt">Rescheduled Second Attempt</option><option value="pickupThirdAttempt">Rescheduled Third Attempt</option></select></label>
+        </div> : <>
+          {flags.map(key=><p key={key} className="cw-muted">{operationFlags[key]}</p>)}
+          {!flags.length && !selectedAccessorials?.includes("hazmat") && shipment.status !== "CANCELLED" && <p className="cw-muted">No recorded alerts.</p>}
+        </>}
       </Panel></div>
     </div>
     <Panel title="Customer Notes" icon="notes">{editing ? <label className="cw-edit-notes">Notes<textarea name="notes" rows={3} maxLength={10000} defaultValue={shipment.notes||""}/></label> : <p className="cw-preline">{shipment.notes || "No notes added."}</p>}</Panel>
