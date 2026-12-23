@@ -82,7 +82,7 @@ export function RecordHeader({ kind, number, serviceType, status, actions }: {
   const visibleStatus = kind === "Shipment" && status === "PICKED_UP" ? "IN_TRANSIT" : status;
   const current = steps.indexOf(visibleStatus);
   return <div className="cw-record-header">
-    <div className="cw-record-title"><h1>{serviceType.replaceAll("_", " ")}: {number}</h1><span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span></div>
+    <div className="cw-record-title"><h1>{serviceType.replaceAll("_", " ")}: {number}</h1>{(kind === "Quote" || current < 0) && <span className={"cw-status cw-status-" + visibleStatus.toLowerCase()}>{statusLabel(visibleStatus)}</span>}</div>
     <ol className="cw-stepper" aria-label={kind + " progress"}>{steps.map((step, index) =>
       <li key={step} className={index === current ? "current" : ""} aria-current={index === current ? "step" : undefined}>{statusLabel(step)}</li>
     )}</ol>
