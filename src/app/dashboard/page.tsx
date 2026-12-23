@@ -11,6 +11,7 @@ const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = 
   { label: "In Transit", statuses: [ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT], filter: "in-transit" },
   { label: "Out for Delivery", statuses: [ShipmentStatus.OUT_FOR_DELIVERY], filter: "out-for-delivery" },
   { label: "Delivered", statuses: [ShipmentStatus.DELIVERED], filter: "delivered" },
+  { label: "Completed", statuses: [ShipmentStatus.COMPLETED], filter: "completed" },
 ];
 const countFormat = new Intl.NumberFormat("en-US");
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -54,7 +55,7 @@ export default async function DashboardPage() {
         const configured = mode.services.length > 0;
         const shipments = shipmentCounts.filter(row => mode.services.includes(row.serviceType));
         const quotes = quoteCounts.filter(row => mode.services.includes(row.serviceType)).reduce((n,row) => n + row._count._all,0);
-        const active = shipments.filter(row => row.status !== ShipmentStatus.DELIVERED).reduce((n,row) => n + row._count._all,0);
+        const active = shipments.filter(row => row.status !== ShipmentStatus.COMPLETED).reduce((n,row) => n + row._count._all,0);
         const rows = [
           {label:"Pending Quotes", count:quotes, href:"/dashboard/quotes?status=pending&mode="+key},
           {label:"Active Shipments", count:active, href:"/dashboard/shipments?stage=open&mode="+key},

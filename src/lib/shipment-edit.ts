@@ -48,7 +48,7 @@ export function updateScheduledDate(value: string, previous: Date | null) {
 }
 
 
-export const editableShipmentStatuses = ["BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
+export const editableShipmentStatuses = ["BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED"] as const;
 export function storedAccessorials(value: unknown): ShipmentAccessorial[] | null {
   if (!Array.isArray(value)) return null;
   return value.filter(isShipmentAccessorial);

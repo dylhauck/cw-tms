@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { referenceMigrationPending } from "./reference-migration.mjs";
+import { referenceMigrationPending, completedMigrationPending } from "./reference-migration.mjs";
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" });
@@ -22,4 +22,8 @@ if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_REFERENCE_MI
     throw new Error("Production database and authentication environment must be configured.");
   }
   run("npx", ["--no-install", "prisma", "migrate", "deploy"]);
+}
+
+if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_COMPLETED_MIGRATION === "true") {
+  if (await completedMigrationPending()) run("npx", ["--no-install", "prisma", "migrate", "deploy"]);
 }

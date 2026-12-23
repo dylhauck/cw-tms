@@ -8,12 +8,13 @@ import { ShipmentStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 
 const stageFilters: Record<string, { label: string; where: Prisma.ShipmentWhereInput }> = {
-  open: { label: "Open Shipments", where: { status: { notIn: [ShipmentStatus.DELIVERED, ShipmentStatus.CANCELLED] } } },
+  open: { label: "Active Shipments", where: { status: { in: [ShipmentStatus.BOOKED, ShipmentStatus.DISPATCHED, ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY, ShipmentStatus.DELIVERED] } } },
   booked: { label: "Booked Shipments", where: { status: ShipmentStatus.BOOKED } },
   dispatched: { label: "Dispatched Shipments", where: { status: ShipmentStatus.DISPATCHED } },
   "in-transit": { label: "In Transit Shipments", where: { status: { in: [ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT] } } },
   "out-for-delivery": { label: "Out for Delivery", where: { status: ShipmentStatus.OUT_FOR_DELIVERY } },
   delivered: { label: "Delivered Shipments", where: { status: ShipmentStatus.DELIVERED } },
+  completed: { label: "Completed Shipments", where: { status: { notIn: [ShipmentStatus.BOOKED, ShipmentStatus.DISPATCHED, ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY, ShipmentStatus.DELIVERED, ShipmentStatus.CANCELLED] } } },
   "billing-candidates": { label: "Ready for Billing — Candidates", where: { status: ShipmentStatus.DELIVERED, buyRate: { not: null }, sellRate: { not: null } } },
 };
 
@@ -31,6 +32,7 @@ function getShipmentRowStyle(status: string) {
       return { backgroundColor: "#ECFDF3" };
 
     case "DELIVERED":
+    case "COMPLETED":
       return { backgroundColor: "#F0FDF4" };
 
     case "EXCEPTION":
@@ -56,6 +58,7 @@ function getShipmentDotColor(status: string) {
     case "IN_TRANSIT":
     case "OUT_FOR_DELIVERY":
     case "DELIVERED":
+    case "COMPLETED":
       return "#16A34A";
 
     case "EXCEPTION":
@@ -84,11 +87,11 @@ export default async function ShipmentsPage({
   const statusFilter = params.status ?? "active";
   const selected = shipmentMode(params.mode);
   const stage = params.stage && Object.hasOwn(stageFilters, params.stage) ? stageFilters[params.stage] : undefined;
-  const modeHref = (status: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
+  const modeHref = (status: string, stage?: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(stage ? { stage } : {}), ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
 
   const booked = await prisma.shipment.findMany({
     where: {
-      ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : { NOT: { status: "CANCELLED" as const } }),
+      ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : stageFilters.open.where),
       ...(selected ? { serviceType: { in: selected.services } } : {}),
       ...(stage?.where ?? {}),
     },
@@ -124,38 +127,19 @@ export default async function ShipmentsPage({
       {params.stage === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Link
-          href={modeHref("active")}
-          className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            !stage && statusFilter === "active"
-              ? "bg-[#0F6B31] text-white"
-              : "border border-[#D8DCD8] bg-white text-[#111111]"
-          }`}
-        >
-          Active
-        </Link>
-
-        <Link
-          href={modeHref("cancelled")}
-          className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            statusFilter === "cancelled"
-              ? "bg-[#0F6B31] text-white"
-              : "border border-[#D8DCD8] bg-white text-[#111111]"
-          }`}
-        >
-          Cancelled
-        </Link>
-
-        <Link
-          href={modeHref("all")}
-          className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            statusFilter === "all"
-              ? "bg-[#0F6B31] text-white"
-              : "border border-[#D8DCD8] bg-white text-[#111111]"
-          }`}
-        >
-          All
-        </Link>
+        {([
+          { label: "All", status: "all", stage: undefined },
+          { label: "Active", status: "active", stage: undefined },
+          { label: "Booked", status: "active", stage: "booked" },
+          { label: "In Transit", status: "active", stage: "in-transit" },
+          { label: "Out for Delivery", status: "active", stage: "out-for-delivery" },
+          { label: "Delivered", status: "active", stage: "delivered" },
+          { label: "Completed", status: "active", stage: "completed" },
+          { label: "Cancelled", status: "cancelled", stage: undefined },
+        ]).map(filter => {
+          const active = filter.stage ? params.stage === filter.stage : (!stage || params.stage === "open" && filter.status === "active") && statusFilter === filter.status;
+          return <Link key={filter.label} href={modeHref(filter.status,filter.stage)} aria-current={active ? "page" : undefined} className={"rounded-xl px-4 py-2 text-sm font-bold " + (active ? "bg-[#0F6B31] text-white" : "border border-[#D8DCD8] bg-white text-[#111111]")}>{filter.label}</Link>;
+        })}
         <Link href={"/dashboard/quotes" + (selected && params.mode ? "?" + new URLSearchParams({ mode: params.mode }).toString() : "")} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
         <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
         {selected && <Link href="/dashboard/shipments" className="text-sm font-semibold text-[#0F6B31]">All shipment types</Link>}

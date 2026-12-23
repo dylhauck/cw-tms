@@ -26,7 +26,7 @@ export function nameOf(person?: { firstName: string; lastName: string } | null) 
 export function statusLabel(status: string) {
   return ({ QUOTED: "Quoted", CONVERTED: "Converted", BOOKED: "Booked", DISPATCHED: "Dispatched",
     PICKED_UP: "Picked Up", IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
-    DELIVERED: "Delivered", LOST: "Lost", CANCELLED: "Cancelled" } as Record<string,string>)[status] || status.replaceAll("_", " ");
+    DELIVERED: "Delivered", COMPLETED: "Completed", LOST: "Lost", CANCELLED: "Cancelled" } as Record<string,string>)[status] || status.replaceAll("_", " ");
 }
 const icons = { customer: Building2, references: FileText, stop: MapPin, freight: Package, dates: CalendarDays, carrier: Truck, pricing: CircleDollarSign, activity: Clock, notes: ClipboardList };
 export function Panel({ title, icon, action, titleAside, children, className = "" }: {
@@ -75,7 +75,7 @@ export function RecordToolbar({ backHref, children }: { backHref: string; childr
 export function RecordHeader({ kind, number, serviceType, status, actions }: {
   kind: "Quote" | "Shipment"; number: string; serviceType: string; status: string; actions?: ReactNode;
 }) {
-  const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["QUOTED", "BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"];
+  const steps = kind === "Quote" ? ["QUOTED", "CONVERTED"] : ["QUOTED", "BOOKED", "DISPATCHED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED"];
   const visibleStatus = kind === "Shipment" && status === "PICKED_UP" ? "IN_TRANSIT" : status;
   const current = steps.indexOf(visibleStatus);
   return <div className="cw-record-header">

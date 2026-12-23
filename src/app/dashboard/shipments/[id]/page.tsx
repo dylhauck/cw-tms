@@ -81,7 +81,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         <div className="cw-reference-inputs cw-stop-inputs cw-edit-gap">
           <label className="cw-stop-wide">Assigned To<select name="assignedToId" defaultValue={shipment.assignedToId||""}><option value="">Unassigned</option>{staff.map(s=><option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</select></label>
           <label>Service Type<select name="serviceType" defaultValue={shipment.serviceType}>{Object.values(ServiceType).map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></label>
-          <label>Status<select name="status" defaultValue={shipment.status==="PICKED_UP"?"IN_TRANSIT":shipment.status}>{editableShipmentStatuses.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
+          <label>Status<select name="status" defaultValue={shipment.status==="PICKED_UP"?"IN_TRANSIT":shipment.status}>{editableShipmentStatuses.filter(s=>s!=="COMPLETED"||process.env.CW_APPLY_COMPLETED_MIGRATION==="true"||process.env.CW_AUTO_MIGRATE==="true"||shipment.status==="COMPLETED").map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
         </div>
       </Panel> : <CustomerCard customer={shipment.customer} contact={shipment.requestedBy} assignedTo={shipment.assignedTo} createdBy={shipment.createdBy}/>}</div>
       <div id="references">{editing ? <Panel title="Shipment References" icon="references"><div className="cw-reference-inputs">

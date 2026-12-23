@@ -146,3 +146,9 @@ test("full shipment edit accepts manual carrier input and linehaul pickup number
   assert.equal(parsed.carrierId,null);
   assert.equal(parsed.linehaulPickupNumber,"000123");
 });
+
+test("completed is an editable shipment status", () => {
+  const data=fullForm();
+  data.set("status","COMPLETED");
+  assert.equal(readFullShipmentEdit(data).status,"COMPLETED");
+});

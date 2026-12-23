@@ -136,6 +136,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   if (!shipment || shipment.status === "CANCELLED") throw new Error("Shipment cannot be edited.");
   const { pickupDate, deliveryDate, actualPickup, actualDelivery, carrierId, assignedToId, customerId, requestedById, origin, destination, version, buyRate: legacyBuy, sellRate: legacySell, miles, ...data } = readFullShipmentEdit(formData);
   if (shipment.updatedAt.toISOString() !== version) throw new Error("Shipment changed. Reload before saving.");
+  if(data.status==="COMPLETED"&&shipment.status!=="COMPLETED"&&process.env.CW_APPLY_COMPLETED_MIGRATION!=="true"&&process.env.CW_AUTO_MIGRATE!=="true")throw new Error("Completed status requires its database migration.");
   if (!(await prisma.customer.findUnique({ where: { id: customerId }, select: { id: true } }))) throw new Error("Select a customer.");
   if (requestedById && !(await prisma.user.findFirst({ where: { id: requestedById, customerId, userType: "CUSTOMER", OR: [{ isActive: true }, { id: shipment.requestedById || "" }] }, select: { id: true } }))) throw new Error("Select a contact belonging to this customer.");
   const carrierAssignment = await readCarrierAssignment(formData, shipment.carrierId);
