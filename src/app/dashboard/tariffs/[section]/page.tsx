@@ -13,7 +13,7 @@ export default async function TariffSectionPage({ params }: { params: Promise<{ 
       <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">{item.name}</h1>
     </div>
     {section === "accessorials" ? <div className="cw-grid-three">
-      {shipmentAccessorialGroups().map(group => <section key={group.group} className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
+      {shipmentAccessorialGroups().map(group => <section key={group.title} className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="border-b border-[#D8DCD8] px-6 py-4"><h2 className="text-lg font-semibold">{group.title}</h2></div>
         <ul className="cw-table-scroll">{group.keys.map(key => <li key={key} className="border-b border-[#e5e8ea] px-6 py-2 text-sm last:border-b-0">{shipmentAccessorialCatalog[key].label}</li>)}</ul>
       </section>)}
