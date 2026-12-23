@@ -31,6 +31,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <SelectField name="dateType" label="Date Type" placeholder="Entry Date" options={choices([["pickup","Pickup Date"],["delivery","Delivery Date"]])} value={filters.dateType}/>
         <SelectField name="dateRange" label="Date Range" placeholder="All Time" options={choices([["7","Last 7 Days"],["14","Last 14 Days"],["30","Last 30 Days"],["60","Last 60 Days"],["90","Last 90 Days"],["365","Last Year"],["custom","Custom Range"]])} value={filters.dateRange}/>
         <div className="cw-search-pair"><TextField name="dateFrom" label="From (custom range)" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="To (custom range)" type="date" value={filters.dateTo}/></div>
+        {!shipment&&<>
         <h3>All Stops</h3>
         <div className="cw-search-pair cw-search-stops">
           <div className="cw-search-column">
@@ -44,6 +45,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
             <TextField name="destinationZip" label="Zip Code" value={filters.destinationZip} placeholder="Destination ZIP"/>
           </div>
         </div>
+        </>}
       </div>
       <div className="cw-search-column">
         <TextField name="shipmentIds" label={shipment?"Shipment IDs":"Quote IDs"} value={filters.shipmentIds} placeholder="Separate multiple IDs with commas"/>
@@ -65,6 +67,21 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <TextField name="po" label="Customer PO" value={filters.po}/>
         <TextField name="shipperRef" label="Shipper Ref" value={filters.shipperRef}/>
       </div>
+      {shipment&&<section className="cw-search-stop-section" aria-label="All Stops">
+        <h3>All Stops</h3>
+        <div className="cw-search-stops cw-search-stop-grid">
+          <div className="cw-search-column">
+            <h4>Origin</h4>
+            <TextField name="originCompany" label="Company" value={filters.originCompany} placeholder="Origin company"/>
+            <TextField name="originZip" label="Zip Code" value={filters.originZip} placeholder="Origin ZIP"/>
+          </div>
+          <div className="cw-search-column">
+            <h4>Destination</h4>
+            <TextField name="destinationCompany" label="Company" value={filters.destinationCompany} placeholder="Destination company"/>
+            <TextField name="destinationZip" label="Zip Code" value={filters.destinationZip} placeholder="Destination ZIP"/>
+          </div>
+        </div>
+      </section>}
     </div>
     <div className="cw-search-footer"><span>{filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}</span><div className="cw-search-filter-actions"><Link href={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} className="cw-secondary">Clear Fields</Link><button type="submit" className="cw-primary">Search</button></div></div>
   </form>;
