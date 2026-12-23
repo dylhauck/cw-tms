@@ -541,3 +541,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-shipment-results-table tbody .cw-shipment-row-selected { background:#e8f4eb; }
 .cw-shipment-view { min-height:26px; padding:3px 7px; font-size:11px; }
 
+
+.cw-shipment-row-actions { display:inline-flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; }
+.cw-shipment-action-icon { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border:1px solid #d8dcd8; border-radius:4px; color:#0f6b31; background:#fff; cursor:default; }
+.cw-shipment-action-icon:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }

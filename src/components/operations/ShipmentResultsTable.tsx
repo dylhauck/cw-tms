@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { RefreshCw, MapPin, ClipboardList, MessageSquare } from "lucide-react";
 
 export type ResultCell={text:string;detail?:string;title?:string;sort:string|number|null};
 export type ShipmentResultRow={id:string;href:string;isLost:boolean;cells:ResultCell[]};
-const columns=["Shipment Type","Shipment Id","Created By","Customer","Ship Date","Delivery Date","From City","From State","To City","To State","Carrier","PRO Number","Status","Last Ops Update","Handling Units","Weight","Total Buy","Total Sell","Margin"];
+const columns=["Shipment Type","Shipment ID","Created By","Customer","Ship Date","Delivery Date","From City","From State","To City","To State","Carrier","PRO Number","Status","Last Update","Handling Units","Weight","Total Buy","Total Sell","Margin"];
+const shipmentActions=[
+  {label:"Update Tracking",icon:RefreshCw},
+  {label:"Location History",icon:MapPin},
+  {label:"Activity Log",icon:ClipboardList},
+  {label:"Send Message",icon:MessageSquare},
+];
 const numericColumns=new Set([14,15,16,17,18]);
 const collator=new Intl.Collator("en-US",{numeric:true,sensitivity:"base"});
 
@@ -39,7 +46,9 @@ export default function ShipmentResultsTable({rows}:{rows:ShipmentResultRow[]}) 
           {index===1?<Link className="cw-text-link" href={row.href}>{cell.text}</Link>:cell.text}
           {cell.detail&&<div className="cw-shipment-list-stop-time">{cell.detail}</div>}
         </td>)}
-        <td><Link className="cw-secondary cw-shipment-view" href={row.href}>{row.isLost?"View Quote":"View"}</Link></td>
+        <td><div className="cw-shipment-row-actions">
+          {shipmentActions.map(({label,icon:Icon})=><button key={label} type="button" className="cw-shipment-action-icon" aria-label={label+" — "+row.cells[1].text} aria-disabled="true" title={label+" (coming soon)"}><Icon size={16} aria-hidden="true"/></button>)}
+        </div></td>
       </tr>)}</tbody>
     </table>
   </div>;
