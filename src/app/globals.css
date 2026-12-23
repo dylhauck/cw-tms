@@ -365,7 +365,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
   min-height: 100dvh;
   padding: 32px 24px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 46%, #f5f7f5 0%, #dce4df 36%, #87958e 68%, #28352f 100%);
+  background: radial-gradient(ellipse at 50% 46%, #c5cec8 0%, #a5b2aa 36%, #687970 68%, #202c26 100%);
 }
 .cw-login-screen::before {
   content: "";
@@ -373,7 +373,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
   z-index: -2;
   inset: 0;
   pointer-events: none;
-  background: url("/cw-login-logo.svg") center center / min(94vw, 130vh, 1250px) auto no-repeat;
+  background: url("/cw-login-logo.svg") calc(50% - min(8vw, 11vh, 106px)) center / min(94vw, 130vh, 1250px) auto no-repeat;
   opacity: .82;
 }
 .cw-login-screen::after {
@@ -382,7 +382,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 30%, rgba(15, 31, 23, .08) 60%, rgba(15, 31, 23, .42) 100%);
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(15, 31, 23, .12) 60%, rgba(15, 31, 23, .48) 100%);
 }
 .cw-login-card {
   position: relative;
@@ -394,6 +394,6 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-login-submit:focus-visible { outline: 3px solid #78c58c; outline-offset: 3px; }
 @media (max-width: 640px) {
   .cw-login-screen { padding: 24px 16px; }
-  .cw-login-screen::before { background-size: 160vw auto; opacity: .6; }
+  .cw-login-screen::before { background-size: 160vw auto; background-position: calc(50% - 14vw) center; opacity: .6; }
   .cw-login-card { padding: 24px; }
 }
