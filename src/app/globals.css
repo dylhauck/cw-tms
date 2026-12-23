@@ -271,7 +271,7 @@ body {
 .cw-nav-trigger[aria-expanded="true"] { background: #3d4b55; color: white; border-bottom-color: #78c58c; }
 .cw-nav-dropdown-menu { position: absolute; z-index: 40; top: 100%; left: 0; min-width: 175px; padding: 4px; background: #fff; color: #273746; border: 1px solid #d8dcd8; border-radius: 0 0 4px 4px; box-shadow: 0 5px 14px #0002; }
 .cw-nav-dropdown-menu[hidden] { display: none; }
-.cw-nav-dropdown-menu a { display: block; padding: 10px 12px; font-size: 13px; font-weight: 600; color: #273746; text-decoration: none; border-radius: 3px; white-space: nowrap; }
+.cw-nav-dropdown-menu a { display: block; padding: 10px 12px; font-size: 13px; font-weight: 400; color: #273746; text-decoration: none; border-radius: 3px; white-space: nowrap; }
 .cw-nav-dropdown-menu a:hover, .cw-nav-dropdown-menu a:focus-visible, .cw-nav-dropdown-menu a.is-active { background: #eef7f1; color: #0f6b31; }
 .cw-nav-trigger:focus-visible { outline: 2px solid #78c58c; outline-offset: -3px; }
 
