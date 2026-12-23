@@ -48,7 +48,6 @@ export default async function ShipmentsPage({
   const stage = stageKey && Object.hasOwn(stageFilters, stageKey) ? stageFilters[stageKey] : undefined;
   const statusWhere = (value:string):Prisma.ShipmentWhereInput => value==="all"?{}:value==="cancelled"?{status:ShipmentStatus.CANCELLED}:value==="active"?stageFilters.open.where:stageFilters[value]?.where??{};
   const combinedWhere:Prisma.ShipmentWhereInput = multiple ? {OR:selectedStatuses.map(statusWhere)} : stage?.where??statusWhere(statusFilter);
-  const modeHref = (status: string, stage?: string) => recordFilterHref("/dashboard/shipments",params,{status,...(stage?{stage}:{})});
 
   const [booked,directory] = await Promise.all([prisma.shipment.findMany({
     where: {
@@ -90,20 +89,6 @@ export default async function ShipmentsPage({
       {stageKey === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        {([
-          { label: "All", status: "all", stage: undefined },
-          { label: "Active", status: "active", stage: undefined },
-          { label: "Booked", status: "active", stage: "booked" },
-          { label: "In Transit", status: "active", stage: "in-transit" },
-          { label: "Out for Delivery", status: "active", stage: "out-for-delivery" },
-          { label: "Delivered", status: "active", stage: "delivered" },
-          { label: "Completed", status: "active", stage: "completed" },
-          { label: "Cancelled", status: "cancelled", stage: undefined },
-        ]).map(filter => {
-          const active = !multiple && (filter.stage ? stageKey === filter.stage : (!stage || stageKey === "open" && filter.status === "active") && statusFilter === filter.status);
-          return <Link key={filter.label} href={modeHref(filter.status,filter.stage)} aria-current={active ? "page" : undefined} className={"rounded-xl px-4 py-2 text-sm font-bold " + (active ? "bg-[#0F6B31] text-white" : "border border-[#D8DCD8] bg-white text-[#111111]")}>{filter.label}</Link>;
-        })}
-        <Link href={recordFilterHref("/dashboard/quotes",params)} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
         <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
       </div>
       <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>

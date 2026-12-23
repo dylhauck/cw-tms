@@ -1,9 +1,10 @@
 import Link from "next/link";
+import SearchableFilterField from "./SearchableFilterField";
 import { shipmentStatusOptions, quoteStatusOptions } from "@/lib/search-statuses";
 import { alertSelections, alertOptions, recordFilterHref, type FilterOption, type SearchFilters, type buildRecordFilterOptions } from "@/lib/record-search-filters";
 
 function SelectField({name,label,placeholder,options,value}:{name:string;label:string;placeholder:string;options:FilterOption[];value?:string}) {
-  return <label className="cw-search-field"><span>{label}</span><select name={name} defaultValue={value||""}><option value="">{placeholder}</option>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
+  return <SearchableFilterField name={name} label={label} placeholder={placeholder} options={options} selected={value?[value]:[]}/>;
 }
 function TextField({name,label,value,placeholder,type="text"}:{name:string;label:string;value?:string;placeholder?:string;type?:string}) {
   return <label className="cw-search-field"><span>{label}</span><input name={name} type={type} defaultValue={value||""} placeholder={placeholder}/></label>;
@@ -45,16 +46,8 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
       <div className="cw-search-column">
         <TextField name="shipmentIds" label={shipment?"Shipment IDs":"Quote IDs"} value={filters.shipmentIds} placeholder="Separate multiple IDs with commas"/>
         <SelectField name="mode" label="Shipment Type" placeholder="All Shipment Types" options={modes} value={filters.mode}/>
-        <div className="cw-search-field"><span>Status</span>
-          <details className="cw-search-alerts"><summary>{selectedStatuses.length===1?(statusOptions.find(option=>option.value===selectedStatuses[0])?.label??"Status"):selectedStatuses.length+" selected"}</summary>
-            <div className="cw-search-alert-options"><p>Match any selected status. Leave all unchecked for all statuses.</p>{statusOptions.filter(option=>option.value!=="all").map(option=><label key={option.value}><input type="checkbox" name="statusChoice" value={option.value} defaultChecked={selectedStatuses.includes(option.value)}/>{option.label}</label>)}</div>
-          </details>
-        </div>
-        <div className="cw-search-field"><span>Alerts</span>
-          <details className="cw-search-alerts"><summary>{selectedAlerts.length?selectedAlerts.length+" selected":"All Alerts"}</summary>
-            <div className="cw-search-alert-options"><p>Match any selected alert</p>{alerts.map(alert=><label key={alert.value}><input type="checkbox" name="alert" value={alert.value} defaultChecked={selectedAlerts.includes(alert.value)}/>{alert.label}</label>)}</div>
-          </details>
-        </div>
+        <SearchableFilterField name="statusChoice" label="Status" placeholder={shipment?"All Shipments":"All Quotes"} options={statusOptions.filter(option=>option.value!=="all")} selected={selectedStatuses.filter(value=>value!=="all")} multiple/>
+        <SearchableFilterField name="alert" label="Alerts" placeholder="All Alerts" options={alerts} selected={selectedAlerts} multiple/>
         <SelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
       </div>
       <div className="cw-search-column">
@@ -70,6 +63,6 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <TextField name="shipperRef" label="Shipper Ref" value={filters.shipperRef}/>
       </div>
     </div>
-    <div className="cw-search-footer"><span>{filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}</span><div className="cw-search-filter-actions"><Link href={recordFilterHref(pathname,{},base)} className="cw-secondary">Clear Fields</Link><button type="submit" className="cw-primary">Search</button></div></div>
+    <div className="cw-search-footer"><span>{filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}</span><div className="cw-search-filter-actions"><Link href={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} className="cw-secondary">Clear Fields</Link><button type="submit" className="cw-primary">Search</button></div></div>
   </form>;
 }

@@ -491,3 +491,17 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 
 .cw-search-stops h4 { font-size:12px; font-weight:600; color:#354652; margin:0; }
 .cw-search-stops .cw-search-column { gap:7px; }
+
+/* Searchable record filters keep stored IDs separate from displayed labels. */
+.cw-search-combobox { position:relative; min-width:0; }
+.cw-search-combobox-control { display:flex; align-items:stretch; min-height:35px; border:1px solid #d8dcd8; border-radius:5px; background:#f8f9f9; }
+.cw-search-combobox-control:focus-within { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-search-combobox-control > input { flex:1; width:0; min-width:0; padding:7px 9px; border:0; outline:none; background:transparent; font-size:13px; font-weight:400; color:#29333c; }
+.cw-search-combobox-control > input::placeholder { color:#29333c; opacity:1; }
+.cw-search-combobox-toggle { flex:0 0 30px; border:0; background:transparent; cursor:pointer; color:#53616d; font-size:12px; }
+.cw-search-combobox-options { left:0; right:auto; width:100%; min-width:0; }
+.cw-search-combobox-option { display:flex; align-items:center; gap:7px; width:100%; padding:6px; border:0; border-radius:3px; background:transparent; text-align:left; font-size:12px; font-weight:400; color:#29333c; cursor:pointer; overflow-wrap:anywhere; }
+.cw-search-combobox-option:hover,.cw-search-combobox-option:focus-visible { background:#eef7f1; outline:none; }
+.cw-search-combobox-check { display:inline-flex; flex:0 0 15px; width:15px; height:15px; align-items:center; justify-content:center; border:1px solid #9aa6a0; border-radius:3px; color:white; }
+.cw-search-combobox-option[aria-selected="true"] .cw-search-combobox-check { background:#0f6b31; border-color:#0f6b31; }
+.cw-search-combobox-selected { margin-left:auto; color:#0f6b31; }
