@@ -52,12 +52,13 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <SelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
       </div>
       <div className="cw-search-column">
-        <div className="cw-search-checks">
-          <label><input type="checkbox" name="guaranteedOnly" value="1" defaultChecked={filters.guaranteedOnly==="1"}/>Guaranteed Only</label>
-          <label><input type="checkbox" name="volumeOnly" value="1" defaultChecked={filters.volumeOnly==="1"}/>Volume Only</label>
-          {shipment&&<label><input type="checkbox" name="noPodOnly" value="1" defaultChecked={filters.noPodOnly==="1"}/>No POD Only</label>}
-        </div>
-        <h3>{shipment?"Shipment Information":"Quote Information"}</h3>
+        {!shipment&&<>
+          <div className="cw-search-checks">
+            <label><input type="checkbox" name="guaranteedOnly" value="1" defaultChecked={filters.guaranteedOnly==="1"}/>Guaranteed Only</label>
+            <label><input type="checkbox" name="volumeOnly" value="1" defaultChecked={filters.volumeOnly==="1"}/>Volume Only</label>
+          </div>
+          <h3>Quote Information</h3>
+        </>}
         <div className="cw-search-pair"><SelectField name="referenceType" label="Reference Type" placeholder="Any" options={choices([["shipment",shipment?"Shipment Number":"Quote Number"],["po","Customer PO"],["shipper","Shipper Ref"],["release","Load Release"],["pickup","Linehaul Pickup"],...(shipment?[["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"]]:[])])} value={filters.referenceType}/><TextField name="reference" label="Reference" value={filters.reference}/></div>
         {shipment&&<TextField name="pro" label="PRO Numbers" value={filters.pro}/>}
         <TextField name="po" label="Customer PO" value={filters.po}/>
