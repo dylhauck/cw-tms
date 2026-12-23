@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SearchableFilterField from "./SearchableFilterField";
+import { additionalReferenceFields } from "@/lib/shipment-references";
 import { shipmentStatusOptions, quoteStatusOptions } from "@/lib/search-statuses";
 import { alertSelections, alertOptions, recordFilterHref, type FilterOption, type SearchFilters, type buildRecordFilterOptions } from "@/lib/record-search-filters";
 
@@ -59,7 +60,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
           </div>
           <h3>Quote Information</h3>
         </>}
-        <div className="cw-search-pair"><SelectField name="referenceType" label="Reference Type" placeholder="Any" options={choices([["shipment",shipment?"Shipment Number":"Quote Number"],["po","Customer PO"],["shipper","Shipper Ref"],["release","Load Release"],["pickup","Linehaul Pickup"],...(shipment?[["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"]]:[])])} value={filters.referenceType}/><TextField name="reference" label="Reference" value={filters.reference}/></div>
+        <div className="cw-search-pair"><SelectField name="referenceType" label="Reference Type" placeholder="Any" options={choices([["shipment",shipment?"Shipment Number":"Quote Number"],["po","Customer PO"],["shipper","Shipper Ref"],["release","Load Release"],["pickup","Linehaul Pickup"],...(shipment?[["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"],["quote","Quote Number"]]:[]),...additionalReferenceFields.map(({key,label})=>[key,label])])} value={filters.referenceType}/><TextField name="reference" label="Reference" value={filters.reference}/></div>
         {shipment&&<TextField name="pro" label="PRO Numbers" value={filters.pro}/>}
         <TextField name="po" label="Customer PO" value={filters.po}/>
         <TextField name="shipperRef" label="Shipper Ref" value={filters.shipperRef}/>

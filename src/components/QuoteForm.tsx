@@ -1,5 +1,7 @@
 "use client";
 
+import { additionalReferenceFields, type AdditionalReferences } from "@/lib/shipment-references";
+
 import { useMemo, useState } from "react";
 import { countries } from "@/lib/countries";
 import StopDetailPanels, { StopContactInformation } from "./operations/StopDetailPanels";
@@ -219,6 +221,7 @@ type QuoteFormQuote = {
   shipperReference?: string | null;
   poNumber?: string | null;
   loadReleaseNumber?: string | null;
+  additionalReferences?:AdditionalReferences;
 
   notes: string | null;
   miles: number | null;
@@ -563,6 +566,7 @@ export default function QuoteForm({
           <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={quote?.shipperReference || ""} /></label>
           <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={quote?.poNumber || ""} /></label>
           <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={quote?.loadReleaseNumber || ""} /></label>
+          {additionalReferenceFields.map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={quote?.additionalReferences?.[key]??""}/></label>)}
         </div>
       </section>
 

@@ -6,7 +6,7 @@ import { quoteSchedule, shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { effectiveCarrierReference, carrierDisplayName } from "@/lib/shipment-references";
+import { effectiveCarrierReference, carrierDisplayName, storedAdditionalReferences } from "@/lib/shipment-references";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
@@ -40,6 +40,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
     <div className="cw-grid-overview">
       <div id="assignments"><CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} /></div>
       <div id="references"><ShipmentReferenceEditor
+        additionalReferences={storedAdditionalReferences((quote.shipment??quote).scheduleDetails)}
         shipperReference={quote.shipment ? quote.shipment.shipperReference : quote.shipperReference}
         poNumber={quote.shipment ? quote.shipment.poNumber : quote.poNumber}
         loadReleaseNumber={quote.shipment ? quote.shipment.loadReleaseNumber : quote.loadReleaseNumber}

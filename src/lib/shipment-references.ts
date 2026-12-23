@@ -1,3 +1,41 @@
+import type { Prisma } from "@/generated/prisma/client";
+
+export const additionalReferenceFields = [
+  {key:"boothNumber",label:"Booth Number"},
+  {key:"appointmentNumber",label:"Appointment Number"},
+  {key:"fileNumber",label:"File Number"},
+  {key:"claimNumber",label:"Claim Number"},
+  {key:"invoiceNumber",label:"Invoice Number"},
+  {key:"sealNumber",label:"Seal Number"},
+  {key:"secondaryBolNumber",label:"Secondary BOL Number"},
+  {key:"trailerNumber",label:"Trailer Number"},
+  {key:"truckNumber",label:"Truck Number"},
+] as const;
+export type AdditionalReferences = Partial<Record<(typeof additionalReferenceFields)[number]["key"],string>>;
+function jsonObject(value:unknown):Prisma.InputJsonObject {
+  return value && typeof value==="object" && !Array.isArray(value)?value as Prisma.InputJsonObject:{};
+}
+export function storedAdditionalReferences(details:unknown):AdditionalReferences {
+  const data=jsonObject(jsonObject(details).referenceDetails);
+  const result:AdditionalReferences={};
+  for(const {key} of additionalReferenceFields) {
+    const value=data[key];
+    if(typeof value==="string"&&value.trim()&&value.length<=150)result[key]=value;
+  }
+  return result;
+}
+// Preserve references across schedule updates, and preserve omitted fields on edits.
+export function withAdditionalReferences(base:unknown,prior:unknown=base,form?:FormData):Prisma.InputJsonObject {
+  const references=storedAdditionalReferences(prior);
+  for(const {key} of additionalReferenceFields) {
+    if(!form?.has(key))continue;
+    const value=readReference(form,key);
+    if(value===null)delete references[key];
+    else references[key]=value;
+  }
+  return {...jsonObject(base),referenceDetails:references};
+}
+
 const referenceKeys = ["shipperReference", "poNumber", "loadReleaseNumber"] as const;
 
 export function readReference(form: FormData, key: string): string | null {

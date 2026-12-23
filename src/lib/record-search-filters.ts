@@ -1,4 +1,4 @@
-import { carrierDisplayName } from "./shipment-references";
+import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags } from "./operations-queues";
 import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
@@ -31,7 +31,7 @@ type SearchRecord = {
   proNumber?:string|null; poNumber?:string|null; shipperReference?:string|null; bolNumber?:string|null; trackingNumber?:string|null; loadReleaseNumber?:string|null; linehaulPickupNumber?:string|null; containerNumber?:string|null;
   assignedToId: string | null; assignedTo: { firstName:string; lastName:string } | null;
   carrierNameOverride: string | null; carrier: { name:string } | null;
-  scheduleDetails: unknown; carrierRateDetails?: unknown; quote?: { carrierRateDetails:unknown; quoteNumber?:string } | null; accessorials?:unknown;
+  scheduleDetails: unknown; carrierQuoteNumberOverride?:string|null; carrierRateDetails?: unknown; quote?: { carrierRateDetails:unknown; quoteNumber?:string; carrierQuoteNumberOverride?:string|null } | null; accessorials?:unknown;
 };
 type ShipmentRecord = SearchRecord & Parameters<typeof matchesOperationQueue>[1];
 function rating(record: SearchRecord) {
@@ -61,7 +61,6 @@ export function recordAlerts(record:SearchRecord, shipment?:ShipmentRecord, toda
 }
 export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters, shipment?:ShipmentRecord, today=scheduleDateInput(new Date())) {
   const contains = (value:string|undefined, ...fields:(string|null|undefined)[]) => !value?.trim() || fields.some(field=>normalize(field??"").includes(normalize(value)));
-  if(!contains(filters.q,record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber,record.id,record.quoteId,record.proNumber,record.poNumber,record.shipperReference,record.bolNumber,record.trackingNumber,record.loadReleaseNumber,record.linehaulPickupNumber,record.containerNumber,record.customer.name,record.originName,record.destinationName,carrierDisplayName(record))) return false;
   if(filters.shipmentIds?.trim()) {
     const ids=filters.shipmentIds.trim().split(/[\\s,;]+/).map(normalize);
     if(!ids.some(id=>[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber,record.id,record.quoteId].some(value=>normalize(value??"")===id))) return false;
@@ -69,11 +68,16 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
   if(!contains(filters.stopCompany,record.originName,record.destinationName)||!contains(filters.stopZip,record.originZip,record.destinationZip)) return false;
   if(!contains(filters.originCompany,record.originName)||!contains(filters.originZip,record.originZip)||!contains(filters.destinationCompany,record.destinationName)||!contains(filters.destinationZip,record.destinationZip)) return false;
   if(!contains(filters.pro,record.proNumber)||!contains(filters.po,record.poNumber)||!contains(filters.shipperRef,record.shipperReference)) return false;
+  const extra=storedAdditionalReferences(record.scheduleDetails);
+  const carrierQuoteNumber=effectiveCarrierReference(record.carrierQuoteNumberOverride??record.quote?.carrierQuoteNumberOverride,rating(record)?.rate.quoteNumber);
   const references:Record<string,(string|null|undefined)[]> = Object.assign(Object.create(null) as Record<string,(string|null|undefined)[]>, {
     shipment:[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber],
+    quote:[record.quoteNumber,record.quote?.quoteNumber,carrierQuoteNumber],
+    ...Object.fromEntries(additionalReferenceFields.map(({key})=>[key,[extra[key]]])),
     pro:[record.proNumber], po:[record.poNumber], shipper:[record.shipperReference], bol:[record.bolNumber],
     tracking:[record.trackingNumber], release:[record.loadReleaseNumber], pickup:[record.linehaulPickupNumber], container:[record.containerNumber],
   });
+  if(!contains(filters.q,...Object.values(references).flat(),record.id,record.quoteId,record.customer.name,record.originName,record.destinationName,carrierDisplayName(record))) return false;
   if(!contains(filters.reference,...(references[filters.referenceType??""]??Object.values(references).flat()))) return false;
   if(filters.guaranteedOnly==="1" && !/guaranteed/i.test(serviceLevel(record))) return false;
   if(filters.volumeOnly==="1" && !storedOperationFlags(record.scheduleDetails).includes("volume")) return false;

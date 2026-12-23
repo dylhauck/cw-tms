@@ -1,3 +1,4 @@
+import { additionalReferenceFields, storedAdditionalReferences, withAdditionalReferences } from "./shipment-references";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { selectedSearchStatuses, shipmentStatusOptions, quoteStatusOptions } from "./search-statuses";
@@ -27,4 +28,24 @@ test("quick search matches a shipment reference or company and combines with det
   assert.equal(matchesRecordFilters(record,{q:"alpha"}),true);
   assert.equal(matchesRecordFilters(record,{q:"customer",originCompany:"beta"}),false);
   assert.equal(matchesRecordFilters(record,{q:"no match"}),false);
+});
+
+test("additional reference filters and quick search match persisted reference values",()=>{
+  const form=new FormData();
+  for(const [i,{key}] of additionalReferenceFields.entries())form.set(key,"000"+i);
+  const schedule=withAdditionalReferences({pickupReadyTime:"13:00",operationsFlags:["volume"]},undefined,form);
+  const record={status:"BOOKED",customerId:"c",customer:{name:"Customer"},createdAt:new Date("2026-12-23"),assignedToId:null,assignedTo:null,carrierNameOverride:null,carrier:null,scheduleDetails:schedule,quoteNumber:"CW-123",carrierQuoteNumberOverride:"CARRIER-456"};
+  for(const [i,{key}] of additionalReferenceFields.entries()){
+    assert.equal(matchesRecordFilters(record,{referenceType:key,reference:"000"+i}),true);
+    assert.equal(matchesRecordFilters(record,{q:"000"+i}),true);
+    assert.equal(matchesRecordFilters(record,{referenceType:key,reference:"not present"}),false);
+  }
+  assert.equal(matchesRecordFilters(record,{referenceType:"quote",reference:"CARRIER-456"}),true);
+  assert.equal(matchesRecordFilters(record,{referenceType:"quote",reference:"CW-123"}),true);
+  assert.equal(schedule.pickupReadyTime,"13:00");
+  const changed=new FormData();changed.set("boothNumber","");
+  const next=withAdditionalReferences({pickupReadyTime:"14:00"},schedule,changed);
+  assert.equal(storedAdditionalReferences(next).boothNumber,undefined);
+  assert.equal(storedAdditionalReferences(next).appointmentNumber,"0001");
+  assert.equal(next.pickupReadyTime,"14:00");
 });

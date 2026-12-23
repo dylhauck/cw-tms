@@ -16,7 +16,7 @@ import ShipmentEditForm from "@/components/operations/ShipmentEditForm";
 import ShipmentCustomerFields from "@/components/operations/ShipmentCustomerFields";
 import { StopFields, AccessorialFields } from "@/components/operations/ShipmentFullEditFields";
 import CarrierNameField from "@/components/operations/CarrierNameField";
-import { effectiveCarrierReference, carrierDisplayName } from "@/lib/shipment-references";
+import { effectiveCarrierReference, carrierDisplayName, additionalReferenceFields, storedAdditionalReferences } from "@/lib/shipment-references";
 import { savedRatingSchema } from "@/lib/rating/types";
 import CancelShipmentForm from "@/components/CancelShipmentForm";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
@@ -90,6 +90,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={shipment.shipperReference||""}/></label>
         <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={shipment.poNumber||""}/></label>
         <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={shipment.loadReleaseNumber||""}/></label>
+        {additionalReferenceFields.map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={storedAdditionalReferences(shipment.scheduleDetails)[key]??""}/></label>)}
         <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={quoteNumber}/></label>
         <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={expiration}/></label>
         <label>Declared Value ($)<input name="declaredValue" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={shipment.declaredValue?.toString()??""}/></label>
@@ -97,7 +98,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         <CarrierNameField name={carrierName} options={carrierOptions}/>
         <label>Linehaul Pickup Number<input name="linehaulPickupNumber" maxLength={150} defaultValue={shipment.linehaulPickupNumber||""}/></label>
         <label>PRO Number<input name="proNumber" maxLength={150} defaultValue={shipment.proNumber||""}/></label>
-      </div></Panel> : <ShipmentReferenceEditor shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} declaredValue={shipment.declaredValue?.toString()??null} carrier={carrierName} carrierOptions={carrierOptions} linehaulPickupNumber={shipment.linehaulPickupNumber} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
+      </div></Panel> : <ShipmentReferenceEditor additionalReferences={storedAdditionalReferences(shipment.scheduleDetails)} shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} declaredValue={shipment.declaredValue?.toString()??null} carrier={carrierName} carrierOptions={carrierOptions} linehaulPickupNumber={shipment.linehaulPickupNumber} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
       <div id="alerts">      <Panel title="Alerts">
         {selectedAccessorials?.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}

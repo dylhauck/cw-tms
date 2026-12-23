@@ -1,3 +1,4 @@
+import { storedAdditionalReferences } from "@/lib/shipment-references";
 import { notFound, redirect } from "next/navigation";
 
 import QuoteForm from "@/components/QuoteForm";
@@ -156,6 +157,7 @@ export default async function EditQuotePage({
             shipperReference: quote.shipperReference,
             poNumber: quote.poNumber,
             loadReleaseNumber: quote.loadReleaseNumber,
+            additionalReferences:storedAdditionalReferences(quote.scheduleDetails),
             stopDetails: pickStopDetails(quote),
             savedRating: parsedRating.success ? parsedRating.data : null,
             buyRate: quote.buyRate?.toString() || null,

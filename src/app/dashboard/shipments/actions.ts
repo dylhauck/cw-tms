@@ -17,7 +17,7 @@ import { readFreightItems, storedAccessorials, readFullShipmentEdit } from "@/li
 import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
-import { readDeclaredValue, readCustomerReferences, readReference, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
+import { readDeclaredValue, readCustomerReferences, readReference, readCarrierReferenceOverrides, readLinehaulPickupReference, withAdditionalReferences } from "@/lib/shipment-references";
 import { revalidatePath } from "next/cache";
 
 function cleanValue(value: FormDataEntryValue | null) {
@@ -87,14 +87,15 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
   if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_SHIPMENTS" && !p.enabled))
     throw new Error("Shipment reference editing is not permitted.");
-  const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, select: { id: true, customerId: true, status: true, carrierId: true } });
+  const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId }, select: { id: true, customerId: true, status: true, carrierId: true, scheduleDetails:true, updatedAt:true } });
   if (!shipment || shipment.status === "CANCELLED") throw new Error("Shipment references cannot be edited.");
   const references = readCustomerReferences(formData);
   const proNumber = readReference(formData, "proNumber");
   const carrierAssignment = await readCarrierAssignment(formData, shipment.carrierId);
   await prisma.shipment.update({
-    where: { id: shipment.id, status: { not: "CANCELLED" } },
+    where: { id: shipment.id, status: { not: "CANCELLED" }, updatedAt:shipment.updatedAt },
     data: {
+      scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,formData),
       ...references, ...readDeclaredValue(formData), ...readCarrierReferenceOverrides(formData), ...readLinehaulPickupReference(formData), ...carrierAssignment, proNumber,
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment references.", userId: session.user.id, customerId: shipment.customerId } },
     },
@@ -159,7 +160,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: await roadMileage(origin,destination),
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
-      scheduleDetails: withOperationFlags(schedule, readOperationFlags(formData, shipment.scheduleDetails)),
+      scheduleDetails: withAdditionalReferences(withOperationFlags(schedule, readOperationFlags(formData, shipment.scheduleDetails)),shipment.scheduleDetails,formData),
       ...shipmentScheduleDates(schedule, shipment),
       ...(data.status !== shipment.status && !(shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT") ? { trackingEvents: { create: { status: data.status, description: "Manually updated shipment status." } } } : {}),
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId } },
@@ -201,7 +202,7 @@ export async function updateShipmentSchedule(id:string,side:ScheduleSide,formDat
   validateSchedule(schedule);
   await prisma.shipment.update({
     where:{id,status:{not:"CANCELLED"},updatedAt:shipment.updatedAt},
-    data:{scheduleDetails:withOperationFlags(schedule,storedOperationFlags(shipment.scheduleDetails)),...shipmentScheduleDates(schedule,shipment),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:shipment.customerId}}},
+    data:{scheduleDetails:withAdditionalReferences(withOperationFlags(schedule,storedOperationFlags(shipment.scheduleDetails)),shipment.scheduleDetails),...shipmentScheduleDates(schedule,shipment),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:shipment.customerId}}},
   });
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/shipments");

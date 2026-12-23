@@ -11,7 +11,7 @@ import { readStopDetails, pickStopDetails, readStopDetailSection, readStopNotes,
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { revalidatePath } from "next/cache";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
-import { readCustomerReferences, readCarrierReferenceOverrides, readLinehaulPickupReference } from "@/lib/shipment-references";
+import { readCustomerReferences, readCarrierReferenceOverrides, readLinehaulPickupReference, withAdditionalReferences } from "@/lib/shipment-references";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
 import { verifyRate } from "@/lib/rating/engine";
 
@@ -47,7 +47,7 @@ function quoteScheduleDetails(quote: { scheduleDetails: unknown; carrierRateDeta
 }
 function quoteScheduleForShipment(quote: {scheduleDetails:unknown;carrierRateDetails:unknown}) {
   const schedule = quoteScheduleDetails(quote);
-  return {scheduleDetails:schedule,...shipmentScheduleDates(schedule)};
+  return {scheduleDetails:withAdditionalReferences(schedule,quote.scheduleDetails),...shipmentScheduleDates(schedule)};
 }
 
 function cleanValue(value: FormDataEntryValue | null) {
@@ -156,6 +156,7 @@ export async function createQuote(formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      scheduleDetails:withAdditionalReferences({}, {}, formData),
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,
@@ -193,7 +194,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
   }
 
   const sellRate = cleanDecimal(formData.get("sellRate"));
-  const existingQuote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { carrierId: true, carrierRateDetails: true, status: true } });
+  const existingQuote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { carrierId: true, carrierRateDetails: true, status: true, scheduleDetails:true, updatedAt:true } });
   if (!existingQuote || existingQuote.status === "CONVERTED") throw new Error("Quote cannot be edited.");
   const { ratedBuyRate, ...ratingData } = await resolveRating(formData, session.user.id, existingQuote);
   const buyRate = ratedBuyRate ?? cleanDecimal(formData.get("buyRate"));
@@ -202,7 +203,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
 
   const quote = await prisma.quote.update({
     where: {
-      id: quoteId,
+      id: quoteId, updatedAt:existingQuote.updatedAt,
     },
     data: {
       customerId,
@@ -245,6 +246,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
+      scheduleDetails:withAdditionalReferences(existingQuote.scheduleDetails,existingQuote.scheduleDetails,formData),
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,
@@ -550,12 +552,13 @@ export async function updateQuoteReferences(quoteId: string, formData: FormData)
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
   if (!user?.isActive || user.userType !== "STAFF" || user.staffPermissions.some(p => p.key === "MANAGE_QUOTES" && !p.enabled))
     throw new Error("Quote reference editing is not permitted.");
-  const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, carrierId: true, shipment: { select: { id: true } } } });
+  const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, carrierId: true, scheduleDetails:true, updatedAt:true, shipment: { select: { id: true } } } });
   if (!quote || quote.shipment || quote.status === "CANCELLED" || quote.status === "CONVERTED") throw new Error("Quote references cannot be edited.");
   const carrierAssignment = await readCarrierAssignment(formData, quote.carrierId);
   await prisma.quote.update({
-    where: { id: quote.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
+    where: { id: quote.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null }, updatedAt:quote.updatedAt },
     data: {
+      scheduleDetails:withAdditionalReferences(quote.scheduleDetails,quote.scheduleDetails,formData),
       ...readCustomerReferences(formData), ...readCarrierReferenceOverrides(formData), ...readLinehaulPickupReference(formData), ...carrierAssignment,
       activityLogs: { create: { action: "UPDATED", message: "Updated quote references.", userId: session.user.id, customerId: quote.customerId } },
     },
@@ -623,7 +626,7 @@ export async function updateQuoteSchedule(id:string,side:ScheduleSide,formData:F
   validateSchedule(schedule);
   await prisma.quote.update({
     where:{id,status:{notIn:["CONVERTED","CANCELLED"]},shipment:{is:null},updatedAt:quote.updatedAt},
-    data:{scheduleDetails:schedule,activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:quote.customerId}}},
+    data:{scheduleDetails:withAdditionalReferences(schedule,quote.scheduleDetails),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:quote.customerId}}},
   });
   revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/shipments");

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { additionalReferenceFields, type AdditionalReferences } from "@/lib/shipment-references";
 import { calculateLinearFeet } from "@/lib/linear-feet";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
@@ -43,7 +44,8 @@ export function Fields({ items, columns = 2 }: { items: [string, ReactNode][]; c
     {items.map(([label, value]) => <div key={label}><dt style={label==="Mileage"?{fontWeight:400}:undefined}>{label}</dt><dd>{value ?? "—"}</dd></div>)}
   </dl>;
 }
-export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumber, quoteNumber, expirationDate, declaredValue, carrier, linehaulPickupNumber, proNumber, action, children }: {
+export function ShipmentReferences({ additionalReferences, shipperReference, poNumber, loadReleaseNumber, quoteNumber, expirationDate, declaredValue, carrier, linehaulPickupNumber, proNumber, action, children }: {
+  additionalReferences?:AdditionalReferences;
   shipperReference?: string | null; poNumber?: string | null; loadReleaseNumber?: string | null;
   quoteNumber?: string | null; expirationDate?: string | null; declaredValue?: string | null; carrier?: string | null; linehaulPickupNumber?: string | null; proNumber?: string | null;
   action?: ReactNode; children?: ReactNode;
@@ -54,6 +56,7 @@ export function ShipmentReferences({ shipperReference, poNumber, loadReleaseNumb
         ["Shipper Reference", display(shipperReference)],
         ["Purchase Order", display(poNumber)],
         ["Load Release Number", display(loadReleaseNumber)],
+        ...additionalReferenceFields.filter(({key})=>additionalReferences?.[key]).map(({key,label})=>[label,display(additionalReferences?.[key])] as [string,string]),
         ["Quote Number", display(quoteNumber)],
         ["Quote Expiration Date", display(expirationDate)],
         ...(declaredValue != null && declaredValue !== "" ? [["Declared Value", Number(declaredValue).toLocaleString("en-US",{style:"currency",currency:"USD"})] as [string,string]] : []),
