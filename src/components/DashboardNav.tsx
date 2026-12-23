@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { accountingGroups } from "@/lib/accounting-navigation";
 import {
   BadgeDollarSign,
   BarChart3,
   Building2,
+  Calculator,
   ChevronDown,
   ClipboardList,
   LayoutDashboard,
@@ -47,6 +49,13 @@ const navigation: NavItem[] = [
     { name: "Create Ocean Shipment", href: "/dashboard/shipments/new?mode=ocean" },
     { name: "Search International Shipments", href: "/dashboard/shipments?mode=international" },
   ] },
+  { name: "Accounting", icon: Calculator, children: accountingGroups.flatMap(group =>
+    group.links.map((link, index) => ({
+      name: link.name,
+      href: "/dashboard/accounting/" + link.slug,
+      ...(index === 0 ? { heading: group.heading } : {}),
+    }))
+  ) },
   { name: "Customers", href: "/dashboard/customers", icon: Building2 },
   { name: "LSP", icon: BadgeDollarSign, children: [
     { name: "Carriers", href: "/dashboard/carriers" },
@@ -100,7 +109,7 @@ export default function DashboardNav() {
           <button type="button" ref={expanded ? triggerRef : undefined} className={className + " cw-nav-trigger"} aria-expanded={expanded} aria-controls={id} onClick={() => setOpen(expanded ? null : item.name)}>
             <Icon size={15} aria-hidden="true" />{item.name}<ChevronDown size={13} aria-hidden="true" />
           </button>
-          <div id={id} className={"cw-nav-dropdown-menu" + (item.name === "Shipments" ? " cw-shipment-dropdown-menu" : "")} hidden={!expanded}>
+          <div id={id} className={"cw-nav-dropdown-menu" + (item.name === "Shipments" || item.name === "Accounting" ? " cw-grouped-dropdown-menu" : "")} hidden={!expanded}>
             {groupDestinations(item.children).map(group => <div key={group.heading || "general"} className="cw-nav-group">{group.heading && <div className="cw-nav-group-heading">{group.heading}</div>}{group.links.map(child => <Link key={child.href} href={child.href} onClick={() => setOpen(null)}>{child.name}</Link>)}</div>)}
           </div>
         </div>;
