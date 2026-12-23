@@ -106,7 +106,7 @@ export default async function ShipmentsPage({
         </div>
 
         <div className="cw-table-scroll">
-          <table className="cw-table">
+          <table className="cw-table cw-record-list-table">
             <thead><tr>{["Shipment Number","Customer","Service","Pickup","Delivery","Carrier","Buy Rate","Sell Rate","Status",""].map(label => <th key={label}>{label}</th>)}</tr></thead>
             <tbody>{shipments.map(shipment => <tr key={shipment.id}>
               <td><Link className="cw-text-link" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.shipmentNumber}</Link></td>

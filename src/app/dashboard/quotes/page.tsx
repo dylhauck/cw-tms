@@ -37,7 +37,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
         <span className="text-sm text-[#5F6B66]">{quotes.length} total</span>
       </div>
       <div className="cw-table-scroll">
-        <table className="cw-table">
+        <table className="cw-table cw-record-list-table">
           <thead><tr>{["Quote Number","Customer","Service","Pickup","Delivery","Carrier","Buy Rate","Sell Rate","Status",""].map(label=><th key={label}>{label}</th>)}</tr></thead>
           <tbody>{quotes.map(quote=><tr key={quote.id}>
             <td><Link className="cw-text-link" href={"/dashboard/shipments/"+quote.id}>{quote.quoteNumber}</Link></td>

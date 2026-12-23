@@ -95,6 +95,7 @@ body {
 .cw-table th { font-weight: 600; background: #f0f2f3; color: #485a68; padding: 8px 9px; border-bottom: 1px solid #d8dfe3; white-space: nowrap; }
 .cw-table td { padding: 8px 9px; border-bottom: 1px solid #e5e8ea; vertical-align: top; }
 .cw-table tbody tr:nth-child(even) { background: #fafbfc; }
+.cw-record-list-table td { vertical-align: middle; }
 .cw-freight-summary { padding: 15px 4px 3px; }
 .cw-pricing-layout { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 18px; }
 .cw-carrier-summary h3 { display: flex; align-items: center; gap: 8px; color: #0f6b31; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
