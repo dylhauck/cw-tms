@@ -401,3 +401,29 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
   .cw-login-screen::before { background-size: 160vw auto; background-position: calc(50% - 14vw) center; opacity: .6; }
   .cw-login-card { padding: 24px; }
 }
+
+/* Sales dashboard follows the compact CW operations panel styling. */
+.cw-sales-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+.cw-sales-column { display:grid; gap:14px; min-width:0; }
+.cw-sales-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cw-sales-metrics.cw-sales-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cw-sales-metric { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:9px; min-height:92px; padding:12px 9px; }
+.cw-sales-metric > span { font-size:12px; color:#2364a0; }
+.cw-sales-metric strong { font-size:17px; color:#29333c; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cw-sales-metric small { color:#697782; font-size:10px; }
+.cw-sales-change { font-size:11px; color:#697782; margin-left:6px; white-space:nowrap; }
+.cw-sales-change.is-down { color:#a91e25; }
+.cw-sales-change.is-up { color:#0f6b31; }
+.cw-sales-note { padding:8px 12px; border-top:1px solid #eef0f1; font-size:11px; color:#697782; }
+.cw-sales-customer { display:flex; align-items:center; flex-direction:column; gap:12px; padding:18px; }
+.cw-sales-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; font-size:12px; color:#354652; }
+.cw-sales-legend span { display:inline-flex; gap:5px; align-items:center; }
+.cw-sales-legend i { width:10px; height:10px; border-radius:50%; }
+.cw-sales-active { background:#0f6b31; }
+.cw-sales-inactive { background:#a7c9b1; }
+.cw-sales-pie { width:min(100%,340px); aspect-ratio:1; border-radius:50%; }
+.cw-sales-customer-total { color:#53616d; font-size:13px; }
+.cw-sales-customer > a { align-self:flex-start; font-size:12px; }
+.cw-sales-commission-link { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:#0f6b31; justify-self:start; }
+@media(max-width:1000px) { .cw-sales-layout { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:480px) { .cw-sales-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }

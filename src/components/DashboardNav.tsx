@@ -73,7 +73,10 @@ const navigation: NavItem[] = [
   ] },
   { name: "Reports", icon: BarChart3, children: reportLinks.map(({ name, href }) => ({ name, href })) },
   { name: "Tariffs", icon: ClipboardList, children: tariffLinks.map(({ name, href }) => ({ name, href })) },
-  { name: "Sales", href: "/dashboard/sales", icon: TrendingUp },
+  { name: "Sales", icon: TrendingUp, children: [
+    { name: "Sales Dashboard", href: "/dashboard/sales" },
+    { name: "Commissions", href: "/dashboard/sales/commissions" },
+  ] },
 ];
 
 export default function DashboardNav() {
