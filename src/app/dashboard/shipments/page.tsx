@@ -6,7 +6,7 @@ import { quoteSchedule, shipmentSchedule, stopListSchedule, type ScheduleSide, t
 import { savedRatingSchema } from "@/lib/rating/types";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
 import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
-import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
+import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, serviceLevel, type SearchFilters } from "@/lib/record-search-filters";
 import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { selectedSearchStatuses, shipmentStatusOptions, type StatusQuery } from "@/lib/search-statuses";
 import { ShipmentStatus } from "@/generated/prisma/enums";
@@ -129,7 +129,7 @@ export default async function ShipmentsPage({
 
         <div className="cw-table-scroll">
           <table className="cw-table cw-record-list-table cw-shipment-results-table">
-            <thead><tr>{["Load #","Service","Assigned To","Customer","Pickup","Delivery","Pallet Count","Weight (lb)","Carrier","PRO #","Status","Buy Rate","Sell Rate","Margin"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <thead><tr>{["Load #","Shipment Type","Assigned To","Customer","Pickup","Delivery","Pallet Count","Weight (lb)","Carrier","Service","PRO #","Status","Buy Rate","Sell Rate","Margin"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{shipments.map(shipment => <tr key={(shipment.isLost?"quote:":"shipment:")+shipment.id}>
               <td><Link className="cw-text-link" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.shipmentNumber}</Link></td>
               <td>{shipment.serviceType.replaceAll("_"," ")}</td>
@@ -140,6 +140,7 @@ export default async function ShipmentsPage({
               <td className="cw-shipment-list-number">{quantity(shipment.pallets)}</td>
               <td className="cw-shipment-list-number">{quantity(shipment.weightLbs)}</td>
               <td>{carrierDisplayName(shipment) || "—"}</td>
+              <td>{serviceLevel(shipment)||"—"}</td>
               <td>{shipment.proNumber||"—"}</td>
               <td>{statusLabels[shipment.status] || shipment.status.replaceAll("_"," ")}</td>
               <td className="cw-shipment-list-number">{money(shipment.buyRate)}</td>
