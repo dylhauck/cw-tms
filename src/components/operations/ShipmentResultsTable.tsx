@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export type ResultCell={text:string;detail?:string;title?:string;sort:string|number|null};
 export type ShipmentResultRow={id:string;href:string;isLost:boolean;cells:ResultCell[]};
-const columns=["Shipment Type","Shipment Id","Created By","Customer","Ship Date","Delivery Date","From City","From State","To City","To State","Carrier Name","Linehaul Carrier Pro Number","Status","Last Ops Update","Handling Units","Total Weight","Total Buy","Total Sell","Margin"];
+const columns=["Shipment Type","Shipment Id","Created By","Customer","Ship Date","Delivery Date","From City","From State","To City","To State","Carrier","PRO Number","Status","Last Ops Update","Handling Units","Weight","Total Buy","Total Sell","Margin"];
 const numericColumns=new Set([14,15,16,17,18]);
 const collator=new Intl.Collator("en-US",{numeric:true,sensitivity:"base"});
 
