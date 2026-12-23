@@ -12,7 +12,7 @@ type Props = {
   children:ReactNode;
 };
 
-export default function RecordSearchForm({pathname,shipment,clearHref,dateSummary,initialAdvanced=true,children}:Props) {
+export default function RecordSearchForm({pathname,shipment,clearHref,dateSummary,initialAdvanced=false,children}:Props) {
   const [advanced,setAdvanced]=useState(initialAdvanced);
   const clearFieldsHref=shipment?clearHref+(clearHref.includes("?")?"&":"?")+"advanced="+(advanced?"shown":"hidden"):clearHref;
   return <form action={pathname} method="get" className="cw-record-search-filters cw-search-panel" data-advanced={advanced?"shown":"hidden"}>

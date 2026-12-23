@@ -19,7 +19,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
   const alerts=alertOptions(shipment);
   const statusOptions=[...(shipment?shipmentStatusOptions:quoteStatusOptions)];
   for(const value of selectedStatuses) if(!statusOptions.some(o=>o.value===value))statusOptions.push({value,label:"Current Operations Queue"});
-  return <RecordSearchForm pathname={pathname} shipment={shipment} initialAdvanced={filters.advanced!=="hidden"} clearHref={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} dateSummary={filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}>
+  return <RecordSearchForm pathname={pathname} shipment={shipment} initialAdvanced={shipment&&filters.advanced==="shown"} clearHref={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} dateSummary={filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}>
     <input type="hidden" name="statusSelection" value="1"/>
     {filters.q&&<div className="cw-search-query"><TextField name="q" label="Quick Search" value={filters.q} placeholder="Shipment number, reference or company"/></div>}
     {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
