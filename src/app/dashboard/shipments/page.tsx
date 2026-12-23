@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
-import { shipmentMode } from "@/lib/shipment-modes";
+import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
+import ShipmentTypeFilter from "@/components/operations/ShipmentTypeFilter";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { matchesOperationQueue, operationQueue, operationsToday } from "@/lib/operations-queues";
@@ -92,7 +93,7 @@ export default async function ShipmentsPage({
         })}
         <Link href={"/dashboard/quotes" + (selected && params.mode ? "?" + new URLSearchParams({ mode: params.mode }).toString() : "")} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
         <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
-        {selected && <Link href="/dashboard/shipments" className="text-sm font-semibold text-[#0F6B31]">All shipment types</Link>}
+        <ShipmentTypeFilter mode={selected ? params.mode ?? "" : ""} options={shipmentTypeOptions} pathname="/dashboard/shipments"/>
       </div>
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">

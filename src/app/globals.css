@@ -427,3 +427,31 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-sales-commission-link { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:#0f6b31; justify-self:start; }
 @media(max-width:1000px) { .cw-sales-layout { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:480px) { .cw-sales-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+/* Center page-level titles without changing table cells or panel headings. */
+.cw-main h1, .cw-main :is(div,header,section):has(> h1) > p { text-align: center; }
+.cw-main .flex:has(> div > h1) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
+  align-items: center;
+}
+.cw-main .flex:has(> div > h1) > div:has(> h1) { grid-column: 2; min-width: 0; }
+.cw-main .flex:has(> div > h1) > :not(div:has(> h1)) { grid-column: 3; justify-self: end; }
+.cw-record-header { grid-template-columns: minmax(0,1fr) auto; gap: 10px 16px; }
+.cw-record-title { grid-column: 1 / -1; justify-content: center; }
+.cw-record-header .cw-stepper { grid-column: 1; grid-row: 2; }
+.cw-record-header .cw-record-actions { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+.cw-shipment-type-filter { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; color:#354652; font-size:12px; font-weight:600; }
+.cw-shipment-type-filter select { min-height:37px; min-width:155px; max-width:100%; padding:7px 12px; border:1px solid #d8dcd8; border-radius:8px; background:#fff; color:#29333c; font-size:13px; font-weight:400; cursor:pointer; }
+.cw-shipment-type-filter select:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-shipment-type-filter select:disabled { opacity:.65; }
+@media(max-width:850px) {
+  .cw-main .flex:has(> div > h1) { grid-template-columns:minmax(0,1fr); }
+  .cw-main .flex:has(> div > h1) > div:has(> h1) { grid-column:1; }
+  .cw-main .flex:has(> div > h1) > :not(div:has(> h1)) { grid-column:1; justify-self:center; }
+  .cw-record-header { grid-template-columns:minmax(0,1fr); }
+  .cw-record-header .cw-stepper, .cw-record-header .cw-record-actions { grid-column:1; grid-row:auto; }
+  .cw-record-header .cw-record-actions { justify-content:center; }
+  .cw-shipment-type-filter { margin-left:0; }
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { shipmentMode } from "@/lib/shipment-modes";
+import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
+import ShipmentTypeFilter from "@/components/operations/ShipmentTypeFilter";
 import { carrierDisplayName } from "@/lib/shipment-references";
 
 export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ status?: string; mode?: string }> }) {
@@ -30,6 +31,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       )}
       <Link href={"/dashboard/shipments" + (mode && params.mode ? "?" + new URLSearchParams({mode:params.mode}).toString() : "")} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Active Shipments</Link>
       <Link href="/dashboard/quotes/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">New Quote</Link>
+      <ShipmentTypeFilter mode={mode ? params.mode ?? "" : ""} options={shipmentTypeOptions} pathname="/dashboard/quotes"/>
     </div>
     <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
