@@ -82,11 +82,7 @@ export default async function ShipmentsPage({
   return (
     <div>
       <div className="mb-8">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
-          Shipments
-        </p>
-
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
+        <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
           {selected ? selected.label + " Shipment Search" : "Shipment Management"}
         </h1>
 
