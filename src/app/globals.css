@@ -528,7 +528,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 /* Shipment results: compact financial columns and stacked local stop schedules. */
 .cw-shipment-results-table { width:100%; min-width:1500px; table-layout:auto; }
 .cw-shipment-results-table th,.cw-shipment-results-table td { padding:6px; white-space:normal; vertical-align:middle; }
-.cw-shipment-results-table th { background:#29333c; color:#fff; font-weight:600; border-bottom:2px solid #0f6b31; }
+.cw-shipment-results-table th { background:#0f6b31; color:#fff; font-weight:600; border-bottom:2px solid #0f6b31; }
 .cw-shipment-results-table td:nth-child(2),.cw-shipment-results-table td:nth-child(3),.cw-shipment-results-table td:nth-child(7),.cw-shipment-results-table td:nth-child(8),.cw-shipment-results-table td:nth-child(10),.cw-shipment-results-table td:nth-child(13),.cw-shipment-results-table td:nth-child(14) { white-space:nowrap; }
 .cw-shipment-results-table td:nth-child(5),.cw-shipment-results-table td:nth-child(12) { max-width:145px; overflow-wrap:anywhere; }
 .cw-shipment-results-table .cw-shipment-list-number { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
