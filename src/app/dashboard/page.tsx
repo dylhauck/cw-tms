@@ -3,6 +3,8 @@ import { ArrowUpRight, DollarSign, ClipboardCheck, Scale, Truck } from "lucide-r
 import { prisma } from "@/lib/prisma";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import { shipmentModes } from "@/lib/shipment-modes";
+import { parseRevenuePeriod, revenueStart } from "@/lib/revenue-period";
+import RevenuePeriodSelect from "@/components/operations/RevenuePeriodSelect";
 
 const modes = ["all", "ltl", "truckload", "intermodal", "parcel", "cartage", "drayage", "domestic", "international"] as const;
 const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = [
@@ -16,11 +18,14 @@ const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = 
 const countFormat = new Intl.NumberFormat("en-US");
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ revenuePeriod?: string }> }) {
+  const period = parseRevenuePeriod((await searchParams).revenuePeriod);
+  const now = new Date();
+  const start = revenueStart(period, now);
   const [shipmentCounts, quoteCounts, revenue, billingCandidates] = await Promise.all([
     prisma.shipment.groupBy({ by: ["serviceType", "status"], _count: { _all: true }, where: { status: { not: "CANCELLED" } } }),
     prisma.quote.groupBy({ by: ["serviceType"], _count: { _all: true }, where: { status: "QUOTED", shipment: { is: null } } }),
-    prisma.shipment.aggregate({ where: { status: { not: "CANCELLED" } }, _sum: { sellRate: true } }),
+    prisma.shipment.aggregate({ where: { status: { not: "CANCELLED" }, ...(start ? { createdAt: { gte: start, lte: now } } : {}) }, _sum: { sellRate: true } }),
     prisma.shipment.count({ where: { status: "DELIVERED", buyRate: { not: null }, sellRate: { not: null } } }),
   ]);
 
@@ -32,9 +37,9 @@ export default async function DashboardPage() {
 
     <div className="cw-ops-finance">
       <section className="cw-ops-card cw-ops-finance-card">
-        <div className="cw-ops-finance-title"><DollarSign size={17} aria-hidden="true"/>Revenue</div>
+        <div className="cw-revenue-header"><div className="cw-ops-finance-title"><DollarSign size={17} aria-hidden="true"/>Revenue</div><RevenuePeriodSelect period={period}/></div>
         <strong>{currency.format(Number(revenue._sum.sellRate ?? 0))}</strong>
-        <span>All-time booked sell rates, excluding cancelled shipments</span>
+        <span>Booked sell rates by booking date, excluding cancelled shipments</span>
       </section>
       <section className="cw-ops-card cw-ops-finance-card">
         <div className="cw-ops-finance-title"><ClipboardCheck size={17} aria-hidden="true"/>Ready for Billing</div>

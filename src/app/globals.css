@@ -327,3 +327,8 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-ops-unconfigured { padding:6px 12px; border-top:1px solid #eef0f1; }
 @media(max-width:1000px) { .cw-ops-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) { .cw-ops-grid,.cw-ops-finance { grid-template-columns:minmax(0,1fr); } }
+
+.cw-revenue-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.cw-revenue-period { max-width:100%; min-height:29px; padding:4px 8px; border:1px solid #d8dcd8; border-radius:4px; background:#fff; color:#354652; font-size:12px; cursor:pointer; }
+.cw-revenue-period:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-revenue-period:disabled { opacity:.65; cursor:wait; }
