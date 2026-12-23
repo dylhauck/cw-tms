@@ -56,7 +56,11 @@ const navigation: NavItem[] = [
       ...(index === 0 ? { heading: group.heading } : {}),
     }))
   ) },
-  { name: "Customers", href: "/dashboard/customers", icon: Building2 },
+  { name: "Customers", icon: Building2, children: [
+    { name: "Companies", href: "/dashboard/customers" },
+    { name: "Create New Company", href: "/dashboard/customers/new" },
+    { name: "Staff", href: "/dashboard/customers/staff" },
+  ] },
   { name: "LSP", icon: BadgeDollarSign, children: [
     { name: "Carriers", href: "/dashboard/carriers" },
   ] },
