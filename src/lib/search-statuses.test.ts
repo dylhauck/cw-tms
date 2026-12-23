@@ -8,6 +8,8 @@ test("multi-status choices override the default, and clearing all selects every 
   assert.deepEqual(selectedSearchStatuses({statusSelection:"1",statusChoice:["booked","in-transit","cancelled","booked"]},"active",shipmentStatusOptions),["booked","in-transit","cancelled"]);
   assert.deepEqual(selectedSearchStatuses({statusSelection:"1"},"active",shipmentStatusOptions),["all"]);
   assert.deepEqual(selectedSearchStatuses({statusChoice:["pending","lost"]},"all",quoteStatusOptions),["pending","lost"]);
+  assert.deepEqual(selectedSearchStatuses({statusChoice:["lost","booked"]},"active",shipmentStatusOptions),["lost","booked"]);
+  assert.deepEqual(selectedSearchStatuses({statusChoice:"lost"},"active",shipmentStatusOptions),["lost"]);
   assert.deepEqual(selectedSearchStatuses({},"billing-candidates",shipmentStatusOptions),["billing-candidates"]);
 });
 test("origin and destination are directional and combine with each other",()=>{
@@ -16,4 +18,13 @@ test("origin and destination are directional and combine with each other",()=>{
   assert.equal(matchesRecordFilters(record,{originCompany:"beta"}),false);
   assert.equal(matchesRecordFilters(record,{originZip:"60606",destinationZip:"06001"}),false);
   assert.equal(matchesRecordFilters(record,{originCompany:"Alpha",originZip:"60606"}),false);
+});
+
+test("quick search matches a shipment reference or company and combines with detailed filters",()=>{
+  const record={status:"LOST",quoteNumber:"CW-12345",poNumber:"PO-456",customerId:"c",customer:{name:"Customer"},createdAt:new Date("2026-12-23"),assignedToId:null,assignedTo:null,carrierNameOverride:null,carrier:null,scheduleDetails:null,originName:"Alpha Warehouse"};
+  assert.equal(matchesRecordFilters(record,{q:"12345"}),true);
+  assert.equal(matchesRecordFilters(record,{q:"po-456"}),true);
+  assert.equal(matchesRecordFilters(record,{q:"alpha"}),true);
+  assert.equal(matchesRecordFilters(record,{q:"customer",originCompany:"beta"}),false);
+  assert.equal(matchesRecordFilters(record,{q:"no match"}),false);
 });

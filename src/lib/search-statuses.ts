@@ -8,6 +8,7 @@ export const shipmentStatusOptions = [
   {value:"delivered",label:"Delivered"},
   {value:"completed",label:"Completed"},
   {value:"cancelled",label:"Cancelled"},
+  {value:"lost",label:"Lost"},
 ];
 export const quoteStatusOptions = [
   {value:"all",label:"All Quotes"}, {value:"pending",label:"Pending"}, {value:"lost",label:"Lost"},

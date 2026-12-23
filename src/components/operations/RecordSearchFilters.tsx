@@ -20,6 +20,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
   for(const value of selectedStatuses) if(!statusOptions.some(o=>o.value===value))statusOptions.push({value,label:"Current Operations Queue"});
   return <form action={pathname} method="get" className="cw-record-search-filters cw-search-panel">
     <input type="hidden" name="statusSelection" value="1"/>
+    {filters.q&&<div className="cw-search-query"><TextField name="q" label="Quick Search" value={filters.q} placeholder="Shipment number, reference or company"/></div>}
     {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
     <div className="cw-search-columns">
       <div className="cw-search-column">

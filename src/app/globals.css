@@ -505,3 +505,12 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-search-combobox-check { display:inline-flex; flex:0 0 15px; width:15px; height:15px; align-items:center; justify-content:center; border:1px solid #9aa6a0; border-radius:3px; color:white; }
 .cw-search-combobox-option[aria-selected="true"] .cw-search-combobox-check { background:#0f6b31; border-color:#0f6b31; }
 .cw-search-combobox-selected { margin-left:auto; color:#0f6b31; }
+
+/* Quick shipment search in the shared application header. */
+.cw-header-search { display:flex; align-items:stretch; width:clamp(145px,19vw,285px); min-width:0; height:34px; border:1px solid #7c8991; border-radius:5px; background:#fff; overflow:hidden; }
+.cw-header-search:focus-within { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-header-search input { flex:1; min-width:0; width:0; border:0; outline:none; background:transparent; color:#29333c; font-size:13px; padding:6px 9px; }
+.cw-user .cw-header-search button { display:flex; align-items:center; justify-content:center; flex:0 0 34px; border:0; border-radius:0; padding:0; background:#0f6b31; color:white; }
+.cw-user .cw-header-search button:hover { background:#1d6a33; }
+.cw-search-query { max-width:590px; margin-bottom:12px; }
+@media(max-width:480px) { .cw-user { gap:6px; } .cw-header-search { width:128px; } }

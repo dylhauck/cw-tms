@@ -26,7 +26,7 @@ const money = (value: unknown) => value == null ? "—" : Number(value).toLocale
 const statusLabels: Record<string, string> = {
   BOOKED: "Booked", DISPATCHED: "Dispatched", PICKED_UP: "In Transit",
   IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
-  DELIVERED: "Delivered", COMPLETED: "Completed", CANCELLED: "Cancelled",
+  DELIVERED: "Delivered", COMPLETED: "Completed", CANCELLED: "Cancelled", LOST: "Lost",
 };
 export default async function ShipmentsPage({
   searchParams,
@@ -41,15 +41,17 @@ export default async function ShipmentsPage({
   const multiple = selectedStatuses.length > 1;
   const choice = selectedStatuses[0];
   const changed = multiple || choice !== priorChoice;
-  const statusFilter = multiple ? "all" : changed ? (["all","active","cancelled"].includes(choice)?choice:"active") : params.status || "active";
+  const statusFilter = multiple ? "all" : changed ? (["all","active","cancelled","lost"].includes(choice)?choice:"active") : params.status || "active";
   const selected = shipmentMode(params.mode);
   const queue = changed ? undefined : priorQueue;
   const stageKey = multiple ? undefined : changed ? (Object.hasOwn(stageFilters,choice)?choice:undefined) : priorStage;
   const stage = stageKey && Object.hasOwn(stageFilters, stageKey) ? stageFilters[stageKey] : undefined;
-  const statusWhere = (value:string):Prisma.ShipmentWhereInput => value==="all"?{}:value==="cancelled"?{status:ShipmentStatus.CANCELLED}:value==="active"?stageFilters.open.where:stageFilters[value]?.where??{};
+  const statusWhere = (value:string):Prisma.ShipmentWhereInput => value==="lost"?{id:{in:[]}}:value==="all"?{}:value==="cancelled"?{status:ShipmentStatus.CANCELLED}:value==="active"?stageFilters.open.where:stageFilters[value]?.where??{};
   const combinedWhere:Prisma.ShipmentWhereInput = multiple ? {OR:selectedStatuses.map(statusWhere)} : stage?.where??statusWhere(statusFilter);
 
-  const [booked,directory] = await Promise.all([prisma.shipment.findMany({
+  // Lost records live in Quote, not Shipment. Keep dashboard queues shipment-only.
+  const includeLost = !queue && !stage && (selectedStatuses.includes("all") || selectedStatuses.includes("lost"));
+  const [booked,directory,lostQuotes] = await Promise.all([prisma.shipment.findMany({
     where: {
       ...combinedWhere,
       ...(selected ? { serviceType: { in: selected.services } } : {}),
@@ -64,11 +66,18 @@ export default async function ShipmentsPage({
       quote: true,
       documents: { where: { type: "POD" }, select: { id: true }, take: 1 },
     },
-  }),recordSearchDirectory()]);
+  }),recordSearchDirectory(),includeLost?prisma.quote.findMany({
+    where: {status:"LOST",shipment:{is:null},...(selected?{serviceType:{in:selected.services}}:{})},
+    include: {customer:true,carrier:true,assignedTo:true},
+    orderBy:{createdAt:"desc"},
+  }):Promise.resolve([])]);
 
   const today = operationsToday();
-  const filterOptions = buildRecordFilterOptions(booked,directory,params);
-  const shipments = booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id }));
+  const filterOptions = buildRecordFilterOptions([...booked,...lostQuotes],directory,params);
+  const shipments = [
+    ...booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id, isLost:false })),
+    ...lostQuotes.filter(record=>matchesRecordFilters(record,params,undefined,today)).map(record=>({...record,shipmentNumber:record.quoteNumber,recordId:record.id,isLost:true})),
+  ].sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());
 
   return (
     <div>
@@ -88,9 +97,6 @@ export default async function ShipmentsPage({
 
       {stageKey === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
-      <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
-      </div>
       <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
@@ -98,6 +104,8 @@ export default async function ShipmentsPage({
           <h2 className="text-xl font-bold text-[#111111]">
             {multiple ? "Filtered Shipments" : queue ? queue.label : stage ? stage.label : statusFilter === "cancelled"
               ? "Cancelled Shipments"
+              : statusFilter === "lost"
+              ? "Lost Shipments"
               : statusFilter === "all"
               ? "All Shipments"
               : "Active Shipments"}
@@ -111,7 +119,7 @@ export default async function ShipmentsPage({
         <div className="cw-table-scroll">
           <table className="cw-table cw-record-list-table">
             <thead><tr>{["Shipment Number","Customer","Service","Pickup","Delivery","Carrier","Buy Rate","Sell Rate","Status",""].map(label => <th key={label}>{label}</th>)}</tr></thead>
-            <tbody>{shipments.map(shipment => <tr key={shipment.id}>
+            <tbody>{shipments.map(shipment => <tr key={(shipment.isLost?"quote:":"shipment:")+shipment.id}>
               <td><Link className="cw-text-link" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.shipmentNumber}</Link></td>
               <td>{shipment.customer.name}</td>
               <td>{shipment.serviceType.replaceAll("_"," ")}</td>
@@ -121,7 +129,7 @@ export default async function ShipmentsPage({
               <td>{money(shipment.buyRate)}</td>
               <td>{money(shipment.sellRate)}</td>
               <td>{statusLabels[shipment.status] || shipment.status.replaceAll("_"," ")}</td>
-              <td><Link className="cw-primary" href={"/dashboard/shipments/"+shipment.recordId}>View Shipment</Link></td>
+              <td><Link className="cw-primary" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.isLost?"View Quote":"View Shipment"}</Link></td>
             </tr>)}</tbody>
           </table>
         </div>
