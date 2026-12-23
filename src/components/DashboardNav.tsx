@@ -15,15 +15,29 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type Destination = { name: string; href: string };
+type Destination = { name: string; href: string; heading?: string };
 type NavItem = { name: string; icon: LucideIcon } & ({ href: string; children?: never } | { href?: never; children: Destination[] });
 
 const navigation: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Shipments", icon: Truck, children: [
-    { name: "Shipments", href: "/dashboard/shipments" },
-    { name: "Quotes", href: "/dashboard/quotes" },
-    { name: "Documents", href: "/dashboard/documents" },
+    { name: "Create Shipment", href: "/dashboard/shipments/new" },
+    { name: "Shipment Search", href: "/dashboard/shipments" },
+    ...[
+      ["LTL", "LTL", "ltl"],
+      ["Truckload", "Truckload", "truckload"],
+      ["Drayage", "Drayage", "drayage"],
+      ["Domestic Freight", "Domestic", "domestic"],
+      ["Parcel", "Parcel", "parcel"],
+      ["Intermodal", "Intermodal", "intermodal"],
+      ["Cartage", "Cartage", "cartage"],
+    ].flatMap(([heading, label, mode]) => [
+      { name: "Create " + label + " Shipment", href: "/dashboard/shipments/new?mode=" + mode, heading },
+      { name: label + " Search", href: "/dashboard/shipments?mode=" + mode },
+    ]),
+    { name: "Create Air Shipment", href: "/dashboard/shipments/new?mode=air", heading: "International" },
+    { name: "Create Ocean Shipment", href: "/dashboard/shipments/new?mode=ocean" },
+    { name: "Search International Shipments", href: "/dashboard/shipments?mode=international" },
   ] },
   { name: "Customers", href: "/dashboard/customers", icon: Building2 },
   { name: "LSP", icon: BadgeDollarSign, children: [
@@ -65,7 +79,7 @@ export default function DashboardNav() {
     }}>
       {navigation.map(item => {
         const Icon = item.icon;
-        const isActive = item.children ? item.children.some(child => active(child.href)) : active(item.href);
+        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipments" && active("/dashboard/quotes")) : active(item.href);
         const className = "cw-nav-link" + (isActive ? " is-active" : "");
         if (!item.children) {
           return <Link key={item.name} href={item.href} className={className} aria-current={isActive ? "page" : undefined} onClick={() => setOpen(null)}>
@@ -78,8 +92,8 @@ export default function DashboardNav() {
           <button type="button" ref={expanded ? triggerRef : undefined} className={className + " cw-nav-trigger"} aria-expanded={expanded} aria-controls={id} onClick={() => setOpen(expanded ? null : item.name)}>
             <Icon size={15} aria-hidden="true" />{item.name}<ChevronDown size={13} aria-hidden="true" />
           </button>
-          <div id={id} className="cw-nav-dropdown-menu" hidden={!expanded}>
-            {item.children.map(child => <Link key={child.href} href={child.href} className={active(child.href) ? "is-active" : undefined} aria-current={active(child.href) ? "page" : undefined} onClick={() => setOpen(null)}>{child.name}</Link>)}
+          <div id={id} className={"cw-nav-dropdown-menu" + (item.name === "Shipments" ? " cw-shipment-dropdown-menu" : "")} hidden={!expanded}>
+            {item.children.map(child => <div key={child.href}>{child.heading && <div className="cw-nav-group-heading">{child.heading}</div>}<Link href={child.href} onClick={() => setOpen(null)}>{child.name}</Link></div>)}
           </div>
         </div>;
       })}

@@ -3,6 +3,7 @@ import { Package } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
+import { shipmentMode } from "@/lib/shipment-modes";
 
 function getShipmentRowStyle(status: string) {
   switch (status) {
@@ -65,24 +66,18 @@ function formatDate(value: Date | null) {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const statusFilter = params.status ?? "active";
+  const selected = shipmentMode(params.mode);
+  const modeHref = (status: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
 
   const shipments = await prisma.shipment.findMany({
-    where:
-      statusFilter === "cancelled"
-        ? {
-            status: "CANCELLED",
-          }
-        : statusFilter === "all"
-        ? {}
-        : {
-            NOT: {
-              status: "CANCELLED",
-            },
-          },
+    where: {
+      ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : { NOT: { status: "CANCELLED" as const } }),
+      ...(selected ? { serviceType: { in: selected.services } } : {}),
+    },
     orderBy: {
       createdAt: "desc",
     },
@@ -102,7 +97,7 @@ export default async function ShipmentsPage({
         </p>
 
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
-          Shipment Management
+          {selected ? selected.label + " Shipment Search" : "Shipment Management"}
         </h1>
 
         <p className="mt-3 text-lg text-[#5F6B66]">
@@ -111,9 +106,10 @@ export default async function ShipmentsPage({
         </p>
       </div>
 
-      <div className="mb-8 flex items-center gap-4">
+      {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
+      <div className="mb-8 flex flex-wrap items-center gap-4">
         <Link
-          href="/dashboard/shipments"
+          href={modeHref("active")}
           className={`rounded-xl px-4 py-2 text-sm font-bold ${
             statusFilter === "active"
               ? "bg-[#0F6B31] text-white"
@@ -124,7 +120,7 @@ export default async function ShipmentsPage({
         </Link>
 
         <Link
-          href="/dashboard/shipments?status=cancelled"
+          href={modeHref("cancelled")}
           className={`rounded-xl px-4 py-2 text-sm font-bold ${
             statusFilter === "cancelled"
               ? "bg-[#0F6B31] text-white"
@@ -135,7 +131,7 @@ export default async function ShipmentsPage({
         </Link>
 
         <Link
-          href="/dashboard/shipments?status=all"
+          href={modeHref("all")}
           className={`rounded-xl px-4 py-2 text-sm font-bold ${
             statusFilter === "all"
               ? "bg-[#0F6B31] text-white"
@@ -144,6 +140,8 @@ export default async function ShipmentsPage({
         >
           All
         </Link>
+        <Link href="/dashboard/quotes" className="text-sm font-semibold text-[#0F6B31]">Quotes</Link>
+        {selected && <Link href="/dashboard/shipments" className="text-sm font-semibold text-[#0F6B31]">All shipment types</Link>}
       </div>
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">

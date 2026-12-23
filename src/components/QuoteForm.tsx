@@ -229,13 +229,15 @@ export default function QuoteForm({
   staffUsers,
   action,
   quote,
+  initialServiceType,
 }: {
   customers: Customer[];
   staffUsers: StaffUser[];
   action: (formData: FormData) => void;
   quote?: QuoteFormQuote;
+  initialServiceType?: string;
 }) {
-  const [serviceType, setServiceType] = useState(quote?.serviceType || "");
+  const [serviceType, setServiceType] = useState(quote?.serviceType || initialServiceType || "");
   const [buyRate, setBuyRate] = useState(quote?.buyRate || "");
   const [selectedRate, setSelectedRate] = useState<RatedOption | null>(null);
   const [ratingChanges, setRatingChanges] = useState(0);

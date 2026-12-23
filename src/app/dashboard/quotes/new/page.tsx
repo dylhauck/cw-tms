@@ -4,9 +4,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createQuote } from "../actions";
+import { ServiceType } from "@/generated/prisma/enums";
 
-export default async function NewQuotePage({searchParams}:{searchParams:Promise<{duplicateShipment?:string}>}) {
-  const {duplicateShipment}=await searchParams;
+export default async function NewQuotePage({searchParams}:{searchParams:Promise<{duplicateShipment?:string;createShipment?:string;serviceType?:string}>}) {
+  const {duplicateShipment,createShipment,serviceType}=await searchParams;
+  const shipmentFlow=createShipment==="1"&&!duplicateShipment;
+  const initialServiceType=shipmentFlow&&Object.values(ServiceType).some(value=>value===serviceType)?serviceType:undefined;
   const session=await getServerSession(authOptions);
   if (!session?.user || session.user.userType!=="STAFF") redirect("/login");
   const user=await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
@@ -93,10 +96,10 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
           Quotes
         </p>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
-          {duplicate ? "Duplicate Shipment as New Quote" : "Create Quote"}
+          {duplicate ? "Duplicate Shipment as New Quote" : shipmentFlow ? "Create Shipment — Quote Details" : "Create Quote"}
         </h1>
         <p className="mt-3 text-lg text-[#5F6B66]">
-          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : "Select a customer, reuse saved locations and commodities, then create the quote."}
+          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : shipmentFlow ? "Enter the shipment details, save the quote, then convert it to a booked shipment." : "Select a customer, reuse saved locations and commodities, then create the quote."}
         </p>
       </div>
 
@@ -105,6 +108,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
           customers={customers}
           staffUsers={staffUsers}
           action={createQuote}
+          initialServiceType={initialServiceType}
           quote={duplicate ? {
             id: "", customerId: duplicate.customerId, requestedById: duplicate.requestedById, assignedToId: duplicate.assignedToId, serviceType: duplicate.serviceType,
             originName: duplicate.originName, originAddress: duplicate.originAddress, originAddress2: duplicate.originAddress2, originCity: duplicate.originCity, originState: duplicate.originState, originZip: duplicate.originZip, originCountry: duplicate.originCountry,

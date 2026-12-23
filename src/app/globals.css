@@ -273,3 +273,8 @@ body {
 .cw-nav-dropdown-menu a { display: block; padding: 10px 12px; font-size: 13px; font-weight: 600; color: #273746; text-decoration: none; border-radius: 3px; white-space: nowrap; }
 .cw-nav-dropdown-menu a:hover, .cw-nav-dropdown-menu a:focus-visible, .cw-nav-dropdown-menu a.is-active { background: #eef7f1; color: #0f6b31; }
 .cw-nav-trigger:focus-visible { outline: 2px solid #78c58c; outline-offset: -3px; }
+
+.cw-shipment-dropdown-menu { width: max-content; min-width: 238px; max-width: calc(100vw - 24px); max-height: min(74vh, 690px); overflow-y: auto; padding: 0; border-radius: 0 0 3px 3px; }
+.cw-shipment-dropdown-menu a { padding: 6px 14px; font-weight: 400; font-size: 13px; border-radius: 0; }
+.cw-nav-group-heading { padding: 5px 8px; background: #e8e9e9; color: #53616d; font-size: 13px; font-weight: 700; }
+@media (max-width: 600px) { .cw-shipment-dropdown-menu { max-height: 58vh; left: auto; right: 0; } }
