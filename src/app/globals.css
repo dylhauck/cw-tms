@@ -352,3 +352,48 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-ops-row b.cw-ops-count-alert { background:#fee2e2; color:#a91e25; }
 .cw-operation-flags { margin-top:8px; }
 .cw-operation-attempt { flex-wrap:wrap; }
+
+
+/* Branded login: the original transparent logo remains unmodified. */
+.cw-login-screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 24px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 46%, #f5f7f5 0%, #dce4df 36%, #87958e 68%, #28352f 100%);
+}
+.cw-login-screen::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+  background: url("/cw-logo.png") center center / min(94vw, 148vh, 1450px) auto no-repeat;
+  opacity: .82;
+}
+.cw-login-screen::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(15, 31, 23, .08) 60%, rgba(15, 31, 23, .42) 100%);
+}
+.cw-login-card {
+  position: relative;
+  border: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 20px 70px rgba(12,30,21,.27), 0 4px 14px rgba(12,30,21,.12);
+}
+.cw-login-submit { background: #0F6B31; }
+.cw-login-submit:hover:not(:disabled) { background: #0B5527; }
+.cw-login-submit:focus-visible { outline: 3px solid #78c58c; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .cw-login-screen { padding: 24px 16px; }
+  .cw-login-screen::before { background-size: 160vw auto; opacity: .6; }
+  .cw-login-card { padding: 24px; }
+}
