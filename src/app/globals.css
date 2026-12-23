@@ -520,3 +520,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-search-stop-section > h3 { font-size:15px; font-weight:600; color:#354652; padding:5px 0; border-bottom:1px solid #dce0e3; margin:0; }
 .cw-search-stop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
 @media(max-width:650px) { .cw-search-stop-section { grid-column:1 / -1; } .cw-search-stop-grid { grid-template-columns:minmax(0,1fr); } }
+
+/* Collapsing advanced filters preserves their entered values and current search criteria. */
+.cw-record-search-filters[data-advanced="hidden"] .cw-search-advanced { display:none; }
+.cw-export-placeholder:disabled { cursor:not-allowed; opacity:.65; }

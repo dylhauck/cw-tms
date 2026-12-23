@@ -1,4 +1,4 @@
-import Link from "next/link";
+import RecordSearchForm from "./RecordSearchForm";
 import SearchableFilterField from "./SearchableFilterField";
 import { additionalReferenceFields } from "@/lib/shipment-references";
 import { shipmentStatusOptions, quoteStatusOptions } from "@/lib/search-statuses";
@@ -19,7 +19,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
   const alerts=alertOptions(shipment);
   const statusOptions=[...(shipment?shipmentStatusOptions:quoteStatusOptions)];
   for(const value of selectedStatuses) if(!statusOptions.some(o=>o.value===value))statusOptions.push({value,label:"Current Operations Queue"});
-  return <form action={pathname} method="get" className="cw-record-search-filters cw-search-panel">
+  return <RecordSearchForm pathname={pathname} shipment={shipment} clearHref={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} dateSummary={filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}>
     <input type="hidden" name="statusSelection" value="1"/>
     {filters.q&&<div className="cw-search-query"><TextField name="q" label="Quick Search" value={filters.q} placeholder="Shipment number, reference or company"/></div>}
     {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
@@ -30,7 +30,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <SelectField name="assignment" label="Assignments" placeholder="All Assignees" options={options.assignment} value={filters.assignment}/>
         <SelectField name="dateType" label="Date Type" placeholder="Entry Date" options={choices([["pickup","Pickup Date"],["delivery","Delivery Date"]])} value={filters.dateType}/>
         <SelectField name="dateRange" label="Date Range" placeholder="All Time" options={choices([["7","Last 7 Days"],["14","Last 14 Days"],["30","Last 30 Days"],["60","Last 60 Days"],["90","Last 90 Days"],["365","Last Year"],["custom","Custom Range"]])} value={filters.dateRange}/>
-        <div className="cw-search-pair"><TextField name="dateFrom" label="From (custom range)" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="To (custom range)" type="date" value={filters.dateTo}/></div>
+        <div className={"cw-search-pair"+(shipment?" cw-search-advanced":"")}><TextField name="dateFrom" label="From (custom range)" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="To (custom range)" type="date" value={filters.dateTo}/></div>
         {!shipment&&<>
         <h3>All Stops</h3>
         <div className="cw-search-pair cw-search-stops">
@@ -68,7 +68,7 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         <TextField name="shipperRef" label="Shipper Reference" value={filters.shipperRef}/>
         <TextField name="tariff" label="Tariff" value={filters.tariff}/>
       </div>
-      {shipment&&<section className="cw-search-stop-section" aria-label="All Stops">
+      {shipment&&<section className="cw-search-stop-section cw-search-advanced" aria-label="All Stops">
         <h3>All Stops</h3>
         <div className="cw-search-stops cw-search-stop-grid">
           <div className="cw-search-column">
@@ -84,6 +84,5 @@ export default function RecordSearchFilters({pathname,filters,base,modes,options
         </div>
       </section>}
     </div>
-    <div className="cw-search-footer"><span>{filters.dateRange&&filters.dateRange!=="all"?"Date range applied":"All dates"}</span><div className="cw-search-filter-actions"><Link href={recordFilterHref(pathname,{},shipment&&!base.queue?{status:"all"}:base)} className="cw-secondary">Clear Fields</Link><button type="submit" className="cw-primary">Search</button></div></div>
-  </form>;
+  </RecordSearchForm>;
 }
