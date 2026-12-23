@@ -4,6 +4,18 @@ import { Package } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
 import { shipmentMode } from "@/lib/shipment-modes";
+import { ShipmentStatus } from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
+
+const stageFilters: Record<string, { label: string; where: Prisma.ShipmentWhereInput }> = {
+  open: { label: "Open Shipments", where: { status: { notIn: [ShipmentStatus.DELIVERED, ShipmentStatus.CANCELLED] } } },
+  booked: { label: "Booked Shipments", where: { status: ShipmentStatus.BOOKED } },
+  dispatched: { label: "Dispatched Shipments", where: { status: ShipmentStatus.DISPATCHED } },
+  "in-transit": { label: "In Transit Shipments", where: { status: { in: [ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT] } } },
+  "out-for-delivery": { label: "Out for Delivery", where: { status: ShipmentStatus.OUT_FOR_DELIVERY } },
+  delivered: { label: "Delivered Shipments", where: { status: ShipmentStatus.DELIVERED } },
+  "billing-candidates": { label: "Ready for Billing — Candidates", where: { status: ShipmentStatus.DELIVERED, buyRate: { not: null }, sellRate: { not: null } } },
+};
 
 function getShipmentRowStyle(status: string) {
   switch (status) {
@@ -66,17 +78,19 @@ function formatDate(value: Date | null) {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; mode?: string }>;
+  searchParams: Promise<{ status?: string; mode?: string; stage?: string }>;
 }) {
   const params = await searchParams;
   const statusFilter = params.status ?? "active";
   const selected = shipmentMode(params.mode);
+  const stage = params.stage && Object.hasOwn(stageFilters, params.stage) ? stageFilters[params.stage] : undefined;
   const modeHref = (status: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
 
   const booked = await prisma.shipment.findMany({
     where: {
       ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : { NOT: { status: "CANCELLED" as const } }),
       ...(selected ? { serviceType: { in: selected.services } } : {}),
+      ...(stage?.where ?? {}),
     },
     orderBy: {
       createdAt: "desc",
@@ -107,12 +121,13 @@ export default async function ShipmentsPage({
         </p>
       </div>
 
+      {params.stage === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
         <Link
           href={modeHref("active")}
           className={`rounded-xl px-4 py-2 text-sm font-bold ${
-            statusFilter === "active"
+            !stage && statusFilter === "active"
               ? "bg-[#0F6B31] text-white"
               : "border border-[#D8DCD8] bg-white text-[#111111]"
           }`}
@@ -149,7 +164,7 @@ export default async function ShipmentsPage({
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
           <h2 className="text-xl font-bold text-[#111111]">
-            {statusFilter === "cancelled"
+            {stage ? stage.label : statusFilter === "cancelled"
               ? "Cancelled Shipments"
               : statusFilter === "all"
               ? "All Shipments"
