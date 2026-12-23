@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
+import { quoteSchedule, shipmentSchedule, stopListSchedule, type ScheduleSide, type ScheduleDetails } from "@/lib/stop-schedule";
+import { savedRatingSchema } from "@/lib/rating/types";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
 import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
 import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
@@ -23,6 +25,15 @@ const stageFilters: Record<string, { label: string; where: Prisma.ShipmentWhereI
 };
 
 const money = (value: unknown) => value == null ? "—" : Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
+const quantity = (value: unknown) => value == null ? "—" : Number(value).toLocaleString("en-US",{maximumFractionDigits:3});
+function StopCell({location,schedule,side}:{location:string;schedule:ScheduleDetails;side:ScheduleSide}) {
+  const stop=stopListSchedule(schedule,side);
+  return <td className="cw-shipment-list-stop">
+    <div>{location||"—"}</div>
+    {(stop.date||stop.time)&&<div className="cw-shipment-list-stop-date">{stop.date}{stop.appointment?" · Appt":""}</div>}
+    {stop.time&&<div className="cw-shipment-list-stop-time">{stop.time}</div>}
+  </td>;
+}
 const statusLabels: Record<string, string> = {
   BOOKED: "Booked", DISPATCHED: "Dispatched", PICKED_UP: "In Transit",
   IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
@@ -75,8 +86,12 @@ export default async function ShipmentsPage({
   const today = operationsToday();
   const filterOptions = buildRecordFilterOptions([...booked,...lostQuotes],directory,params);
   const shipments = [
-    ...booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id, isLost:false })),
-    ...lostQuotes.filter(record=>matchesRecordFilters(record,params,undefined,today)).map(record=>({...record,shipmentNumber:record.quoteNumber,recordId:record.id,isLost:true})),
+    ...booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id, isLost:false, listSchedule:shipmentSchedule(record) })),
+    ...lostQuotes.filter(record=>matchesRecordFilters(record,params,undefined,today)).map(record=>{
+      const parsed=savedRatingSchema.safeParse(record.carrierRateDetails);
+      const rating=parsed.success?parsed.data:null;
+      return {...record,shipmentNumber:record.quoteNumber,recordId:record.id,isLost:true,proNumber:null,listSchedule:quoteSchedule(record.scheduleDetails,{pickupDate:rating?.input.pickupDate,deliveryDate:rating?.rate.deliveryDate})};
+    }),
   ].sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());
 
   return (
@@ -113,19 +128,23 @@ export default async function ShipmentsPage({
         </div>
 
         <div className="cw-table-scroll">
-          <table className="cw-table cw-record-list-table">
-            <thead><tr>{["Shipment Number","Customer","Service","Pickup","Delivery","Carrier","Buy Rate","Sell Rate","Status",""].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <table className="cw-table cw-record-list-table cw-shipment-results-table">
+            <thead><tr>{["Load #","Service","Assigned To","Customer","Pickup","Delivery","Pallet Count","Weight (lb)","Carrier","PRO #","Status","Buy Rate","Sell Rate","Margin"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{shipments.map(shipment => <tr key={(shipment.isLost?"quote:":"shipment:")+shipment.id}>
               <td><Link className="cw-text-link" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.shipmentNumber}</Link></td>
-              <td>{shipment.customer.name}</td>
               <td>{shipment.serviceType.replaceAll("_"," ")}</td>
-              <td>{[shipment.originCity,shipment.originState,shipment.originZip].filter(Boolean).join(" ") || "—"}</td>
-              <td>{[shipment.destinationCity,shipment.destinationState,shipment.destinationZip].filter(Boolean).join(" ") || "—"}</td>
+              <td>{shipment.assignedTo?[shipment.assignedTo.firstName,shipment.assignedTo.lastName].filter(Boolean).join(" ")||"Unassigned":"Unassigned"}</td>
+              <td>{shipment.customer.name}</td>
+              <StopCell location={[shipment.originCity,shipment.originState,shipment.originZip].filter(Boolean).join(" ")} schedule={shipment.listSchedule} side="pickup"/>
+              <StopCell location={[shipment.destinationCity,shipment.destinationState,shipment.destinationZip].filter(Boolean).join(" ")} schedule={shipment.listSchedule} side="delivery"/>
+              <td className="cw-shipment-list-number">{quantity(shipment.pallets)}</td>
+              <td className="cw-shipment-list-number">{quantity(shipment.weightLbs)}</td>
               <td>{carrierDisplayName(shipment) || "—"}</td>
-              <td>{money(shipment.buyRate)}</td>
-              <td>{money(shipment.sellRate)}</td>
+              <td>{shipment.proNumber||"—"}</td>
               <td>{statusLabels[shipment.status] || shipment.status.replaceAll("_"," ")}</td>
-              <td><Link className="cw-primary" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.isLost?"View Quote":"View Shipment"}</Link></td>
+              <td className="cw-shipment-list-number">{money(shipment.buyRate)}</td>
+              <td className="cw-shipment-list-number">{money(shipment.sellRate)}</td>
+              <td className="cw-shipment-list-number">{shipment.buyRate==null||shipment.sellRate==null?"—":money(Number(shipment.sellRate)-Number(shipment.buyRate))}</td>
             </tr>)}</tbody>
           </table>
         </div>

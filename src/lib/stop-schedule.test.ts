@@ -47,3 +47,11 @@ test("read-only schedules omit blank fields while retaining order, midnight and 
   assert.equal(scheduleFields.pickup.length,14);
   assert.equal(scheduleFields.delivery.length,13);
 });
+
+test("shipment result schedule uses saved local appointment or ready time without inventing a time",async()=>{
+  const {stopListSchedule}=await import("./stop-schedule");
+  assert.deepEqual(stopListSchedule({pickupDate:"2026-12-23",pickupReadyTime:"08:00",pickupCloseTime:"16:30"},"pickup"),{date:"12/23/2026",time:"8:00 AM – 4:30 PM",appointment:false});
+  assert.deepEqual(stopListSchedule({deliveryDate:"2026-12-24",deliveryAppointmentDate:"2026-12-25",deliveryAppointmentStartTime:"13:00"},"delivery"),{date:"12/25/2026",time:"1:00 PM",appointment:true});
+  assert.deepEqual(stopListSchedule({deliveryDate:"2026-12-24"},"delivery"),{date:"12/24/2026",time:"",appointment:false});
+  assert.deepEqual(stopListSchedule({},"pickup"),{date:"",time:"",appointment:false});
+});

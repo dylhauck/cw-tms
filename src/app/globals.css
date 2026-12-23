@@ -524,3 +524,11 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 /* Collapsing advanced filters preserves their entered values and current search criteria. */
 .cw-record-search-filters[data-advanced="hidden"] .cw-search-advanced { display:none; }
 .cw-export-placeholder:disabled { cursor:not-allowed; opacity:.65; }
+
+/* Shipment results: compact financial columns and stacked local stop schedules. */
+.cw-shipment-results-table { min-width:1420px; }
+.cw-shipment-results-table td { white-space:nowrap; }
+.cw-shipment-results-table .cw-shipment-list-stop { min-width:145px; }
+.cw-shipment-list-stop-date,.cw-shipment-list-stop-time { margin-top:3px; font-size:11px; color:#53616d; }
+.cw-shipment-list-number { text-align:right; font-variant-numeric:tabular-nums; }
+.cw-shipment-results-table th:nth-child(7),.cw-shipment-results-table th:nth-child(8),.cw-shipment-results-table th:nth-child(n+12) { text-align:right; }

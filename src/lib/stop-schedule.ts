@@ -130,3 +130,30 @@ export function quoteSchedule(value: unknown, rating?: {pickupDate?:string;deliv
   if (transit) defaults.estimatedTransitDays=transit;
   return {...defaults,...storedSchedule(value)};
 }
+
+/** List views prioritize scheduled appointments over ready/estimated windows.
+ * Keep the local stop time as saved; never fill in an unknown time.
+ */
+export function stopListSchedule(details:ScheduleDetails,side:ScheduleSide) {
+  const appointment=side==="pickup"?details.pickupAppointmentDate:details.deliveryAppointmentDate;
+  const date=appointment || (side==="pickup"?details.pickupDate:details.deliveryDate);
+  const start=appointment
+    ? (side==="pickup"?details.pickupAppointmentStartTime:details.deliveryAppointmentStartTime)
+    : (side==="pickup"?details.pickupReadyTime:details.deliveryReadyTime);
+  const end=appointment
+    ? (side==="pickup"?details.pickupAppointmentEndTime:details.deliveryAppointmentEndTime)
+    : (side==="pickup"?details.pickupCloseTime:details.deliveryCloseTime);
+  const endDate=appointment
+    ? (side==="pickup"?details.pickupAppointmentCloseDate:details.deliveryAppointmentCloseDate)
+    : (side==="pickup"?details.pickupCloseDate:details.deliveryCloseDate);
+  const formatDate=(value:string)=>value.slice(5,7)+"/"+value.slice(8,10)+"/"+value.slice(0,4);
+  const formatTime=(value:string)=>{
+    const [hour,minute]=value.split(":").map(Number);
+    return (hour%12||12)+":"+String(minute).padStart(2,"0")+(hour<12?" AM":" PM");
+  };
+  const day=date?formatDate(date):"";
+  const endDay=endDate&&endDate!==date?formatDate(endDate):"";
+  const close=[endDay,end?formatTime(end):""].filter(Boolean).join(" ");
+  const time=start?[formatTime(start),close].filter(Boolean).join(" – "):close?"Until "+close:"";
+  return {date:day,time,appointment:!!appointment};
+}
