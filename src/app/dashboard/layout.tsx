@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -15,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!staff?.isActive || staff.userType !== "STAFF") redirect("/login");
   return <div className="cw-workspace">
     <header className="cw-appbar">
-      <Link href="/dashboard" className="cw-brand"><Image src="/cw-logo.png" alt="CW Worldwide, Inc." width={38} height={38} className="cw-brand-logo" priority /><span>CW TMS</span></Link>
+      <Link href="/dashboard" className="cw-brand">CW Worldwide, Inc.</Link>
       <DashboardNav />
       <div className="cw-user">
         <form action="/dashboard/shipments" method="get" className="cw-header-search" role="search" aria-label="Quick shipment search">
