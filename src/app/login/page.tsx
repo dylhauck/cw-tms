@@ -36,7 +36,7 @@ export default function LoginPage() {
   return (
     <main className="cw-login-screen">
       <div className="cw-login-card w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
-        <div className="mb-8">
+        <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#1D6A33]">
             CW Worldwide
           </p>
