@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import { shipmentModes } from "@/lib/shipment-modes";
 
-const modes = ["ltl", "truckload", "intermodal", "parcel", "cartage", "drayage", "domestic", "international"] as const;
+const modes = ["all", "ltl", "truckload", "intermodal", "parcel", "cartage", "drayage", "domestic", "international"] as const;
 const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = [
   { label: "Booked", statuses: [ShipmentStatus.BOOKED], filter: "booked" },
   { label: "Dispatched", statuses: [ShipmentStatus.DISPATCHED], filter: "dispatched" },
@@ -51,27 +51,28 @@ export default async function DashboardPage() {
 
     <div className="cw-ops-grid">
       {modes.map(key => {
-        const mode = shipmentModes[key];
-        const configured = mode.services.length > 0;
-        const shipments = shipmentCounts.filter(row => mode.services.includes(row.serviceType));
-        const quotes = quoteCounts.filter(row => mode.services.includes(row.serviceType)).reduce((n,row) => n + row._count._all,0);
+        const mode = key === "all" ? null : shipmentModes[key];
+        const label = mode?.label ?? "All";
+        const configured = !mode || mode.services.length > 0;
+        const modeQuery = key === "all" ? "" : "&mode=" + key;
+        const shipments = shipmentCounts.filter(row => !mode || mode.services.includes(row.serviceType));
+        const quotes = quoteCounts.filter(row => !mode || mode.services.includes(row.serviceType)).reduce((n,row) => n + row._count._all,0);
         const active = shipments.filter(row => row.status !== ShipmentStatus.COMPLETED).reduce((n,row) => n + row._count._all,0);
         const rows = [
-          {label:"Pending Quotes", count:quotes, href:"/dashboard/quotes?status=pending&mode="+key},
-          {label:"Active Shipments", count:active, href:"/dashboard/shipments?stage=open&mode="+key},
-          ...stages.map(stage => ({label:stage.label,count:shipments.filter(row=>stage.statuses.includes(row.status)).reduce((n,row)=>n+row._count._all,0),href:"/dashboard/shipments?stage="+stage.filter+"&mode="+key})),
+          {label:"Pending Quotes", count:quotes, href:"/dashboard/quotes?status=pending"+modeQuery},
+          {label:"Active Shipments", count:active, href:"/dashboard/shipments?stage=open"+modeQuery},
+          ...stages.map(stage => ({label:stage.label,count:shipments.filter(row=>stage.statuses.includes(row.status)).reduce((n,row)=>n+row._count._all,0),href:"/dashboard/shipments?stage="+stage.filter+modeQuery})),
         ];
         return <section className="cw-ops-card" key={key}>
           <header className="cw-ops-panel-heading">
-            <h2><Truck size={16} aria-hidden="true"/>{mode.label} Operations</h2>
-            {configured && <Link href={"/dashboard/shipments?mode="+key} aria-label={"Open "+mode.label+" shipments"}><ArrowUpRight size={15}/></Link>}
+            <h2><Truck size={16} aria-hidden="true"/>{label} Operations</h2>
+            {configured && <Link href={key === "all" ? "/dashboard/shipments" : "/dashboard/shipments?mode="+key} aria-label={"Open "+label+" shipments"}><ArrowUpRight size={15}/></Link>}
           </header>
           <div>
             {rows.map(row => configured
               ? <Link className="cw-ops-row" key={row.label} href={row.href}><span>{row.label}</span><b className={row.count ? "has-count" : ""}>{countFormat.format(row.count)}</b></Link>
               : <div className="cw-ops-row" key={row.label}><span>{row.label}</span><b>—</b></div>)}
           </div>
-          {!configured && <p className="cw-ops-unconfigured">Shipment type not configured yet</p>}
         </section>;
       })}
     </div>
