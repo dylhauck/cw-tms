@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { calculateLinearFeet } from "@/lib/linear-feet";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
 import type { SavedRating } from "@/lib/rating/types";
@@ -121,9 +122,10 @@ export function StopCard({ title, action, children, ...stop }: StopAddress & { t
     {children}
   </Panel>;
 }
-type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown; linearFeet?: unknown; stackable?: boolean };
+type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown; stackable?: boolean };
 export function FreightTable({ freight, rating, selectedAccessorials, bare = false, items }: { freight: Freight; items?: Freight[]; rating: SavedRating | null; selectedAccessorials?: ShipmentAccessorial[] | null; bare?: boolean }) {
   const rows=items?.length?items:[freight];
+  const linearFeet=calculateLinearFeet(rows);
   const cubeOf=(f:Freight)=>[f.lengthIn,f.widthIn,f.heightIn,f.pallets].every(v=>Number(v)>0)?Number(f.lengthIn)*Number(f.widthIn)*Number(f.heightIn)*Number(f.pallets)/1728:null;
   const totalCube=rows.every(f=>cubeOf(f)!==null)?rows.reduce((n,f)=>n+(cubeOf(f)||0),0):null;
   const dims = [freight.lengthIn, freight.widthIn, freight.heightIn].map(Number);
@@ -134,7 +136,7 @@ export function FreightTable({ freight, rating, selectedAccessorials, bare = fal
   const valuesFor = (freight:Freight) => {const cube=cubeOf(freight);const pcf=cube&&Number(freight.weightLbs)>0?Number(freight.weightLbs)/cube:null;return [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), (selectedAccessorials ?? rating?.input.accessorials) ? ((selectedAccessorials ?? rating?.input.accessorials)?.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];};
   const content = <>
     <div className="cw-table-scroll"><table className="cw-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,j)=><tr key={j}>{valuesFor(row).map((v,i)=><td key={headers[i]}>{v}</td>)}</tr>)}</tbody></table></div>
-    <div className="cw-freight-summary"><Fields columns={4} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Linear Feet", display(freight.linearFeet)], ["Total PCF", totalCube && Number(freight.weightLbs)>0 ? (Number(freight.weightLbs)/totalCube).toFixed(2) : "—"], ["Units", "in/lbs"], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"], ["Stackable", <input type="checkbox" aria-label="Stackable" checked={freight.stackable===true} readOnly disabled/>]]} /></div>
+    <div className="cw-freight-summary"><Fields columns={4} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Linear Feet", display(linearFeet)], ["Total PCF", totalCube && Number(freight.weightLbs)>0 ? (Number(freight.weightLbs)/totalCube).toFixed(2) : "—"], ["Units", "in/lbs"], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"], ["Stackable", <input type="checkbox" aria-label="Stackable" checked={freight.stackable===true} readOnly disabled/>]]} /></div>
   </>;
   return bare ? content : <Panel title="Items to Ship" icon="freight">{content}</Panel>;
 }
