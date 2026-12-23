@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { accountingGroups } from "@/lib/accounting-navigation";
 import { reportLinks } from "@/lib/report-navigation";
+import { tariffLinks } from "@/lib/tariff-navigation";
 import {
   BadgeDollarSign,
   BarChart3,
@@ -71,7 +72,7 @@ const navigation: NavItem[] = [
     { name: "Workflow Automation", href: "/dashboard/lsp/workflow-automation" },
   ] },
   { name: "Reports", icon: BarChart3, children: reportLinks.map(({ name, href }) => ({ name, href })) },
-  { name: "Tariffs", href: "/dashboard/tariffs", icon: ClipboardList },
+  { name: "Tariffs", icon: ClipboardList, children: tariffLinks.map(({ name, href }) => ({ name, href })) },
   { name: "Sales", href: "/dashboard/sales", icon: TrendingUp },
 ];
 
