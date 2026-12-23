@@ -6,9 +6,10 @@ import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type 
 import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { carrierDisplayName } from "@/lib/shipment-references";
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<SearchFilters & { status?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<SearchFilters & { status?: string; statusChoice?: string }> }) {
   const params = await searchParams;
-  const filter = params.status === "lost" ? "lost" : params.status === "pending" ? "pending" : "all";
+  const status = params.statusChoice || params.status;
+  const filter = status === "lost" ? "lost" : status === "pending" ? "pending" : "all";
   const mode = shipmentMode(params.mode);
   const href = (status:string) => recordFilterHref("/dashboard/quotes",params,{status});
   const [records,directory] = await Promise.all([prisma.quote.findMany({

@@ -2,11 +2,12 @@ import { carrierDisplayName } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags } from "./operations-queues";
 import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
+import { scheduleDateInput, shipmentSchedule, quoteSchedule } from "./stop-schedule";
 
-export type SearchFilters = { mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[] };
+export type SearchFilters = { mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[]; shipmentIds?: string; dateType?: string; dateRange?: string; dateFrom?: string; dateTo?: string; stopCompany?: string; stopZip?: string; referenceType?: string; reference?: string; pro?: string; po?: string; shipperRef?: string; guaranteedOnly?: string; volumeOnly?: string; noPodOnly?: string };
 export type FilterOption = { value: string; label: string };
 export const missingValue = "__none__";
-const keys = ["mode", "assignment", "carrier", "customer", "serviceLevel"] as const;
+const keys = ["mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "referenceType", "reference", "pro", "po", "shipperRef", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
 const normalize = (value: string) => value.trim().toLowerCase();
 export function alertSelections(filters: SearchFilters) {
   return [...new Set((Array.isArray(filters.alert) ? filters.alert : filters.alert ? [filters.alert] : []).filter(Boolean))];
@@ -17,6 +18,7 @@ export function recordFilterHref(path: string, filters: SearchFilters, base: Rec
     const value = filters[key];
     if (typeof value === "string" && value) query.set(key,value);
   }
+  if(path === "/dashboard/quotes") { query.delete("pro"); query.delete("noPodOnly"); if(query.get("referenceType")==="pro") { query.delete("referenceType"); query.delete("reference"); } }
   const allowed = new Set(alertOptions(path === "/dashboard/shipments").map(option=>option.value));
   for (const value of alertSelections(filters)) if(allowed.has(value)) query.append("alert",value);
   for (const [key,value] of Object.entries(base)) if(value) query.set(key,value);
@@ -24,10 +26,12 @@ export function recordFilterHref(path: string, filters: SearchFilters, base: Rec
   return path + (suffix ? "?" + suffix : "");
 }
 type SearchRecord = {
-  status: string; customerId: string; customer: { name:string };
+  status: string; customerId: string; customer: { name:string }; createdAt:Date;
+  id?:string; shipmentNumber?:string; quoteNumber?:string; quoteId?:string|null; originName?:string|null; destinationName?:string|null; originZip?:string|null; destinationZip?:string|null;
+  proNumber?:string|null; poNumber?:string|null; shipperReference?:string|null; bolNumber?:string|null; trackingNumber?:string|null; loadReleaseNumber?:string|null; linehaulPickupNumber?:string|null; containerNumber?:string|null;
   assignedToId: string | null; assignedTo: { firstName:string; lastName:string } | null;
   carrierNameOverride: string | null; carrier: { name:string } | null;
-  scheduleDetails: unknown; carrierRateDetails?: unknown; quote?: { carrierRateDetails:unknown } | null; accessorials?:unknown;
+  scheduleDetails: unknown; carrierRateDetails?: unknown; quote?: { carrierRateDetails:unknown; quoteNumber?:string } | null; accessorials?:unknown;
 };
 type ShipmentRecord = SearchRecord & Parameters<typeof matchesOperationQueue>[1];
 function rating(record: SearchRecord) {
@@ -55,7 +59,36 @@ export function recordAlerts(record:SearchRecord, shipment?:ShipmentRecord, toda
   }
   return result;
 }
-export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters, shipment?:ShipmentRecord, today="") {
+export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters, shipment?:ShipmentRecord, today=scheduleDateInput(new Date())) {
+  const contains = (value:string|undefined, ...fields:(string|null|undefined)[]) => !value?.trim() || fields.some(field=>normalize(field??"").includes(normalize(value)));
+  if(filters.shipmentIds?.trim()) {
+    const ids=filters.shipmentIds.trim().split(/[\\s,;]+/).map(normalize);
+    if(!ids.some(id=>[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber,record.id,record.quoteId].some(value=>normalize(value??"")===id))) return false;
+  }
+  if(!contains(filters.stopCompany,record.originName,record.destinationName)||!contains(filters.stopZip,record.originZip,record.destinationZip)) return false;
+  if(!contains(filters.pro,record.proNumber)||!contains(filters.po,record.poNumber)||!contains(filters.shipperRef,record.shipperReference)) return false;
+  const references:Record<string,(string|null|undefined)[]> = Object.assign(Object.create(null) as Record<string,(string|null|undefined)[]>, {
+    shipment:[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber],
+    pro:[record.proNumber], po:[record.poNumber], shipper:[record.shipperReference], bol:[record.bolNumber],
+    tracking:[record.trackingNumber], release:[record.loadReleaseNumber], pickup:[record.linehaulPickupNumber], container:[record.containerNumber],
+  });
+  if(!contains(filters.reference,...(references[filters.referenceType??""]??Object.values(references).flat()))) return false;
+  if(filters.guaranteedOnly==="1" && !/guaranteed/i.test(serviceLevel(record))) return false;
+  if(filters.volumeOnly==="1" && !storedOperationFlags(record.scheduleDetails).includes("volume")) return false;
+  if(filters.noPodOnly==="1" && (!shipment || !["DELIVERED","COMPLETED"].includes(shipment.status)||shipment.documents.length>0)) return false;
+  const range=filters.dateRange;
+  if(range && range!=="all") {
+    const saved=rating(record);
+    const schedule=shipment?shipmentSchedule(shipment):quoteSchedule(record.scheduleDetails,{pickupDate:saved?.input.pickupDate,deliveryDate:saved?.rate.deliveryDate});
+    const date=filters.dateType==="pickup"?(schedule.pickupAppointmentDate||schedule.pickupDate):filters.dateType==="delivery"?(schedule.deliveryAppointmentDate||schedule.deliveryDate):scheduleDateInput(record.createdAt);
+    if(!date) return false;
+    let from="",to=today;
+    if(range==="custom") {from=filters.dateFrom??"";to=filters.dateTo??"";}
+    else if(["7","14","30","60","90","365"].includes(range)){
+      const start=new Date(today+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-Number(range)+1);from=start.toISOString().slice(0,10);
+    }
+    if((from&&date<from)||(to&&date>to)) return false;
+  }
   if(filters.assignment && (record.assignedToId ?? missingValue)!==filters.assignment) return false;
   if(filters.customer && record.customerId!==filters.customer) return false;
   if(filters.carrier && carrierValue(record)!==filters.carrier) return false;

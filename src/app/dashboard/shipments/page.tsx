@@ -30,13 +30,18 @@ const statusLabels: Record<string, string> = {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchFilters & { status?: string; stage?: string; queue?: string }>;
+  searchParams: Promise<SearchFilters & { status?: string; stage?: string; queue?: string; statusChoice?: string }>;
 }) {
   const params = await searchParams;
-  const statusFilter = params.status ?? "active";
+  const priorQueue = operationQueue(params.queue);
+  const priorStage = priorQueue?.stage ?? params.stage;
+  const choice = params.statusChoice;
+  const priorChoice = priorStage === "open" ? "active" : priorStage || params.status || "active";
+  const changed = !!choice && choice !== priorChoice && (["all","active","cancelled"].includes(choice)||Object.hasOwn(stageFilters,choice));
+  const statusFilter = changed ? (["all","active","cancelled"].includes(choice!)?choice!:"active") : params.status || "active";
   const selected = shipmentMode(params.mode);
-  const queue = operationQueue(params.queue);
-  const stageKey = queue?.stage ?? params.stage;
+  const queue = changed ? undefined : priorQueue;
+  const stageKey = changed ? (Object.hasOwn(stageFilters,choice!)?choice:undefined) : priorStage;
   const stage = stageKey && Object.hasOwn(stageFilters, stageKey) ? stageFilters[stageKey] : undefined;
   const modeHref = (status: string, stage?: string) => recordFilterHref("/dashboard/shipments",params,{status,...(stage?{stage}:{})});
 

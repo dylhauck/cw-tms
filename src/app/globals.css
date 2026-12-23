@@ -471,3 +471,20 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-search-alert-options input { accent-color:#0f6b31; }
 .cw-search-filter-actions { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
 @media(max-width:650px) { .cw-search-alert-options { right:auto; left:0; } }
+
+/* Reference-style advanced shipment search panel. */
+.cw-search-panel { display:block; padding:15px; }
+.cw-search-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; align-items:start; }
+.cw-search-column { display:grid; gap:9px; min-width:0; }
+.cw-search-column .cw-search-field { min-width:0; }
+.cw-search-column .cw-search-field > input { display:block; width:100%; min-width:0; min-height:35px; padding:7px 9px; border:1px solid #d8dcd8; border-radius:5px; background:#f8f9f9; color:#29333c; font-size:13px; font-weight:400; }
+.cw-search-column .cw-search-field > select,.cw-search-column .cw-search-alerts summary { background:#f8f9f9; }
+.cw-search-column .cw-search-field > input:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-search-column h3 { font-size:15px; font-weight:600; color:#354652; padding:5px 0; border-bottom:1px solid #dce0e3; }
+.cw-search-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.cw-search-checks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:9px 0; }
+.cw-search-checks label { display:flex; align-items:center; gap:7px; font-size:12px; color:#354652; }
+.cw-search-checks input { accent-color:#0f6b31; }
+.cw-search-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; color:#697782; font-size:11px; }
+@media(max-width:1000px){.cw-search-columns{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.cw-search-columns{grid-template-columns:minmax(0,1fr);}}
