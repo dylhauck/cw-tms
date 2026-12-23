@@ -62,7 +62,12 @@ const navigation: NavItem[] = [
     { name: "Staff", href: "/dashboard/customers/staff" },
   ] },
   { name: "LSP", icon: BadgeDollarSign, children: [
+    { name: "Organizations", href: "/dashboard/lsp/organizations" },
+    { name: "Factoring Companies", href: "/dashboard/lsp/factoring-companies" },
+    { name: "Staff", href: "/dashboard/lsp/staff" },
+    { name: "Content Templates", href: "/dashboard/lsp/content-templates" },
     { name: "Carriers", href: "/dashboard/carriers" },
+    { name: "Workflow Automation", href: "/dashboard/lsp/workflow-automation" },
   ] },
   { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
   { name: "Tariffs", href: "/dashboard/tariffs", icon: ClipboardList },
