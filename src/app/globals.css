@@ -526,10 +526,17 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-export-placeholder:disabled { cursor:not-allowed; opacity:.65; }
 
 /* Shipment results: compact financial columns and stacked local stop schedules. */
-.cw-shipment-results-table { width:max-content; min-width:0; table-layout:auto; }
-.cw-shipment-results-table th,.cw-shipment-results-table td { padding:6px 8px; white-space:nowrap; }
-.cw-shipment-results-table td:nth-child(3),.cw-shipment-results-table td:nth-child(4),.cw-shipment-results-table td:nth-child(9),.cw-shipment-results-table td:nth-child(10) { max-width:155px; white-space:normal; overflow-wrap:anywhere; }
-.cw-shipment-results-table .cw-shipment-list-stop { min-width:130px; max-width:180px; white-space:normal; }
-.cw-shipment-list-stop-date,.cw-shipment-list-stop-time { margin-top:3px; font-size:11px; color:#53616d; }
-.cw-shipment-list-number { text-align:right; font-variant-numeric:tabular-nums; }
-.cw-shipment-results-table th:nth-child(7),.cw-shipment-results-table th:nth-child(8),.cw-shipment-results-table th:nth-child(n+13) { text-align:right; }
+.cw-shipment-results-table { width:100%; min-width:1500px; table-layout:auto; }
+.cw-shipment-results-table th,.cw-shipment-results-table td { padding:6px; white-space:normal; vertical-align:middle; }
+.cw-shipment-results-table th { background:#29333c; color:#fff; font-weight:600; border-bottom:2px solid #0f6b31; }
+.cw-shipment-results-table td:nth-child(2),.cw-shipment-results-table td:nth-child(3),.cw-shipment-results-table td:nth-child(7),.cw-shipment-results-table td:nth-child(8),.cw-shipment-results-table td:nth-child(10),.cw-shipment-results-table td:nth-child(13),.cw-shipment-results-table td:nth-child(14) { white-space:nowrap; }
+.cw-shipment-results-table td:nth-child(5),.cw-shipment-results-table td:nth-child(12) { max-width:145px; overflow-wrap:anywhere; }
+.cw-shipment-results-table .cw-shipment-list-number { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cw-shipment-list-stop-time { margin-top:2px; font-size:11px; color:#53616d; }
+.cw-shipment-sort { display:inline-flex; align-items:center; gap:4px; text-align:inherit; color:inherit; font:inherit; cursor:pointer; }
+.cw-shipment-sort-icon { color:#bcc7cc; flex:none; }
+.cw-shipment-select { width:28px; text-align:center; }
+.cw-shipment-select input { accent-color:#0f6b31; cursor:pointer; }
+.cw-shipment-results-table tbody .cw-shipment-row-selected { background:#e8f4eb; }
+.cw-shipment-view { min-height:26px; padding:3px 7px; font-size:11px; }
+

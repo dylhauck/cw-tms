@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ShipmentResultsTable, { type ShipmentResultRow } from "@/components/operations/ShipmentResultsTable";
 
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
@@ -6,7 +6,7 @@ import { quoteSchedule, shipmentSchedule, stopListSchedule, type ScheduleSide, t
 import { savedRatingSchema } from "@/lib/rating/types";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
 import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
-import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, serviceLevel, type SearchFilters } from "@/lib/record-search-filters";
+import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
 import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { selectedSearchStatuses, shipmentStatusOptions, type StatusQuery } from "@/lib/search-statuses";
 import { ShipmentStatus } from "@/generated/prisma/enums";
@@ -26,14 +26,18 @@ const stageFilters: Record<string, { label: string; where: Prisma.ShipmentWhereI
 
 const money = (value: unknown) => value == null ? "—" : Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const quantity = (value: unknown) => value == null ? "—" : Number(value).toLocaleString("en-US",{maximumFractionDigits:3});
-function StopCell({location,schedule,side}:{location:string;schedule:ScheduleDetails;side:ScheduleSide}) {
+function scheduleCell(schedule:ScheduleDetails,side:ScheduleSide) {
   const stop=stopListSchedule(schedule,side);
-  return <td className="cw-shipment-list-stop">
-    <div>{location||"—"}</div>
-    {(stop.date||stop.time)&&<div className="cw-shipment-list-stop-date">{stop.date}{stop.appointment?" · Appt":""}</div>}
-    {stop.time&&<div className="cw-shipment-list-stop-time">{stop.time}</div>}
-  </td>;
+  const date=side==="pickup"?(schedule.pickupAppointmentDate||schedule.pickupDate):(schedule.deliveryAppointmentDate||schedule.deliveryDate);
+  const time=side==="pickup"?(schedule.pickupAppointmentDate?schedule.pickupAppointmentStartTime:schedule.pickupReadyTime):(schedule.deliveryAppointmentDate?schedule.deliveryAppointmentStartTime:schedule.deliveryReadyTime);
+  return {text:stop.date?stop.date+(stop.appointment?" · Appt":""):"—",detail:stop.time,sort:date?date+"T"+(time||""):null};
 }
+function lastOpsCell(log:{createdAt:Date;message:string}|undefined,event?:{createdAt:Date;description:string|null}) {
+  const latest=event&&(!log||event.createdAt>log.createdAt)?{date:event.createdAt,message:event.description}:log?{date:log.createdAt,message:log.message}:null;
+  return latest?{text:latest.date.toLocaleDateString("en-US",{timeZone:"America/Chicago"}),detail:latest.date.toLocaleTimeString("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit"})+" CT",title:latest.message||undefined,sort:latest.date.getTime()}:{text:"—",sort:null};
+}
+const textCell=(value:string|null|undefined)=>({text:value||"—",sort:value||null});
+const numberCell=(value:unknown,format:(v:unknown)=>string)=>({text:format(value),sort:value==null?null:Number(value)});
 const statusLabels: Record<string, string> = {
   BOOKED: "Booked", DISPATCHED: "Dispatched", PICKED_UP: "In Transit",
   IN_TRANSIT: "In Transit", OUT_FOR_DELIVERY: "Out for Delivery",
@@ -74,25 +78,49 @@ export default async function ShipmentsPage({
       customer: true,
       carrier: true,
       assignedTo: true,
+      createdBy: {select:{firstName:true,lastName:true}},
+      activityLogs:{where:{action:{in:["CREATED","UPDATED","ASSIGNED","STATUS_CHANGED","API_DISPATCHED","API_TRACKING_UPDATED","API_ALERT_RECEIVED"]}},orderBy:{createdAt:"desc"},take:1,select:{createdAt:true,message:true}},
+      trackingEvents:{orderBy:{createdAt:"desc"},take:1,select:{createdAt:true,description:true}},
       quote: true,
       documents: { where: { type: "POD" }, select: { id: true }, take: 1 },
     },
   }),recordSearchDirectory(),includeLost?prisma.quote.findMany({
     where: {status:"LOST",shipment:{is:null},...(selected?{serviceType:{in:selected.services}}:{})},
-    include: {customer:true,carrier:true,assignedTo:true},
+    include: {customer:true,carrier:true,assignedTo:true,createdBy:{select:{firstName:true,lastName:true}},activityLogs:{where:{action:{in:["CREATED","UPDATED","ASSIGNED","STATUS_CHANGED","API_DISPATCHED","API_TRACKING_UPDATED","API_ALERT_RECEIVED"]}},orderBy:{createdAt:"desc"},take:1,select:{createdAt:true,message:true}}},
     orderBy:{createdAt:"desc"},
   }):Promise.resolve([])]);
 
   const today = operationsToday();
   const filterOptions = buildRecordFilterOptions([...booked,...lostQuotes],directory,params);
   const shipments = [
-    ...booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id, isLost:false, listSchedule:shipmentSchedule(record) })),
+    ...booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id, isLost:false, lastOps:lastOpsCell(record.activityLogs[0],record.trackingEvents[0]), listSchedule:shipmentSchedule(record) })),
     ...lostQuotes.filter(record=>matchesRecordFilters(record,params,undefined,today)).map(record=>{
       const parsed=savedRatingSchema.safeParse(record.carrierRateDetails);
       const rating=parsed.success?parsed.data:null;
-      return {...record,shipmentNumber:record.quoteNumber,recordId:record.id,isLost:true,proNumber:null,listSchedule:quoteSchedule(record.scheduleDetails,{pickupDate:rating?.input.pickupDate,deliveryDate:rating?.rate.deliveryDate})};
+      return {...record,shipmentNumber:record.quoteNumber,recordId:record.id,isLost:true,proNumber:null,lastOps:lastOpsCell(record.activityLogs[0]),listSchedule:quoteSchedule(record.scheduleDetails,{pickupDate:rating?.input.pickupDate,deliveryDate:rating?.rate.deliveryDate})};
     }),
   ].sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());
+  const rows:ShipmentResultRow[]=shipments.map(shipment=>({
+    id:(shipment.isLost?"quote:":"shipment:")+shipment.id,
+    href:"/dashboard/shipments/"+shipment.recordId,
+    isLost:shipment.isLost,
+    cells:[
+      textCell(shipment.serviceType.replaceAll("_"," ")),
+      textCell(shipment.shipmentNumber),
+      textCell(shipment.createdBy?[shipment.createdBy.firstName,shipment.createdBy.lastName].filter(Boolean).join(" "):null),
+      textCell(shipment.customer.name),
+      scheduleCell(shipment.listSchedule,"pickup"),
+      scheduleCell(shipment.listSchedule,"delivery"),
+      textCell(shipment.originCity),textCell(shipment.originState),
+      textCell(shipment.destinationCity),textCell(shipment.destinationState),
+      textCell(carrierDisplayName(shipment)),textCell(shipment.proNumber),
+      textCell(statusLabels[shipment.status]||shipment.status.replaceAll("_"," ")),
+      shipment.lastOps,
+      numberCell(shipment.pallets,quantity),numberCell(shipment.weightLbs,quantity),
+      numberCell(shipment.buyRate,money),numberCell(shipment.sellRate,money),
+      numberCell(shipment.buyRate==null||shipment.sellRate==null?null:Number(shipment.sellRate)-Number(shipment.buyRate),money),
+    ],
+  }));
 
   return (
     <div>
@@ -127,28 +155,7 @@ export default async function ShipmentsPage({
           </p>
         </div>
 
-        <div className="cw-table-scroll">
-          <table className="cw-table cw-record-list-table cw-shipment-results-table">
-            <thead><tr>{["Load #","Shipment Type","Assigned To","Customer","Pickup","Delivery","Pallet Count","Weight (lb)","Carrier","Service","PRO #","Status","Buy Rate","Sell Rate","Margin"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{shipments.map(shipment => <tr key={(shipment.isLost?"quote:":"shipment:")+shipment.id}>
-              <td><Link className="cw-text-link" href={"/dashboard/shipments/"+shipment.recordId}>{shipment.shipmentNumber}</Link></td>
-              <td>{shipment.serviceType.replaceAll("_"," ")}</td>
-              <td>{shipment.assignedTo?[shipment.assignedTo.firstName,shipment.assignedTo.lastName].filter(Boolean).join(" ")||"Unassigned":"Unassigned"}</td>
-              <td>{shipment.customer.name}</td>
-              <StopCell location={[shipment.originCity,shipment.originState,shipment.originZip].filter(Boolean).join(" ")} schedule={shipment.listSchedule} side="pickup"/>
-              <StopCell location={[shipment.destinationCity,shipment.destinationState,shipment.destinationZip].filter(Boolean).join(" ")} schedule={shipment.listSchedule} side="delivery"/>
-              <td className="cw-shipment-list-number">{quantity(shipment.pallets)}</td>
-              <td className="cw-shipment-list-number">{quantity(shipment.weightLbs)}</td>
-              <td>{carrierDisplayName(shipment) || "—"}</td>
-              <td>{serviceLevel(shipment)||"—"}</td>
-              <td>{shipment.proNumber||"—"}</td>
-              <td>{statusLabels[shipment.status] || shipment.status.replaceAll("_"," ")}</td>
-              <td className="cw-shipment-list-number">{money(shipment.buyRate)}</td>
-              <td className="cw-shipment-list-number">{money(shipment.sellRate)}</td>
-              <td className="cw-shipment-list-number">{shipment.buyRate==null||shipment.sellRate==null?"—":money(Number(shipment.sellRate)-Number(shipment.buyRate))}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>
+        <ShipmentResultsTable key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} rows={rows}/>
         {!shipments.length && <p className="p-8 text-center text-[#5F6B66]">No shipments match this filter.</p>}
       </div>
     </div>
