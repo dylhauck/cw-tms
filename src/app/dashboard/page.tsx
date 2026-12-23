@@ -5,7 +5,7 @@ import { ShipmentStatus } from "@/generated/prisma/enums";
 import { shipmentModes } from "@/lib/shipment-modes";
 
 const modes = ["ltl", "truckload", "intermodal", "parcel", "cartage", "drayage", "domestic", "international"] as const;
-const stages = [
+const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = [
   { label: "Booked", statuses: [ShipmentStatus.BOOKED], filter: "booked" },
   { label: "Dispatched", statuses: [ShipmentStatus.DISPATCHED], filter: "dispatched" },
   { label: "In Transit", statuses: [ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT], filter: "in-transit" },
