@@ -105,5 +105,5 @@ export function readFreightItems(form:FormData){
  })];
  const sum=(key:"pieces"|"pallets"|"weightLbs")=>rows.every(r=>r[key]===null)?null:rows.reduce((n,r)=>n+Number(r[key]||0),0);
  const weightTotal=sum("weightLbs");
- return {...first,pieces:sum("pieces"),pallets:sum("pallets"),weightLbs:weightTotal===null?null:String(weightTotal),freightItems:rows};
+ return {...first,pieces:sum("pieces"),pallets:sum("pallets"),weightLbs:weightTotal===null?null:String(weightTotal),freightItems:rows.map((row,i)=>i===0?{...row,linearFeet:weight.parse(form.get("linearFeet")??""),stackable:form.get("stackable")==="on"}:row)};
 }

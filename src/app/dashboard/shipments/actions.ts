@@ -118,7 +118,7 @@ export async function updateShipmentStop(recordId: string, kind: StopKind, formD
     data: {
       ...stopUpdateData(kind, stop),
       ...readStopDetailSection(formData, kind, "contact"),
-      miles: calculatedMiles ?? (laneChanged ? null : record.miles),
+      miles: calculatedMiles,
       activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " address and contact information." + (laneChanged ? " Mileage and carrier pricing should be rechecked." : " Verify carrier pricing if applicable."), userId: session.user.id, customerId: record.customerId } },
     },
   });
@@ -152,7 +152,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
     data: {
       ...data, ...readFreightItems(formData), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
-      miles: await roadMileage(origin,destination) ?? ((stopLaneChanged(recordStop(shipment,"origin"),origin)||stopLaneChanged(recordStop(shipment,"destination"),destination))?null:shipment.miles),
+      miles: await roadMileage(origin,destination),
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
       scheduleDetails: schedule,
       ...shipmentScheduleDates(schedule, shipment),
@@ -218,7 +218,7 @@ export async function updateShipmentSection(id:string,section:"freight"|"pickup"
  const shipment=await prisma.shipment.findUnique({where:{id},include:{quote:true}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  let data:Prisma.ShipmentUpdateInput;
- if(section==="freight"){data={...readFreightItems(form),miles:await roadMileage(recordStop(shipment,"origin"),recordStop(shipment,"destination"))??shipment.miles};}
+ if(section==="freight"){data={...readFreightItems(form),miles:await roadMileage(recordStop(shipment,"origin"),recordStop(shipment,"destination"))};}
  else {
   if(!["pickup","shipment","delivery"].includes(section))throw new Error("Invalid section.");
   const selected=form.getAll("accessorial").map(k=>{if(!isShipmentAccessorial(k)||shipmentAccessorialCatalog[k].group!==section)throw new Error("Invalid accessorial.");return k;});
