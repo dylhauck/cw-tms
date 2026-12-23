@@ -10,6 +10,7 @@ export const additionalReferenceFields = [
   {key:"secondaryBolNumber",label:"Secondary BOL Number"},
   {key:"trailerNumber",label:"Trailer Number"},
   {key:"truckNumber",label:"Truck Number"},
+  {key:"tariff",label:"Tariff"},
 ] as const;
 export type AdditionalReferences = Partial<Record<(typeof additionalReferenceFields)[number]["key"],string>>;
 function jsonObject(value:unknown):Prisma.InputJsonObject {

@@ -2,7 +2,7 @@ import { additionalReferenceFields, storedAdditionalReferences, withAdditionalRe
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { selectedSearchStatuses, shipmentStatusOptions, quoteStatusOptions } from "./search-statuses";
-import { matchesRecordFilters, buildRecordFilterOptions } from "./record-search-filters";
+import { matchesRecordFilters, buildRecordFilterOptions, recordFilterHref } from "./record-search-filters";
 import { serviceLevelCatalog } from "./service-levels";
 
 test("multi-status choices override the default, and clearing all selects every status",()=>{
@@ -57,4 +57,16 @@ test("standard service levels remain available even without matching shipments",
   assert.equal(new Set(options.map(option=>option.value)).size,options.length);
   assert.ok(options.some(option=>option.value==="guaranteed"));
   assert.ok(options.some(option=>option.value==="__none__"));
+});
+
+test("tariff search matches saved tariff text and combines with other filters",()=>{
+  const form=new FormData();
+  form.set("tariff","CW LTL 2026");
+  const record={status:"BOOKED",customerId:"c",customer:{name:"Customer"},createdAt:new Date("2026-12-23"),assignedToId:null,assignedTo:null,carrierNameOverride:null,carrier:null,scheduleDetails:withAdditionalReferences({},undefined,form),shipperReference:"ABC"};
+  assert.equal(matchesRecordFilters(record,{tariff:"ltl",shipperRef:"abc"}),true);
+  assert.equal(matchesRecordFilters(record,{tariff:"truckload"}),false);
+  assert.equal(matchesRecordFilters({...record,scheduleDetails:null},{tariff:"ltl"}),false);
+  assert.equal(matchesRecordFilters(record,{tariff:""}),true);
+  assert.equal(matchesRecordFilters(record,{q:"CW LTL"}),true);
+  assert.equal(recordFilterHref("/dashboard/shipments",{tariff:"CW LTL"}),"/dashboard/shipments?tariff=CW+LTL");
 });

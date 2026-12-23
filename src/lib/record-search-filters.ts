@@ -5,10 +5,10 @@ import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
 import { scheduleDateInput, shipmentSchedule, quoteSchedule } from "./stop-schedule";
 
-export type SearchFilters = { q?: string; mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[]; shipmentIds?: string; dateType?: string; dateRange?: string; dateFrom?: string; dateTo?: string; stopCompany?: string; stopZip?: string; originCompany?: string; originZip?: string; destinationCompany?: string; destinationZip?: string; referenceType?: string; reference?: string; pro?: string; po?: string; shipperRef?: string; guaranteedOnly?: string; volumeOnly?: string; noPodOnly?: string };
+export type SearchFilters = { q?: string; mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[]; shipmentIds?: string; dateType?: string; dateRange?: string; dateFrom?: string; dateTo?: string; stopCompany?: string; stopZip?: string; originCompany?: string; originZip?: string; destinationCompany?: string; destinationZip?: string; referenceType?: string; reference?: string; pro?: string; po?: string; shipperRef?: string; tariff?: string; guaranteedOnly?: string; volumeOnly?: string; noPodOnly?: string };
 export type FilterOption = { value: string; label: string };
 export const missingValue = "__none__";
-const keys = ["q", "mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "originCompany", "originZip", "destinationCompany", "destinationZip", "referenceType", "reference", "pro", "po", "shipperRef", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
+const keys = ["q", "mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "originCompany", "originZip", "destinationCompany", "destinationZip", "referenceType", "reference", "pro", "po", "shipperRef", "tariff", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
 const normalize = (value: string) => value.trim().toLowerCase();
 export function alertSelections(filters: SearchFilters) {
   return [...new Set((Array.isArray(filters.alert) ? filters.alert : filters.alert ? [filters.alert] : []).filter(Boolean))];
@@ -69,6 +69,7 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
   if(!contains(filters.originCompany,record.originName)||!contains(filters.originZip,record.originZip)||!contains(filters.destinationCompany,record.destinationName)||!contains(filters.destinationZip,record.destinationZip)) return false;
   if(!contains(filters.pro,record.proNumber)||!contains(filters.po,record.poNumber)||!contains(filters.shipperRef,record.shipperReference)) return false;
   const extra=storedAdditionalReferences(record.scheduleDetails);
+  if(!contains(filters.tariff,extra.tariff)) return false;
   const carrierQuoteNumber=effectiveCarrierReference(record.carrierQuoteNumberOverride??record.quote?.carrierQuoteNumberOverride,rating(record)?.rate.quoteNumber);
   const references:Record<string,(string|null|undefined)[]> = Object.assign(Object.create(null) as Record<string,(string|null|undefined)[]>, {
     shipment:[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber],
