@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
-import ShipmentTypeFilter from "@/components/operations/ShipmentTypeFilter";
+import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
+import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
+import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { carrierDisplayName } from "@/lib/shipment-references";
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ status?: string; mode?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<SearchFilters & { status?: string }> }) {
   const params = await searchParams;
   const filter = params.status === "lost" ? "lost" : params.status === "pending" ? "pending" : "all";
   const mode = shipmentMode(params.mode);
-  const href = (status: string) => "/dashboard/quotes?" + new URLSearchParams({ status, ...(mode && params.mode ? { mode: params.mode } : {}) }).toString();
-  const quotes = await prisma.quote.findMany({
+  const href = (status:string) => recordFilterHref("/dashboard/quotes",params,{status});
+  const [records,directory] = await Promise.all([prisma.quote.findMany({
     where: {
       shipment: { is: null },
       status: { in: filter === "pending" ? ["QUOTED"] : filter === "lost" ? ["LOST"] : ["QUOTED", "LOST"] },
@@ -17,7 +19,9 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
     },
     include: { customer: true, carrier: true, assignedTo: true },
     orderBy: { createdAt: "desc" },
-  });
+  }),recordSearchDirectory()]);
+  const filterOptions=buildRecordFilterOptions(records,directory,params);
+  const quotes=records.filter(record=>matchesRecordFilters(record,params));
   const money = (value: unknown) => value == null ? "—" : Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
   return <div>
     <div className="mb-8">
@@ -29,10 +33,10 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       {([["all", "All Quotes"], ["pending", "Pending"], ["lost", "Lost"]] as const).map(([value,label]) =>
         <Link key={value} href={href(value)} className={"rounded-xl px-4 py-2 text-sm font-bold " + (filter === value ? "bg-[#0F6B31] text-white" : "border border-[#D8DCD8] bg-white text-[#111111]")}>{label}</Link>
       )}
-      <Link href={"/dashboard/shipments" + (mode && params.mode ? "?" + new URLSearchParams({mode:params.mode}).toString() : "")} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Active Shipments</Link>
+      <Link href={recordFilterHref("/dashboard/shipments",params,{status:"active"})} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Active Shipments</Link>
       <Link href="/dashboard/quotes/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">New Quote</Link>
-      <ShipmentTypeFilter mode={mode ? params.mode ?? "" : ""} options={shipmentTypeOptions} pathname="/dashboard/quotes"/>
     </div>
+    <RecordSearchFilters key={href(filter)} pathname="/dashboard/quotes" filters={params} base={{status:filter}} modes={shipmentTypeOptions} options={filterOptions}/>
     <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
         <h2 className="text-xl font-bold">{filter === "pending" ? "Pending Quotes" : filter === "lost" ? "Lost Quotes" : "Pending and Lost Quotes"}</h2>

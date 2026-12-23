@@ -3,7 +3,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { carrierDisplayName } from "@/lib/shipment-references";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
-import ShipmentTypeFilter from "@/components/operations/ShipmentTypeFilter";
+import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
+import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
+import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { matchesOperationQueue, operationQueue, operationsToday } from "@/lib/operations-queues";
@@ -28,7 +30,7 @@ const statusLabels: Record<string, string> = {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; mode?: string; stage?: string; queue?: string }>;
+  searchParams: Promise<SearchFilters & { status?: string; stage?: string; queue?: string }>;
 }) {
   const params = await searchParams;
   const statusFilter = params.status ?? "active";
@@ -36,9 +38,9 @@ export default async function ShipmentsPage({
   const queue = operationQueue(params.queue);
   const stageKey = queue?.stage ?? params.stage;
   const stage = stageKey && Object.hasOwn(stageFilters, stageKey) ? stageFilters[stageKey] : undefined;
-  const modeHref = (status: string, stage?: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(stage ? { stage } : {}), ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
+  const modeHref = (status: string, stage?: string) => recordFilterHref("/dashboard/shipments",params,{status,...(stage?{stage}:{})});
 
-  const booked = await prisma.shipment.findMany({
+  const [booked,directory] = await Promise.all([prisma.shipment.findMany({
     where: {
       ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : stageFilters.open.where),
       ...(selected ? { serviceType: { in: selected.services } } : {}),
@@ -54,10 +56,11 @@ export default async function ShipmentsPage({
       quote: true,
       documents: { where: { type: "POD" }, select: { id: true }, take: 1 },
     },
-  });
+  }),recordSearchDirectory()]);
 
   const today = operationsToday();
-  const shipments = (queue ? booked.filter(record => matchesOperationQueue(queue, record, today)) : booked).map(record => ({ ...record, recordId: record.quoteId || record.id }));
+  const filterOptions = buildRecordFilterOptions(booked,directory,params);
+  const shipments = booked.filter(record => (!queue || matchesOperationQueue(queue,record,today)) && matchesRecordFilters(record,params,record,today)).map(record => ({ ...record, recordId: record.quoteId || record.id }));
 
   return (
     <div>
@@ -91,10 +94,10 @@ export default async function ShipmentsPage({
           const active = filter.stage ? stageKey === filter.stage : (!stage || stageKey === "open" && filter.status === "active") && statusFilter === filter.status;
           return <Link key={filter.label} href={modeHref(filter.status,filter.stage)} aria-current={active ? "page" : undefined} className={"rounded-xl px-4 py-2 text-sm font-bold " + (active ? "bg-[#0F6B31] text-white" : "border border-[#D8DCD8] bg-white text-[#111111]")}>{filter.label}</Link>;
         })}
-        <Link href={"/dashboard/quotes" + (selected && params.mode ? "?" + new URLSearchParams({ mode: params.mode }).toString() : "")} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
+        <Link href={recordFilterHref("/dashboard/quotes",params)} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
         <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
-        <ShipmentTypeFilter mode={selected ? params.mode ?? "" : ""} options={shipmentTypeOptions} pathname="/dashboard/shipments"/>
       </div>
+      <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions}/>
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
