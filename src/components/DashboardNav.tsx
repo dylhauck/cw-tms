@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { accountingGroups } from "@/lib/accounting-navigation";
+import { reportLinks } from "@/lib/report-navigation";
 import {
   BadgeDollarSign,
   BarChart3,
@@ -69,7 +70,7 @@ const navigation: NavItem[] = [
     { name: "Carriers", href: "/dashboard/carriers" },
     { name: "Workflow Automation", href: "/dashboard/lsp/workflow-automation" },
   ] },
-  { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
+  { name: "Reports", icon: BarChart3, children: reportLinks.map(({ name, href }) => ({ name, href })) },
   { name: "Tariffs", href: "/dashboard/tariffs", icon: ClipboardList },
   { name: "Sales", href: "/dashboard/sales", icon: TrendingUp },
 ];
@@ -105,7 +106,7 @@ export default function DashboardNav() {
     }}>
       {navigation.map(item => {
         const Icon = item.icon;
-        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipments" && active("/dashboard/quotes")) : active(item.href);
+        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipments" && active("/dashboard/quotes")) || (item.name === "Reports" && active("/dashboard/reports")) : active(item.href);
         const className = "cw-nav-link" + (isActive ? " is-active" : "");
         if (!item.children) {
           return <Link key={item.name} href={item.href} className={className} aria-current={isActive ? "page" : undefined} onClick={() => setOpen(null)}>
