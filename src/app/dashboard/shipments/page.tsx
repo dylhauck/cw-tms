@@ -138,7 +138,7 @@ export default async function ShipmentsPage({
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
       <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
 
-      <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm overflow-hidden">
+      <div className="cw-shipment-results-panel border border-[#D8DCD8] bg-white shadow-sm overflow-hidden">
         <ShipmentResultsTable key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} rows={rows}/>
         {!shipments.length && <p className="p-8 text-center text-[#5F6B66]">No shipments match this filter.</p>}
       </div>
