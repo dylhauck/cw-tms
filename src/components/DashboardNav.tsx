@@ -31,6 +31,7 @@ const navigation: NavItem[] = [
   { name: "Shipments", icon: Truck, children: [
     { name: "Create Shipment", href: "/dashboard/shipments/new" },
     { name: "Shipment Search", href: "/dashboard/shipments" },
+    { name: "Quotes", href: "/dashboard/quotes" },
     ...[
       ["LTL", "LTL", "ltl"],
       ["Truckload", "Truckload", "truckload"],

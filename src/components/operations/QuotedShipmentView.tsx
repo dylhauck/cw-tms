@@ -36,7 +36,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
       quote.shipment ? <Link className="cw-primary" href={"/dashboard/shipments/" + quote.shipment.id}>View Shipment</Link> :
       editable ? <Link className="cw-primary" href={editHref}>Edit Shipment</Link> : null
     } />
-    <RecordToolbar backHref="/dashboard/shipments"><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></RecordToolbar>
+    <RecordToolbar backHref="/dashboard/quotes"><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></RecordToolbar>
     <div className="cw-grid-overview">
       <div id="assignments"><CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} /></div>
       <div id="references"><ShipmentReferenceEditor

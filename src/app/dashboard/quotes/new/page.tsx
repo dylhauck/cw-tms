@@ -99,7 +99,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
           {duplicate ? "Duplicate Shipment as New Quote" : shipmentFlow ? "Create Shipment" : "Create Quote"}
         </h1>
         <p className="mt-3 text-lg text-[#5F6B66]">
-          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : shipmentFlow ? "Enter the shipment details. Your shipment starts in Quoted status and remains in the active shipment list as it progresses." : "Select a customer, reuse saved locations and commodities, then create the quote."}
+          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : shipmentFlow ? "Enter the shipment details. Your record starts in the quote list and moves to Active Shipments when booked." : "Select a customer, reuse saved locations and commodities, then create the quote."}
         </p>
       </div>
 

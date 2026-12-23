@@ -175,6 +175,7 @@ export async function createQuote(formData: FormData) {
     },
   });
 
+  revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/shipments");
   redirect(`/dashboard/shipments/${quote.id}`);
 }
@@ -264,6 +265,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
     },
   });
 
+  revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/shipments");
   redirect(`/dashboard/shipments/${quote.id}`);
 }
@@ -381,6 +383,7 @@ export async function convertQuoteToShipment(quoteId: string) {
     return createdShipment;
   });
 
+  revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/shipments");
   redirect(`/dashboard/shipments/${shipment.quoteId || shipment.id}`);
 }
@@ -510,7 +513,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
       return createdShipment;
     });
 
-    revalidatePath("/dashboard/shipments");
+    revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/shipments");
   redirect(`/dashboard/shipments/${shipment.quoteId || shipment.id}`);
   }
 
@@ -536,6 +540,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
     },
   });
 
+  revalidatePath("/dashboard/quotes");
   revalidatePath("/dashboard/shipments");
   redirect(`/dashboard/shipments/${quote.id}`);
 }
