@@ -4,10 +4,10 @@ import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
 import { scheduleDateInput, shipmentSchedule, quoteSchedule } from "./stop-schedule";
 
-export type SearchFilters = { mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[]; shipmentIds?: string; dateType?: string; dateRange?: string; dateFrom?: string; dateTo?: string; stopCompany?: string; stopZip?: string; referenceType?: string; reference?: string; pro?: string; po?: string; shipperRef?: string; guaranteedOnly?: string; volumeOnly?: string; noPodOnly?: string };
+export type SearchFilters = { mode?: string; assignment?: string; carrier?: string; customer?: string; serviceLevel?: string; alert?: string | string[]; shipmentIds?: string; dateType?: string; dateRange?: string; dateFrom?: string; dateTo?: string; stopCompany?: string; stopZip?: string; originCompany?: string; originZip?: string; destinationCompany?: string; destinationZip?: string; referenceType?: string; reference?: string; pro?: string; po?: string; shipperRef?: string; guaranteedOnly?: string; volumeOnly?: string; noPodOnly?: string };
 export type FilterOption = { value: string; label: string };
 export const missingValue = "__none__";
-const keys = ["mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "referenceType", "reference", "pro", "po", "shipperRef", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
+const keys = ["mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "originCompany", "originZip", "destinationCompany", "destinationZip", "referenceType", "reference", "pro", "po", "shipperRef", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
 const normalize = (value: string) => value.trim().toLowerCase();
 export function alertSelections(filters: SearchFilters) {
   return [...new Set((Array.isArray(filters.alert) ? filters.alert : filters.alert ? [filters.alert] : []).filter(Boolean))];
@@ -66,6 +66,7 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
     if(!ids.some(id=>[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber,record.id,record.quoteId].some(value=>normalize(value??"")===id))) return false;
   }
   if(!contains(filters.stopCompany,record.originName,record.destinationName)||!contains(filters.stopZip,record.originZip,record.destinationZip)) return false;
+  if(!contains(filters.originCompany,record.originName)||!contains(filters.originZip,record.originZip)||!contains(filters.destinationCompany,record.destinationName)||!contains(filters.destinationZip,record.destinationZip)) return false;
   if(!contains(filters.pro,record.proNumber)||!contains(filters.po,record.poNumber)||!contains(filters.shipperRef,record.shipperReference)) return false;
   const references:Record<string,(string|null|undefined)[]> = Object.assign(Object.create(null) as Record<string,(string|null|undefined)[]>, {
     shipment:[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber],

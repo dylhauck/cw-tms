@@ -6,6 +6,7 @@ import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
 import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
 import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type SearchFilters } from "@/lib/record-search-filters";
 import { recordSearchDirectory } from "@/lib/record-search-directory";
+import { selectedSearchStatuses, shipmentStatusOptions, type StatusQuery } from "@/lib/search-statuses";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { matchesOperationQueue, operationQueue, operationsToday } from "@/lib/operations-queues";
@@ -30,26 +31,29 @@ const statusLabels: Record<string, string> = {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchFilters & { status?: string; stage?: string; queue?: string; statusChoice?: string }>;
+  searchParams: Promise<SearchFilters & StatusQuery & { status?: string; stage?: string; queue?: string }>;
 }) {
   const params = await searchParams;
   const priorQueue = operationQueue(params.queue);
   const priorStage = priorQueue?.stage ?? params.stage;
-  const choice = params.statusChoice;
   const priorChoice = priorStage === "open" ? "active" : priorStage || params.status || "active";
-  const changed = !!choice && choice !== priorChoice && (["all","active","cancelled"].includes(choice)||Object.hasOwn(stageFilters,choice));
-  const statusFilter = changed ? (["all","active","cancelled"].includes(choice!)?choice!:"active") : params.status || "active";
+  const selectedStatuses = selectedSearchStatuses(params,priorChoice,shipmentStatusOptions);
+  const multiple = selectedStatuses.length > 1;
+  const choice = selectedStatuses[0];
+  const changed = multiple || choice !== priorChoice;
+  const statusFilter = multiple ? "all" : changed ? (["all","active","cancelled"].includes(choice)?choice:"active") : params.status || "active";
   const selected = shipmentMode(params.mode);
   const queue = changed ? undefined : priorQueue;
-  const stageKey = changed ? (Object.hasOwn(stageFilters,choice!)?choice:undefined) : priorStage;
+  const stageKey = multiple ? undefined : changed ? (Object.hasOwn(stageFilters,choice)?choice:undefined) : priorStage;
   const stage = stageKey && Object.hasOwn(stageFilters, stageKey) ? stageFilters[stageKey] : undefined;
+  const statusWhere = (value:string):Prisma.ShipmentWhereInput => value==="all"?{}:value==="cancelled"?{status:ShipmentStatus.CANCELLED}:value==="active"?stageFilters.open.where:stageFilters[value]?.where??{};
+  const combinedWhere:Prisma.ShipmentWhereInput = multiple ? {OR:selectedStatuses.map(statusWhere)} : stage?.where??statusWhere(statusFilter);
   const modeHref = (status: string, stage?: string) => recordFilterHref("/dashboard/shipments",params,{status,...(stage?{stage}:{})});
 
   const [booked,directory] = await Promise.all([prisma.shipment.findMany({
     where: {
-      ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : stageFilters.open.where),
+      ...combinedWhere,
       ...(selected ? { serviceType: { in: selected.services } } : {}),
-      ...(stage?.where ?? {}),
     },
     orderBy: {
       createdAt: "desc",
@@ -83,7 +87,7 @@ export default async function ShipmentsPage({
         </p>
       </div>
 
-      {params.stage === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
+      {stageKey === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
         {([
@@ -96,18 +100,18 @@ export default async function ShipmentsPage({
           { label: "Completed", status: "active", stage: "completed" },
           { label: "Cancelled", status: "cancelled", stage: undefined },
         ]).map(filter => {
-          const active = filter.stage ? stageKey === filter.stage : (!stage || stageKey === "open" && filter.status === "active") && statusFilter === filter.status;
+          const active = !multiple && (filter.stage ? stageKey === filter.stage : (!stage || stageKey === "open" && filter.status === "active") && statusFilter === filter.status);
           return <Link key={filter.label} href={modeHref(filter.status,filter.stage)} aria-current={active ? "page" : undefined} className={"rounded-xl px-4 py-2 text-sm font-bold " + (active ? "bg-[#0F6B31] text-white" : "border border-[#D8DCD8] bg-white text-[#111111]")}>{filter.label}</Link>;
         })}
         <Link href={recordFilterHref("/dashboard/quotes",params)} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Quotes</Link>
         <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
       </div>
-      <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions}/>
+      <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
           <h2 className="text-xl font-bold text-[#111111]">
-            {queue ? queue.label : stage ? stage.label : statusFilter === "cancelled"
+            {multiple ? "Filtered Shipments" : queue ? queue.label : stage ? stage.label : statusFilter === "cancelled"
               ? "Cancelled Shipments"
               : statusFilter === "all"
               ? "All Shipments"

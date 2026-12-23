@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { selectedSearchStatuses, shipmentStatusOptions, quoteStatusOptions } from "./search-statuses";
+import { matchesRecordFilters } from "./record-search-filters";
+
+test("multi-status choices override the default, and clearing all selects every status",()=>{
+  assert.deepEqual(selectedSearchStatuses({},"active",shipmentStatusOptions),["active"]);
+  assert.deepEqual(selectedSearchStatuses({statusSelection:"1",statusChoice:["booked","in-transit","cancelled","booked"]},"active",shipmentStatusOptions),["booked","in-transit","cancelled"]);
+  assert.deepEqual(selectedSearchStatuses({statusSelection:"1"},"active",shipmentStatusOptions),["all"]);
+  assert.deepEqual(selectedSearchStatuses({statusChoice:["pending","lost"]},"all",quoteStatusOptions),["pending","lost"]);
+  assert.deepEqual(selectedSearchStatuses({},"billing-candidates",shipmentStatusOptions),["billing-candidates"]);
+});
+test("origin and destination are directional and combine with each other",()=>{
+  const record={status:"BOOKED",customerId:"c",customer:{name:"Customer"},createdAt:new Date("2026-12-23"),assignedToId:null,assignedTo:null,carrierNameOverride:null,carrier:null,scheduleDetails:null,originName:"Alpha Warehouse",originZip:"06001",destinationName:"Beta Receiving",destinationZip:"60606"};
+  assert.equal(matchesRecordFilters(record,{originCompany:"alpha",originZip:"06001",destinationCompany:"beta",destinationZip:"60606"}),true);
+  assert.equal(matchesRecordFilters(record,{originCompany:"beta"}),false);
+  assert.equal(matchesRecordFilters(record,{originZip:"60606",destinationZip:"06001"}),false);
+  assert.equal(matchesRecordFilters(record,{originCompany:"Alpha",originZip:"60606"}),false);
+});

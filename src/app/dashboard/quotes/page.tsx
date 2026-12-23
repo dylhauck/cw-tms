@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { selectedSearchStatuses, quoteStatusOptions, type StatusQuery } from "@/lib/search-statuses";
 import { prisma } from "@/lib/prisma";
 import { shipmentMode, shipmentTypeOptions } from "@/lib/shipment-modes";
 import RecordSearchFilters from "@/components/operations/RecordSearchFilters";
@@ -6,10 +7,11 @@ import { buildRecordFilterOptions, matchesRecordFilters, recordFilterHref, type 
 import { recordSearchDirectory } from "@/lib/record-search-directory";
 import { carrierDisplayName } from "@/lib/shipment-references";
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<SearchFilters & { status?: string; statusChoice?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<SearchFilters & StatusQuery & { status?: string }> }) {
   const params = await searchParams;
-  const status = params.statusChoice || params.status;
-  const filter = status === "lost" ? "lost" : status === "pending" ? "pending" : "all";
+  const fallback = params.status === "lost" ? "lost" : params.status === "pending" ? "pending" : "all";
+  const selectedStatuses = selectedSearchStatuses(params,fallback,quoteStatusOptions);
+  const filter = selectedStatuses.length===1?selectedStatuses[0]:"all";
   const mode = shipmentMode(params.mode);
   const href = (status:string) => recordFilterHref("/dashboard/quotes",params,{status});
   const [records,directory] = await Promise.all([prisma.quote.findMany({
@@ -37,7 +39,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       <Link href={recordFilterHref("/dashboard/shipments",params,{status:"active"})} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#111111]">Active Shipments</Link>
       <Link href="/dashboard/quotes/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">New Quote</Link>
     </div>
-    <RecordSearchFilters key={href(filter)} pathname="/dashboard/quotes" filters={params} base={{status:filter}} modes={shipmentTypeOptions} options={filterOptions}/>
+    <RecordSearchFilters key={href(filter)+"|"+selectedStatuses.join(",")} pathname="/dashboard/quotes" filters={params} base={{status:filter}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
     <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
         <h2 className="text-xl font-bold">{filter === "pending" ? "Pending Quotes" : filter === "lost" ? "Lost Quotes" : "Pending and Lost Quotes"}</h2>
