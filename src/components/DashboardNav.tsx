@@ -35,11 +35,11 @@ const navigation: NavItem[] = [
     ...[
       ["LTL", "LTL", "ltl"],
       ["Truckload", "Truckload", "truckload"],
+      ["Intermodal", "Intermodal", "intermodal"],
+      ["Parcel", "Parcel", "parcel"],
+      ["Cartage", "Cartage", "cartage"],
       ["Drayage", "Drayage", "drayage"],
       ["Domestic Freight", "Domestic", "domestic"],
-      ["Parcel", "Parcel", "parcel"],
-      ["Intermodal", "Intermodal", "intermodal"],
-      ["Cartage", "Cartage", "cartage"],
     ].flatMap(([heading, label, mode]) => [
       { name: "Create " + label + " Shipment", href: "/dashboard/shipments/new?mode=" + mode, heading },
       { name: label + " Search", href: "/dashboard/shipments?mode=" + mode },
