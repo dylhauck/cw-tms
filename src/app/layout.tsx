@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "CW Worldwide TMS",
   icons: { icon: { url: "/cw-favicon.svg", type: "image/svg+xml", sizes: "any" } },
-  description: "CW Worldwide Transportation Management System",
+  description: "Transportation Management System for CW Worldwide, Inc.",
 };
 
 export default function RootLayout({

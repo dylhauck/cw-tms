@@ -38,7 +38,7 @@ export default function LoginPage() {
       <div className="cw-login-card w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
         <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#1D6A33]">
-            CW Worldwide
+            CW Worldwide, Inc.
           </p>
           <h1 className="mt-3 text-3xl font-bold text-slate-950">
             TMS Login
