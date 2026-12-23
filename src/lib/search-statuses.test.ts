@@ -70,3 +70,9 @@ test("tariff search matches saved tariff text and combines with other filters",(
   assert.equal(matchesRecordFilters(record,{q:"CW LTL"}),true);
   assert.equal(recordFilterHref("/dashboard/shipments",{tariff:"CW LTL"}),"/dashboard/shipments?tariff=CW+LTL");
 });
+
+test("shipment search URLs preserve the advanced panel preference",()=>{
+  assert.equal(recordFilterHref("/dashboard/shipments",{advanced:"hidden",q:"ABC"}),"/dashboard/shipments?advanced=hidden&q=ABC");
+  assert.equal(recordFilterHref("/dashboard/shipments",{advanced:"shown"}),"/dashboard/shipments?advanced=shown");
+  assert.equal(recordFilterHref("/dashboard/quotes",{advanced:"hidden"}),"/dashboard/quotes");
+});
