@@ -73,7 +73,7 @@ export default async function ShipmentsPage({
   const selected = shipmentMode(params.mode);
   const modeHref = (status: string) => "/dashboard/shipments?" + new URLSearchParams({ status, ...(selected && params.mode ? { mode: params.mode } : {}) }).toString();
 
-  const shipments = await prisma.shipment.findMany({
+  const booked = await prisma.shipment.findMany({
     where: {
       ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? {} : { NOT: { status: "CANCELLED" as const } }),
       ...(selected ? { serviceType: { in: selected.services } } : {}),
@@ -89,6 +89,19 @@ export default async function ShipmentsPage({
     },
   });
 
+  const unbooked = await prisma.quote.findMany({
+    where: {
+      shipment: { is: null },
+      ...(statusFilter === "cancelled" ? { status: "CANCELLED" as const } : statusFilter === "all" ? { status: { in: ["QUOTED", "LOST", "CANCELLED"] } } : { status: "QUOTED" as const }),
+      ...(selected ? { serviceType: { in: selected.services } } : {}),
+    },
+    include: { customer: true, carrier: true, assignedTo: true },
+  });
+  const shipments = [
+    ...booked.map(record => ({ ...record, recordId: record.quoteId || record.id })),
+    ...unbooked.map(record => ({ ...record, recordId: record.id, shipmentNumber: record.quoteNumber, pickupDate: null, deliveryDate: null, quote: { quoteNumber: record.quoteNumber } })),
+  ].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+
   return (
     <div>
       <div className="mb-8">
@@ -101,8 +114,7 @@ export default async function ShipmentsPage({
         </h1>
 
         <p className="mt-3 text-lg text-[#5F6B66]">
-          Track booked freight, shipment status, carrier details, and delivery
-          activity.
+          Manage quotes, booked freight, shipment status, carrier details, and delivery activity in one list.
         </p>
       </div>
 
@@ -140,7 +152,7 @@ export default async function ShipmentsPage({
         >
           All
         </Link>
-        <Link href="/dashboard/quotes" className="text-sm font-semibold text-[#0F6B31]">Quotes</Link>
+        <Link href="/dashboard/shipments/new" className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white">Create Shipment</Link>
         {selected && <Link href="/dashboard/shipments" className="text-sm font-semibold text-[#0F6B31]">All shipment types</Link>}
       </div>
 
@@ -331,7 +343,7 @@ export default async function ShipmentsPage({
                     </p>
 
                     <Link
-                      href={`/dashboard/shipments/${shipment.id}`}
+                      href={`/dashboard/shipments/${shipment.recordId}`}
                       className="inline-flex rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
                     >
                       View Shipment

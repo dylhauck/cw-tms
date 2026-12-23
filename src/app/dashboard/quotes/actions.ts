@@ -175,7 +175,8 @@ export async function createQuote(formData: FormData) {
     },
   });
 
-  redirect(`/dashboard/quotes/${quote.id}`);
+  revalidatePath("/dashboard/shipments");
+  redirect(`/dashboard/shipments/${quote.id}`);
 }
 
 export async function updateQuote(quoteId: string, formData: FormData) {
@@ -263,7 +264,8 @@ export async function updateQuote(quoteId: string, formData: FormData) {
     },
   });
 
-  redirect(`/dashboard/quotes/${quote.id}`);
+  revalidatePath("/dashboard/shipments");
+  redirect(`/dashboard/shipments/${quote.id}`);
 }
 
 export async function convertQuoteToShipment(quoteId: string) {
@@ -284,7 +286,7 @@ export async function convertQuoteToShipment(quoteId: string) {
   }
 
   if (quote.shipment) {
-    redirect(`/dashboard/shipments/${quote.shipment.id}`);
+    redirect(`/dashboard/shipments/${quote.id}`);
   }
 
   const shipment = await prisma.$transaction(async (tx) => {
@@ -379,7 +381,8 @@ export async function convertQuoteToShipment(quoteId: string) {
     return createdShipment;
   });
 
-  redirect(`/dashboard/shipments/${shipment.id}`);
+  revalidatePath("/dashboard/shipments");
+  redirect(`/dashboard/shipments/${shipment.quoteId || shipment.id}`);
 }
 
 export async function updateQuoteStatus(quoteId: string, formData: FormData) {
@@ -414,7 +417,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
 
   if (status === "CONVERTED") {
     if (quote.shipment) {
-      redirect(`/dashboard/shipments/${quote.shipment.id}`);
+      redirect(`/dashboard/shipments/${quote.id}`);
     }
 
     const shipment = await prisma.$transaction(async (tx) => {
@@ -507,7 +510,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
       return createdShipment;
     });
 
-    redirect(`/dashboard/shipments/${shipment.id}`);
+    revalidatePath("/dashboard/shipments");
+  redirect(`/dashboard/shipments/${shipment.quoteId || shipment.id}`);
   }
 
   await prisma.quote.update({
@@ -532,7 +536,8 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
     },
   });
 
-  redirect(`/dashboard/quotes/${quote.id}`);
+  revalidatePath("/dashboard/shipments");
+  redirect(`/dashboard/shipments/${quote.id}`);
 }
 
 export async function updateQuoteReferences(quoteId: string, formData: FormData) {
@@ -551,7 +556,9 @@ export async function updateQuoteReferences(quoteId: string, formData: FormData)
     },
   });
   revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/quotes/" + quote.id);
+  revalidatePath("/dashboard/shipments/" + quote.id);
 }
 
 export async function updateQuoteStop(recordId: string, kind: StopKind, formData: FormData) {
@@ -574,7 +581,9 @@ export async function updateQuoteStop(recordId: string, kind: StopKind, formData
     },
   });
   revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/quotes/" + record.id);
+  revalidatePath("/dashboard/shipments/" + record.id);
 }
 
 export async function updateQuoteStopDetails(id: string, kind: StopKind, section: StopDetailSection | "notes", formData: FormData) {
@@ -591,7 +600,9 @@ export async function updateQuoteStopDetails(id: string, kind: StopKind, section
     data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : section === "notes" ? "internal notes and instructions" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
   });
   revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/shipments");
   revalidatePath("/dashboard/quotes/" + id);
+  revalidatePath("/dashboard/shipments/" + id);
 }
 
 
@@ -610,5 +621,7 @@ export async function updateQuoteSchedule(id:string,side:ScheduleSide,formData:F
     data:{scheduleDetails:schedule,activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:quote.customerId}}},
   });
   revalidatePath("/dashboard/quotes");
-  revalidatePath("/dashboard/quotes/"+id);
+  revalidatePath("/dashboard/shipments");
+  revalidatePath("/dashboard/quotes/" + id);
+  revalidatePath("/dashboard/shipments/" + id);
 }

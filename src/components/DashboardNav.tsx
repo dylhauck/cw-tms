@@ -16,6 +16,14 @@ import {
 } from "lucide-react";
 
 type Destination = { name: string; href: string; heading?: string };
+function groupDestinations(items: Destination[]) {
+  const groups: { heading: string; links: Destination[] }[] = [];
+  for (const item of items) {
+    if (item.heading || !groups.length) groups.push({ heading: item.heading || "", links: [] });
+    groups[groups.length - 1].links.push(item);
+  }
+  return groups;
+}
 type NavItem = { name: string; icon: LucideIcon } & ({ href: string; children?: never } | { href?: never; children: Destination[] });
 
 const navigation: NavItem[] = [
@@ -93,7 +101,7 @@ export default function DashboardNav() {
             <Icon size={15} aria-hidden="true" />{item.name}<ChevronDown size={13} aria-hidden="true" />
           </button>
           <div id={id} className={"cw-nav-dropdown-menu" + (item.name === "Shipments" ? " cw-shipment-dropdown-menu" : "")} hidden={!expanded}>
-            {item.children.map(child => <div key={child.href}>{child.heading && <div className="cw-nav-group-heading">{child.heading}</div>}<Link href={child.href} onClick={() => setOpen(null)}>{child.name}</Link></div>)}
+            {groupDestinations(item.children).map(group => <div key={group.heading || "general"} className="cw-nav-group">{group.heading && <div className="cw-nav-group-heading">{group.heading}</div>}{group.links.map(child => <Link key={child.href} href={child.href} onClick={() => setOpen(null)}>{child.name}</Link>)}</div>)}
           </div>
         </div>;
       })}

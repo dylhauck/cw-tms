@@ -27,7 +27,7 @@ export default function QuoteStatusForm({
         className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
       >
         <option value="QUOTED">Quoted</option>
-        <option value="CONVERTED">Convert to Shipment</option>
+        <option value="CONVERTED">Book Shipment</option>
         <option value="LOST">Lost</option>
         <option value="CANCELLED">Cancelled</option>
       </select>
@@ -75,7 +75,7 @@ export default function QuoteStatusForm({
         type="submit"
         className="mt-4 w-full rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
       >
-        Save Quote Action
+        Save Status
       </button>
     </form>
   );

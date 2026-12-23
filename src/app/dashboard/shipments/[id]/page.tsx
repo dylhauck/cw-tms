@@ -1,4 +1,5 @@
 import {roadMileage} from "@/lib/road-mileage";
+import QuotedShipmentView from "@/components/operations/QuotedShipmentView";
 import FreightItemFields from "@/components/operations/FreightItemFields";
 import { InlineShipmentSection } from "@/components/operations/InlineShipmentSection";
 import { shipmentAccessorialGroups, shipmentAccessorialColumns, shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
@@ -30,14 +31,15 @@ import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShi
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
-  const shipment = await prisma.shipment.findUnique({
-    where: { id },
+  const shipment = await prisma.shipment.findFirst({
+    where: { OR: [{ id }, { quoteId: id }] },
     include: { customer: true, requestedBy: true, carrier: true, quote: { include: { requestedBy: true } }, assignedTo: true, createdBy: true,
       trackingEvents: { orderBy: { eventTime: "desc" } }, documents: true, activityLogs: { orderBy: { createdAt: "desc" } } },
   });
-  if (!shipment) notFound();
-  const href = "/dashboard/shipments/" + shipment.id;
+  if (!shipment) return <QuotedShipmentView id={id}/>;
+  const href = "/dashboard/shipments/" + (shipment.quoteId || shipment.id);
   const editing = (await searchParams).edit === "1";
+  if (shipment.quoteId && id !== shipment.quoteId) redirect(href + (editing ? "?edit=1" : ""));
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.userType !== "STAFF") redirect("/login");
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });

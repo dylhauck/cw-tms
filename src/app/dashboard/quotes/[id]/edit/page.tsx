@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import QuoteForm from "@/components/QuoteForm";
 import { pickStopDetails } from "@/lib/stop-details";
@@ -21,6 +21,7 @@ export default async function EditQuotePage({
     notFound();
   }
 
+  if (quote.status !== "QUOTED") redirect("/dashboard/shipments/" + quote.id);
   const customersFromDb = await prisma.customer.findMany({
     orderBy: { name: "asc" },
     include: {
