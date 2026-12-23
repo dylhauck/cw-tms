@@ -1,3 +1,4 @@
+import { serviceLevelCatalog } from "./service-levels";
 import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags } from "./operations-queues";
 import { savedRatingSchema } from "./rating/types";
@@ -39,8 +40,7 @@ function rating(record: SearchRecord) {
   return result.success ? result.data : null;
 }
 export function serviceLevel(record: SearchRecord) {
-  if(storedOperationFlags(record.scheduleDetails).includes("guaranteed")) return "Guaranteed";
-  return rating(record)?.rate.service.trim() || "";
+  return rating(record)?.rate.service.trim() || (storedOperationFlags(record.scheduleDetails).includes("guaranteed") ? "Guaranteed" : "");
 }
 const carrierValue = (record:SearchRecord) => normalize(carrierDisplayName(record)) || missingValue;
 const serviceValue = (record:SearchRecord) => normalize(serviceLevel(record)) || missingValue;
@@ -79,7 +79,7 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
   });
   if(!contains(filters.q,...Object.values(references).flat(),record.id,record.quoteId,record.customer.name,record.originName,record.destinationName,carrierDisplayName(record))) return false;
   if(!contains(filters.reference,...(references[filters.referenceType??""]??Object.values(references).flat()))) return false;
-  if(filters.guaranteedOnly==="1" && !/guaranteed/i.test(serviceLevel(record))) return false;
+  if(filters.guaranteedOnly==="1" && !storedOperationFlags(record.scheduleDetails).includes("guaranteed") && !/guaranteed/i.test(serviceLevel(record))) return false;
   if(filters.volumeOnly==="1" && !storedOperationFlags(record.scheduleDetails).includes("volume")) return false;
   if(filters.noPodOnly==="1" && (!shipment || !["DELIVERED","COMPLETED"].includes(shipment.status)||shipment.documents.length>0)) return false;
   const range=filters.dateRange;
@@ -98,7 +98,7 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
   if(filters.assignment && (record.assignedToId ?? missingValue)!==filters.assignment) return false;
   if(filters.customer && record.customerId!==filters.customer) return false;
   if(filters.carrier && carrierValue(record)!==filters.carrier) return false;
-  if(filters.serviceLevel && serviceValue(record)!==filters.serviceLevel) return false;
+  if(filters.serviceLevel && serviceValue(record)!==filters.serviceLevel && !(filters.serviceLevel==="guaranteed" && storedOperationFlags(record.scheduleDetails).includes("guaranteed"))) return false;
   const selected=alertSelections(filters);
   if(selected.length) {
     const alerts=recordAlerts(record,shipment,today);
@@ -125,6 +125,8 @@ export function buildRecordFilterOptions(records:readonly SearchRecord[],directo
     const service=serviceLevel(record);
     if(service) services.push({value:normalize(service),label:service});
   }
+  // Catalog labels take precedence over casing variations in saved carrier rates.
+  services.push(...serviceLevelCatalog.map(label=>({value:normalize(label),label})));
   return {
     assignment:[{value:missingValue,label:"Unassigned"},...options(assignment,filters.assignment)],
     customer:options(customers,filters.customer),

@@ -2,7 +2,8 @@ import { additionalReferenceFields, storedAdditionalReferences, withAdditionalRe
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { selectedSearchStatuses, shipmentStatusOptions, quoteStatusOptions } from "./search-statuses";
-import { matchesRecordFilters } from "./record-search-filters";
+import { matchesRecordFilters, buildRecordFilterOptions } from "./record-search-filters";
+import { serviceLevelCatalog } from "./service-levels";
 
 test("multi-status choices override the default, and clearing all selects every status",()=>{
   assert.deepEqual(selectedSearchStatuses({},"active",shipmentStatusOptions),["active"]);
@@ -48,4 +49,12 @@ test("additional reference filters and quick search match persisted reference va
   assert.equal(storedAdditionalReferences(next).boothNumber,undefined);
   assert.equal(storedAdditionalReferences(next).appointmentNumber,"0001");
   assert.equal(next.pickupReadyTime,"14:00");
+});
+
+test("standard service levels remain available even without matching shipments",()=>{
+  const options=buildRecordFilterOptions([], {staff:[],customers:[],carriers:[]}, {}).serviceLevel;
+  for(const label of serviceLevelCatalog) assert.ok(options.some(option=>option.label===label && option.value===label.toLowerCase()),label);
+  assert.equal(new Set(options.map(option=>option.value)).size,options.length);
+  assert.ok(options.some(option=>option.value==="guaranteed"));
+  assert.ok(options.some(option=>option.value==="__none__"));
 });
