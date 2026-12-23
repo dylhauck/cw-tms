@@ -440,8 +440,10 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-main .flex:has(> div > h1) > :not(div:has(> h1)) { grid-column: 3; justify-self: end; }
 .cw-record-header { grid-template-columns: minmax(0,1fr) auto; gap: 10px 16px; }
 .cw-record-title { grid-column: 1 / -1; justify-content: center; }
-.cw-record-header .cw-stepper { grid-column: 1; grid-row: 2; }
-.cw-record-header .cw-record-actions { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+.cw-record-header .cw-stepper { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: max-content; max-width: 100%; }
+.cw-record-header .cw-stepper li { flex: 0 0 auto; min-width: 80px; padding: 6px 14px; }
+.cw-record-header .cw-record-actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+.cw-record-header .cw-record-actions:empty { display: none; }
 .cw-shipment-type-filter { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; color:#354652; font-size:12px; font-weight:600; }
 .cw-shipment-type-filter select { min-height:37px; min-width:155px; max-width:100%; padding:7px 12px; border:1px solid #d8dcd8; border-radius:8px; background:#fff; color:#29333c; font-size:13px; font-weight:400; cursor:pointer; }
 .cw-shipment-type-filter select:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
