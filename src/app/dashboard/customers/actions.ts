@@ -417,3 +417,51 @@ export async function createCustomerCommodity(
 
   redirect(`/dashboard/customers/${customerId}`);
 }
+
+export async function updateCustomerCommodity(customerId: string, commodityId: string, formData: FormData) {
+  const session = await requireStaffSession();
+  const staff = await prisma.user.findUnique({ where: { id: session.user.id }, include: { staffPermissions: true } });
+  if (!staff?.isActive || staff.userType !== "STAFF" || staff.staffPermissions.some(p => p.key === "MANAGE_CUSTOMERS" && !p.enabled)) {
+    throw new Error("Customer commodity editing is not permitted.");
+  }
+
+  const description = cleanValue(formData.get("description"));
+  if (!description) throw new Error("Commodity description is required.");
+  const pieceType = cleanPieceType(formData.get("pieceType"));
+  if (pieceType && !Object.values(PieceType).includes(pieceType)) throw new Error("Select a valid piece type.");
+  function dimension(key: string) {
+    const value = cleanDecimal(formData.get(key));
+    if (value !== null && (!Number.isFinite(Number(value)) || Number(value) < 0)) throw new Error("Weight and dimensions must be nonnegative numbers.");
+    return value;
+  }
+  const data = {
+    name: description,
+    description,
+    freightClass: cleanValue(formData.get("freightClass")),
+    nmfc: cleanValue(formData.get("nmfc")),
+    pieceType,
+    weightLbs: dimension("weightLbs"),
+    lengthIn: dimension("lengthIn"),
+    widthIn: dimension("widthIn"),
+    heightIn: dimension("heightIn"),
+  };
+
+  await prisma.$transaction(async tx => {
+    const commodity = await tx.commodity.findFirst({ where: { id: commodityId, customerId }, include: { customer: { select: { name: true } } } });
+    if (!commodity) throw new Error("Saved commodity not found for this customer.");
+    await tx.commodity.update({ where: { id: commodityId, customerId }, data });
+    await tx.activityLog.create({ data: {
+      action: "UPDATED",
+      message: `${session.user.name} updated saved commodity ${description} for ${commodity.customer.name}.`,
+      userId: session.user.id,
+      customerId,
+    } });
+  });
+
+  const href = `/dashboard/customers/${customerId}/commodities`;
+  revalidatePath(href);
+  revalidatePath(`/dashboard/customers/${customerId}`);
+  revalidatePath("/dashboard/quotes/new");
+  revalidatePath("/dashboard/quotes/[id]/edit", "page");
+  redirect(href);
+}
