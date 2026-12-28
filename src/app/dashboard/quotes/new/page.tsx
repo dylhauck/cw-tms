@@ -1,4 +1,4 @@
-import { storedLocationAccessorials } from "@/lib/location-defaults";
+import { storedLocationNotes, storedLocationAccessorials } from "@/lib/location-defaults";
 import QuoteForm from "@/components/QuoteForm";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
@@ -64,7 +64,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
       country: location.country,
       locationRole:location.locationRole, openTime:location.openTime, closeTime:location.closeTime, accessorials:storedLocationAccessorials(location.accessorials),
       contactName:location.contactName, contactPhone:location.contactPhone, contactEmail:location.contactEmail,
-      internalNotes:location.internalNotes, instructions:location.instructions,
+      ...storedLocationNotes(location.accessorials),
     })),
     commodities: customer.commodities.map((commodity) => ({
       id: commodity.id,

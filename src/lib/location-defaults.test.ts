@@ -1,10 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials,locationAllowsSide,readLocationRole,readLocationNotes,applyLocationNotes} from "./location-defaults";
+import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials,locationAllowsSide,readLocationRole,readLocationNotes,applyLocationNotes,storedLocationAccessorials,storedLocationNotes} from "./location-defaults";
 import {withAdditionalReferences} from "./shipment-references";
 test("saved defaults preserve local hours and direction-specific accessorials",()=>{
  const form=new FormData();form.set("openTime","07:30");form.set("closeTime","16:00");for(const key of ["liftgatePickup","insideDelivery","freezeProtection"])form.append("locationAccessorial",key);
- const defaults=readLocationDefaults(form);
+ const saved=readLocationDefaults(form);
+ const defaults={...saved,accessorials:storedLocationAccessorials(saved.accessorials)};
  assert.deepEqual(locationAccessorialsForSide(defaults,"pickup"),["liftgatePickup","freezeProtection"]);
  assert.deepEqual(locationAccessorialsForSide(defaults,"delivery"),["insideDelivery","freezeProtection"]);
  assert.deepEqual(applyLocationHours({deliveryReadyTime:"08:00"},"pickup",defaults),{deliveryReadyTime:"08:00",pickupReadyTime:"07:30",pickupCloseTime:"16:00"});
@@ -41,4 +42,19 @@ test("location notes populate only the selected stop and replace stale defaults"
  const both=applyLocationNotes(pickup,"destination",{internalNotes:"Receiving contact",instructions:"Enter east gate"});
  assert.equal(both.originInternalNotes,"Staff only");assert.equal(both.destinationInstructions,"Enter east gate");
  assert.deepEqual(applyLocationNotes(both,"origin",{}),{...both,originInternalNotes:"",originInstructions:""});
+});
+
+test("location notes and accessorials share existing JSON storage without a schema change",()=>{
+ const legacy=["liftgatePickup","insideDelivery"];
+ assert.deepEqual(storedLocationAccessorials(legacy),legacy);
+ assert.deepEqual(storedLocationNotes(legacy),{internalNotes:null,instructions:null});
+ const form=new FormData();form.append("locationAccessorial","liftgatePickup");
+ form.set("internalNotes","Staff only");form.set("instructions","Use dock 4");
+ const saved=readLocationDefaults(form,legacy).accessorials;
+ assert.deepEqual(storedLocationAccessorials(saved),["liftgatePickup"]);
+ assert.deepEqual(storedLocationNotes(saved),{internalNotes:"Staff only",instructions:"Use dock 4"});
+ form.delete("internalNotes");form.set("instructions","");
+ const edited=readLocationDefaults(form,saved).accessorials;
+ assert.deepEqual(storedLocationNotes(edited),{internalNotes:"Staff only",instructions:null});
+ assert.deepEqual(storedLocationAccessorials(edited),["liftgatePickup"]);
 });
