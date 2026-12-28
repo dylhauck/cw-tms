@@ -223,17 +223,23 @@ export default async function CustomerDetailPage({
 
         <div className="space-y-5">
           <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-xl font-bold text-[#111111]">
                 Saved Locations
               </h2>
 
-              <Link
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Link
                 href={`/dashboard/customers/${customer.id}/locations`}
                 className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
               >
                 View Locations
               </Link>
+                <Link href={`/dashboard/customers/${customer.id}/locations/new`}
+                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  Add Location
+                </Link>
+              </div>
             </div>
 
             <div className="mt-5 rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] p-5">
@@ -247,17 +253,23 @@ export default async function CustomerDetailPage({
           </div>
 
           <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-xl font-bold text-[#111111]">
                 Saved Commodities
               </h2>
 
-              <Link
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Link
                 href={`/dashboard/customers/${customer.id}/commodities`}
                 className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
               >
                 View Commodities
               </Link>
+                <Link href={`/dashboard/customers/${customer.id}/commodities/new`}
+                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  Add Commodity
+                </Link>
+              </div>
             </div>
 
             <div className="mt-5 rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] p-5">
@@ -271,17 +283,23 @@ export default async function CustomerDetailPage({
           </div>
 
           <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-  <div className="flex items-center justify-between gap-4">
+  <div className="flex flex-wrap items-center justify-between gap-4">
     <h2 className="text-xl font-bold text-[#111111]">
       Customer Staff
     </h2>
 
-    <Link
+    <div className="flex flex-wrap items-center justify-end gap-2">
+                <Link
       href={`/dashboard/customers/${customer.id}/users`}
       className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
     >
       View Staff
     </Link>
+                <Link href={`/dashboard/customers/${customer.id}/users/new`}
+                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  Add Staff
+                </Link>
+              </div>
   </div>
 
   <div className="mt-5 rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] p-5">
