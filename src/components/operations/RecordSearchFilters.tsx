@@ -1,3 +1,4 @@
+import ShipmentFilterPicker from "./ShipmentFilterPicker";
 import Link from "next/link";
 import { ChevronDown, Search, Package, Users, CalendarDays, Tags, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -21,6 +22,9 @@ const ranges=choices([["7","Last 7 Days"],["14","Last 14 Days"],["30","Last 30 D
 const references=choices([["shipment","Shipment Number"],["po","Customer PO"],["shipper","Shipper Reference"],["release","Load Release"],["pickup","Linehaul Pickup"],["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"],["quote","Quote Number"],...additionalReferenceFields.map(({key,label})=>[key,label])]);
 function FilterGroup({title,icon,open,children}:{title:string;icon:ReactNode;open:boolean;children:ReactNode}){
   return <details className="cw-shipment-filter-group" open={open}><summary>{icon}<span>{title}</span><ChevronDown size={15} className="cw-filter-chevron" aria-hidden="true"/></summary><div className="cw-search-column cw-shipment-filter-body">{children}</div></details>;
+}
+function ShipmentSelectField({name,label,placeholder,options,value}:{name:string;label:string;placeholder:string;options:FilterOption[];value?:string}){
+  return <ShipmentFilterPicker name={name} label={label} placeholder={placeholder} options={options} selected={value?[value]:[]}/>;
 }
 function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterProps){
   const pathname="/dashboard/shipments";
@@ -66,31 +70,31 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
         <FilterGroup title="Shipment Details" icon={<Package size={17} aria-hidden="true"/>} open>
           <TextField name="q" label="Quick Search" value={filters.q} placeholder="Shipment, reference or company"/>
           <TextField name="shipmentIds" label="Shipment IDs" value={filters.shipmentIds} placeholder="Separate IDs with commas"/>
-          <SelectField name="mode" label="Shipment Type" placeholder="All Shipment Types" options={modes} value={filters.mode}/>
-          <SearchableFilterField name="statusChoice" label="Status" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
-          <SelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
+          <ShipmentSelectField name="mode" label="Shipment Type" placeholder="All Shipment Types" options={modes} value={filters.mode}/>
+          <ShipmentFilterPicker name="statusChoice" label="Status" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
+          <ShipmentSelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
           <TextField name="tariff" label="Tariff" value={filters.tariff}/>
         </FilterGroup>
         <FilterGroup title="Parties & Assignment" icon={<Users size={17} aria-hidden="true"/>} open>
-          <SelectField name="customer" label="Customer" placeholder="All Customers" options={options.customer} value={filters.customer}/>
-          <SelectField name="carrier" label="Carrier" placeholder="All Carriers" options={options.carrier} value={filters.carrier}/>
-          <SelectField name="assignment" label="Assigned Staff" placeholder="All Assignees" options={options.assignment} value={filters.assignment}/>
+          <ShipmentSelectField name="customer" label="Customer" placeholder="All Customers" options={options.customer} value={filters.customer}/>
+          <ShipmentSelectField name="carrier" label="Carrier" placeholder="All Carriers" options={options.carrier} value={filters.carrier}/>
+          <ShipmentSelectField name="assignment" label="Assigned Staff" placeholder="All Assignees" options={options.assignment} value={filters.assignment}/>
         </FilterGroup>
         <FilterGroup title="Schedule & Locations" icon={<CalendarDays size={17} aria-hidden="true"/>} open={scheduleOpen}>
-          <SelectField name="dateType" label="Date Type" placeholder="Entry Date" options={dates} value={filters.dateType}/>
-          <SelectField name="dateRange" label="Date Range" placeholder="All Time" options={ranges} value={filters.dateRange}/>
+          <ShipmentSelectField name="dateType" label="Date Type" placeholder="Entry Date" options={dates} value={filters.dateType}/>
+          <ShipmentSelectField name="dateRange" label="Date Range" placeholder="All Time" options={ranges} value={filters.dateRange}/>
           <div className="cw-search-pair"><TextField name="dateFrom" label="Custom From" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="Custom To" type="date" value={filters.dateTo}/></div>
           <h3>Origin</h3><TextField name="originCompany" label="Company" value={filters.originCompany}/><TextField name="originZip" label="ZIP Code" value={filters.originZip}/>
           <h3>Destination</h3><TextField name="destinationCompany" label="Company" value={filters.destinationCompany}/><TextField name="destinationZip" label="ZIP Code" value={filters.destinationZip}/>
           {(filters.stopCompany||filters.stopZip)&&<><TextField name="stopCompany" label="Any Stop Company" value={filters.stopCompany}/><TextField name="stopZip" label="Any Stop ZIP" value={filters.stopZip}/></>}
         </FilterGroup>
         <FilterGroup title="References & Alerts" icon={<Tags size={17} aria-hidden="true"/>} open={referenceOpen}>
-          <SelectField name="referenceType" label="Reference Type" placeholder="Any" options={references} value={filters.referenceType}/>
+          <ShipmentSelectField name="referenceType" label="Reference Type" placeholder="Any" options={references} value={filters.referenceType}/>
           <TextField name="reference" label="Reference" value={filters.reference}/>
           <TextField name="pro" label="PRO Numbers" value={filters.pro}/>
           <TextField name="po" label="Customer PO" value={filters.po}/>
           <TextField name="shipperRef" label="Shipper Reference" value={filters.shipperRef}/>
-          <SearchableFilterField name="alert" label="Alerts" placeholder="All Alerts" options={alerts} selected={selectedAlerts} multiple/>
+          <ShipmentFilterPicker name="alert" label="Alerts" placeholder="All Alerts" options={alerts} selected={selectedAlerts} multiple/>
           <div className="cw-shipment-filter-checks">{[["guaranteedOnly","Guaranteed Only"],["volumeOnly","Volume Only"],["noPodOnly","No POD Only"]].map(([key,title])=><label key={key}><input type="checkbox" name={key} value="1" defaultChecked={filters[key as keyof SearchFilters]==="1"}/>{title}</label>)}</div>
         </FilterGroup>
       </div>

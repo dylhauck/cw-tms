@@ -779,3 +779,18 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-shipment-results-pagination { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:13px 16px; border-top:1px solid #d8e0db; color:#63706a; font-size:12px; }
 @media(max-width:1200px) { .cw-shipment-status-cards { grid-template-columns:repeat(4,minmax(0,1fr)); } .cw-shipment-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) { .cw-shipment-status-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .cw-shipment-filter-grid { grid-template-columns:1fr; } .cw-shipment-column-options { right:auto; left:0; } }
+
+/* Native form-backed selectors in the Shipment Center. Keep options in normal
+   layout so expanding a category cannot cover or clip interactive controls. */
+.cw-shipment-filter-group .cw-shipment-native-picker { min-width:0; }
+.cw-shipment-filter-group .cw-shipment-native-picker > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:35px; padding:7px 9px; border:1px solid #d8dcd8; border-radius:5px; background:#f8f9f9; color:#29333c; font-size:13px; font-weight:400; cursor:pointer; }
+.cw-shipment-native-picker > summary > span { min-width:0; overflow-wrap:anywhere; }
+.cw-shipment-native-picker > summary:focus-visible { outline:2px solid #78c58c; outline-offset:2px; }
+.cw-shipment-native-picker[open] > summary > svg { transform:rotate(180deg); }
+.cw-shipment-native-options { margin-top:4px; padding:8px; border:1px solid #cbded0; border-radius:6px; background:#fff; }
+.cw-shipment-native-options .cw-shipment-picker-search { width:100%; min-width:0; padding:7px 8px; border:1px solid #d8dcd8; border-radius:4px; font-size:12px; font-weight:400; background:#fff; }
+.cw-shipment-native-options p { padding:5px 2px; font-size:11px; font-weight:400; color:#63706a; }
+.cw-shipment-native-list { max-height:220px; overflow-y:auto; margin-top:5px; }
+.cw-shipment-native-list label { display:flex; gap:8px; align-items:center; padding:7px 5px; border-radius:4px; font-size:12px; font-weight:400; cursor:pointer; }
+.cw-shipment-native-list label:hover,.cw-shipment-native-list label:focus-within { background:#eef7ef; }
+.cw-shipment-native-list input { flex-shrink:0; accent-color:#0f6b31; width:15px; height:15px; }
