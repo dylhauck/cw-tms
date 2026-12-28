@@ -556,8 +556,17 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-tariff-pricing-field { display:grid; gap:4px; margin-top:6px; font-size:12px; color:#354652; }
 .cw-tariff-pricing-field input { width:100%; min-width:0; padding:6px 8px; border:1px solid #cfd6da; border-radius:4px; background:#fff; font-size:13px; }
 
-.cw-shipment-quote-actions { display:grid; gap:8px; margin-top:12px; }
-.cw-shipment-quote-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.cw-shipment-quote-actions { display:grid; gap:8px; padding:12px; text-align:center; }
+.cw-shipment-quote-buttons { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; }
+.cw-shipment-quote-buttons > button { min-height:36px; min-width:126px; font-size:13px; }
+.cw-shipment-quote-actions > [aria-live]:empty { display:none; }
+.cw-quote-tariff-picker { width:min(100%,420px); justify-self:center; text-align:left; display:grid; gap:5px; }
+.cw-quote-tariff-picker label { font-size:12px; font-weight:600; color:#53616d; }
+.cw-quote-tariff-picker input { width:100%; min-width:0; padding:8px 10px; border:1px solid #cfd6da; border-radius:4px; background:#fff; color:#273746; font-size:13px; }
+.cw-quote-tariff-options { border:1px solid #dce0e3; border-radius:4px; background:#fff; max-height:200px; overflow-y:auto; }
+.cw-quote-tariff-options button { display:block; width:100%; text-align:left; padding:8px 10px; font-size:13px; }
+.cw-quote-tariff-options button:hover,.cw-quote-tariff-options button:focus-visible { background:#e8f1e9; }
+.cw-quote-tariff-options p { padding:8px 10px; color:#53616d; font-size:12px; }
 .cw-shipment-quote-buttons .cw-add-freight-item { margin:0; }
 .cw-shipment-quote-buttons .cw-primary:disabled { opacity:.6; cursor:not-allowed; }
 
