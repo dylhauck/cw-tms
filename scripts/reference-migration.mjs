@@ -38,7 +38,7 @@ async function reviewedMigrationPending(target, expected, prerequisites = {}) {
   if (!pending.includes(target) || pending.some(name => !reviewed.has(name)))
     throw new Error("Unexpected pending migrations; no automatic migration attempted. Pending: " + pending.join(", "));
   console.log("Verified migration history and reviewed SQL; applying: " + pending.join(", ") + ".");
-  if (target === "20261228170000_saved_location_notes") await recoverStaleNotesMigrationLock(connectionString);
+  if (target === "20261228170000_saved_location_notes") await reportNotesMigrationLock(connectionString);
   return true;
 }
 
@@ -56,55 +56,19 @@ export function locationDefaultsMigrationPending() {
   });
 }
 
-/**
- * One-time recovery for the notes migration after failed pooled Prisma deploys.
- * Do not disable advisory locking or interrupt an active database transaction.
- * Only a demonstrably idle, same-role Prisma migration session may be closed.
- * Once the notes migration is recorded as applied this path is never invoked.
- */
-async function recoverStaleNotesMigrationLock(connectionString) {
+/** Read-only diagnostics for the lock left by the failed pooled migration. */
+async function reportNotesMigrationLock(connectionString) {
   const client = new Client({ connectionString, connectionTimeoutMillis: 15000, query_timeout: 15000 });
-  const lockPredicate = `l.locktype = 'advisory' AND l.classid = 0 AND l.objid = 72707369
-    AND l.objsubid = 1 AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
-  const migrationQuery = `(rtrim(regexp_replace(lower(a.query), '[[:space:]]+', '', 'g'), ';') = 'selectpg_advisory_lock(72707369)'
-    OR position('_prisma_migrations' in lower(a.query)) > 0)`;
   try {
     await client.connect();
     const { rows } = await client.query(`
-      SELECT a.pid, a.backend_start, l.granted, a.state,
-        a.usename = current_user AS same_role, a.xact_start IS NULL AS no_transaction,
-        extract(epoch FROM clock_timestamp() - a.state_change)::integer AS idle_seconds,
-        ${migrationQuery} AS migration_query
+      SELECT l.granted, a.state, a.xact_start IS NULL AS no_transaction,
+        extract(epoch FROM clock_timestamp() - a.state_change)::integer AS idle_seconds
       FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
-      WHERE ${lockPredicate} AND a.pid <> pg_backend_pid()
+      WHERE l.locktype = 'advisory' AND l.classid = 0 AND l.objid = 72707369
+        AND l.objsubid = 1 AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+        AND a.pid <> pg_backend_pid()
     `);
-    if (!rows.length) return;
-    console.log("Prisma advisory lock diagnostics:", JSON.stringify(rows.map(row => ({
-      granted:row.granted, state:row.state, sameRole:row.same_role,
-      noTransaction:row.no_transaction, idleSeconds:row.idle_seconds, migrationQuery:row.migration_query,
-    }))));
-    const holder = rows.length === 1 ? rows[0] : null;
-    if (!holder?.granted || holder.state !== "idle" || !holder.same_role ||
-        !holder.no_transaction || !holder.migration_query || holder.idle_seconds < 120) {
-      throw new Error("Existing Prisma lock is not a verified stale idle migration session. No database session was interrupted.");
-    }
-    // Recheck the exact session, lock and idle state immediately before closing it.
-    const result = await client.query(`
-      SELECT pg_terminate_backend(a.pid, 5000) AS terminated
-      FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
-      WHERE ${lockPredicate} AND l.granted AND a.pid = $1 AND a.backend_start = $2
-        AND a.usename = current_user AND a.state = 'idle' AND a.xact_start IS NULL
-        AND a.state_change < clock_timestamp() - interval '120 seconds'
-        AND ${migrationQuery}
-        AND NOT EXISTS (SELECT 1 FROM pg_locks w WHERE w.locktype = 'advisory'
-          AND w.database = l.database AND w.classid = l.classid AND w.objid = l.objid
-          AND w.objsubid = l.objsubid AND w.pid <> l.pid)
-    `, [holder.pid, holder.backend_start]);
-    if (result.rows.length !== 1 || !result.rows[0].terminated) {
-      throw new Error("Stale migration lock could not be safely released. No migration attempted.");
-    }
-    console.log("Closed the verified stale idle Prisma migration session. Normal advisory locking remains enabled.");
-  } finally {
-    await client.end().catch(() => {});
-  }
+    if (rows.length) console.log("Prisma advisory lock is held; normal migration lock acquisition will be attempted:", JSON.stringify(rows));
+  } finally { await client.end().catch(() => {}); }
 }
