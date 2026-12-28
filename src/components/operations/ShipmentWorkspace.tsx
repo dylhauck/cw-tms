@@ -10,7 +10,7 @@ export function ShipmentWorkspaceHeader({number,serviceType,status,actions,editi
  return <header className="cw-workspace-header">
   <div className="cw-workspace-banner">
    <Link className="cw-workspace-back" href={backHref}><ArrowLeft size={16} aria-hidden="true"/>Return to list</Link>
-   <div className="cw-workspace-title"><h1>{serviceType.replaceAll("_"," ")}: {number}</h1><p>{editing?"Editing shipment":"Shipment workspace"}{current<0&&<> · <span className={"cw-status cw-status-"+visible.toLowerCase()}>{statusLabel(visible)}</span></>}</p></div>
+   <div className="cw-workspace-title"><h1>{serviceType.replaceAll("_"," ")}: {number}</h1>{(editing||current<0)&&<p>{editing&&"Editing shipment"}{editing&&current<0&&" · "}{current<0&&<span className={"cw-status cw-status-"+visible.toLowerCase()}>{statusLabel(visible)}</span>}</p>}</div>
    <div className="cw-workspace-actions">{actions}</div>
   </div>
   <div className="cw-workspace-progress">
