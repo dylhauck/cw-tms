@@ -30,11 +30,14 @@ export default async function CustomerLocationsPage({
     <div>
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
             Saved Locations
+          </p>
+          <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
+            {customer.name}
           </h1>
           <p className="mt-3 text-lg text-[#5F6B66]">
-            {customer.name}
+            Manage this customer&apos;s saved locations for faster quoting.
           </p>
         </div>
 
