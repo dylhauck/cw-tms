@@ -135,7 +135,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
   redirect(`/dashboard/customers/${customer.id}`);
 }
 
-export async function createCustomerUser(customerId: string, formData: FormData) {
+async function createCustomerUserRecord(customerId: string, formData: FormData, fromStaffList: boolean) {
   const session = await requireStaffSession();
 
   const firstName = cleanValue(formData.get("firstName"));
@@ -153,8 +153,8 @@ export async function createCustomerUser(customerId: string, formData: FormData)
     },
   });
 
-  if (!customer) {
-    throw new Error("Customer not found.");
+  if (!customer || (fromStaffList && !customer.isActive)) {
+    throw new Error("Select an active customer company.");
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -183,7 +183,20 @@ export async function createCustomerUser(customerId: string, formData: FormData)
     },
   });
 
-  redirect(`/dashboard/customers/${customerId}`);
+  revalidatePath("/dashboard/customers/staff");
+  revalidatePath(`/dashboard/customers/${customerId}`);
+  revalidatePath(`/dashboard/customers/${customerId}/users`);
+  redirect(fromStaffList ? "/dashboard/customers/staff" : `/dashboard/customers/${customerId}`);
+}
+
+export async function createCustomerUser(customerId: string, formData: FormData) {
+  await createCustomerUserRecord(customerId, formData, false);
+}
+
+export async function createCustomerStaff(formData: FormData) {
+  const customerId = cleanValue(formData.get("customerId"));
+  if (!customerId) throw new Error("Select a company.");
+  await createCustomerUserRecord(customerId, formData, true);
 }
 
 export async function updateCustomerUser(

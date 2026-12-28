@@ -20,7 +20,7 @@ export default async function CustomerStaffPage() {
     </div>
     <div className="mb-8 flex flex-wrap items-center gap-4">
       <Link href="/dashboard/customers" className="cw-secondary">Companies</Link>
-      <Link href="/dashboard/customers/new" className="cw-primary">Create New Company</Link>
+      <Link href="/dashboard/customers/staff/new" className="cw-primary">Create New Staff</Link>
     </div>
     <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
