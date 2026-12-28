@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { PieceType } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
@@ -303,6 +304,48 @@ export async function createCustomerLocation(
   });
 
   redirect(`/dashboard/customers/${customerId}`);
+}
+
+export async function updateCustomerLocation(customerId: string, locationId: string, formData: FormData) {
+  const session = await requireStaffSession();
+  const staff = await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}});
+  if (!staff?.isActive || staff.userType !== "STAFF" || staff.staffPermissions.some(p => p.key === "MANAGE_CUSTOMERS" && !p.enabled)) {
+    throw new Error("Customer location editing is not permitted.");
+  }
+  const address = cleanValue(formData.get("address"));
+  const city = cleanValue(formData.get("city"));
+  const state = cleanValue(formData.get("state"));
+  const zip = cleanValue(formData.get("zip"));
+  const country = cleanValue(formData.get("country")) || "US";
+  if (!address || !city || !state || !zip) throw new Error("Address, city, state, and ZIP are required.");
+  if (!/^[A-Z]{2}$/.test(country)) throw new Error("Select a valid country.");
+  const contactEmail = cleanValue(formData.get("contactEmail"));
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new Error("Enter a valid contact email.");
+
+  await prisma.$transaction(async tx => {
+    const location = await tx.customerLocation.findFirst({where:{id:locationId,customerId},include:{customer:{select:{name:true}}}});
+    if (!location) throw new Error("Saved location not found for this customer.");
+    const updated = await tx.customerLocation.update({
+      where:{id:locationId,customerId},
+      data:{
+        nickname:cleanValue(formData.get("nickname")),
+        companyName:cleanValue(formData.get("companyName")),
+        address,address2:cleanValue(formData.get("address2")),city,state,zip,country,
+        contactName:cleanValue(formData.get("contactName")),
+        contactPhone:cleanValue(formData.get("contactPhone")),contactEmail,
+      },
+    });
+    await tx.activityLog.create({data:{
+      action:"UPDATED",
+      message:`${session.user.name} updated saved location ${updated.nickname || updated.companyName || updated.address} for ${location.customer.name}.`,
+      userId:session.user.id,customerId,
+    }});
+  });
+  const href = `/dashboard/customers/${customerId}/locations`;
+  revalidatePath(`/dashboard/customers/${customerId}`);
+  revalidatePath(href);
+  revalidatePath("/dashboard/quotes/new");
+  redirect(href);
 }
 
 export async function createCustomerCommodity(
