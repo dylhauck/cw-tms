@@ -124,7 +124,7 @@ export default async function CustomerCommoditiesPage({
                           {formatValue(commodity.heightIn)} in
                         </p>
 
-                        {commodity.description ? (
+                        {commodity.description && commodity.description !== commodity.name ? (
                           <p className="md:col-span-2">
                             <span className="font-bold text-[#111111]">
                               Description:

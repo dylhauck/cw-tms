@@ -357,10 +357,10 @@ export async function createCustomerCommodity(
 ) {
   const session = await requireStaffSession();
 
-  const name = cleanValue(formData.get("name"));
+  const description = cleanValue(formData.get("description"));
 
-  if (!name) {
-    throw new Error("Commodity name is required.");
+  if (!description) {
+    throw new Error("Commodity description is required.");
   }
 
   const customer = await prisma.customer.findUnique({
@@ -376,8 +376,8 @@ export async function createCustomerCommodity(
   const commodity = await prisma.commodity.create({
     data: {
       customerId,
-      name,
-      description: cleanValue(formData.get("description")),
+      name: description,
+      description,
       freightClass: cleanValue(formData.get("freightClass")),
       nmfc: cleanValue(formData.get("nmfc")),
       pieceType: cleanPieceType(formData.get("pieceType")),

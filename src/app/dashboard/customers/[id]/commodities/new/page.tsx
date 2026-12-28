@@ -43,10 +43,7 @@ export default async function NewCustomerCommodityPage({
   return (
     <div>
       <div className="mb-8">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
-          Saved Commodities
-        </p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
+        <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
           Add Saved Commodity
         </h1>
         <p className="mt-3 text-lg text-[#5F6B66]">
@@ -56,15 +53,10 @@ export default async function NewCustomerCommodityPage({
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
         <form action={createCustomerCommodityWithId} className="grid gap-6">
-          <input
-            name="name"
-            required
-            placeholder="Commodity Name, example: Safflower Oil"
-            className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-          />
-
           <textarea
             name="description"
+            required
+            aria-label="Commodity Description"
             rows={3}
             placeholder="Commodity Description"
             className="rounded-xl border border-[#D8DCD8] px-4 py-3"
