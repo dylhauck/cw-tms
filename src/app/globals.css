@@ -608,3 +608,14 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-freight-delete:hover:not(:disabled) { background:#991b1b; }
 .cw-freight-item-actions button:disabled { opacity:.5; cursor:not-allowed; }
 .cw-freight-catalog-notice { margin-bottom:10px !important; }
+
+.cw-location-picker { position:relative; min-width:0; }
+.cw-location-picker > input { width:100%; }
+.cw-location-picker-options { position:absolute; z-index:20; top:100%; left:0; right:0; background:#fff; border:1px solid #cfd6da; border-radius:4px; box-shadow:0 4px 12px #0002; max-height:250px; overflow-y:auto; }
+.cw-location-picker-options button { display:grid; gap:3px; width:100%; text-align:left; padding:8px 10px; border-bottom:1px solid #e2e6e8; }
+.cw-location-picker-options button:hover,.cw-location-picker-options button:focus-visible { background:#e8f1e9; }
+.cw-location-picker-options span { font-size:12px; color:#53616d; }
+.cw-location-default-accessorials { display:grid; align-content:start; gap:6px; min-width:0; }
+.cw-location-default-accessorials legend { font-weight:600; margin-bottom:8px; }
+.cw-location-default-accessorials label { display:flex; align-items:center; gap:8px; font-size:13px; }
+.cw-location-default-accessorials input[type=checkbox] { width:15px; height:15px; accent-color:#0f6b31; }

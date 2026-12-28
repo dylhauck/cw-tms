@@ -1,3 +1,5 @@
+import { storedLocationAccessorials } from "@/lib/location-defaults";
+import { shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -69,6 +71,8 @@ export default async function CustomerLocationsPage({
                 <p className="text-[#5F6B66]">
                   {location.city}, {location.state} {location.zip}
                 </p>
+                {(location.openTime||location.closeTime)&&<p className="mt-2 text-[#5F6B66]">Hours: {location.openTime||"—"} – {location.closeTime||"—"} (local)</p>}
+                {storedLocationAccessorials(location.accessorials).length>0&&<p className="mt-1 text-[#5F6B66]">Defaults: {storedLocationAccessorials(location.accessorials).map(key=>shipmentAccessorialCatalog[key].label+" ("+shipmentAccessorialCatalog[key].group+")").join(", ")}</p>}
               </div>
 
               <div className="shrink-0 self-start">

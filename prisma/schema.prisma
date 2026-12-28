@@ -209,6 +209,10 @@ model CustomerLocation {
   contactPhone String?
   contactEmail String?
 
+  openTime String?
+  closeTime String?
+  accessorials Json?
+
   isActive Boolean @default(true)
 
   createdAt DateTime @default(now())

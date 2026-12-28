@@ -1,3 +1,5 @@
+import { storedLocationAccessorials, storedQuoteAccessorials } from "@/lib/location-defaults";
+import { quoteSchedule } from "@/lib/stop-schedule";
 import { storedAdditionalReferences } from "@/lib/shipment-references";
 import { notFound, redirect } from "next/navigation";
 
@@ -68,6 +70,8 @@ export default async function EditQuotePage({
       state: location.state,
       zip: location.zip,
       country: location.country,
+      openTime:location.openTime, closeTime:location.closeTime, accessorials:storedLocationAccessorials(location.accessorials),
+      contactName:location.contactName, contactPhone:location.contactPhone, contactEmail:location.contactEmail,
     })),
     commodities: customer.commodities.map((commodity) => ({
       id: commodity.id,
@@ -159,6 +163,8 @@ export default async function EditQuotePage({
             loadReleaseNumber: quote.loadReleaseNumber,
             additionalReferences:storedAdditionalReferences(quote.scheduleDetails),
             stopDetails: pickStopDetails(quote),
+            scheduleDetails:quoteSchedule(quote.scheduleDetails,parsedRating.success?{pickupDate:parsedRating.data.input.pickupDate,deliveryDate:parsedRating.data.rate.deliveryDate}:undefined),
+            accessorials:storedQuoteAccessorials(quote.scheduleDetails)??(parsedRating.success?parsedRating.data.input.accessorials:[]),
             savedRating: parsedRating.success ? parsedRating.data : null,
             buyRate: quote.buyRate?.toString() || null,
             sellRate: quote.sellRate?.toString() || null,

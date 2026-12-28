@@ -58,7 +58,7 @@ export function readRatingInput(form: FormData) {
     pickupDate: get("ratingPickupDate"), pallets: get("pallets"),
     weightLbs: get("weightLbs"), lengthIn: get("lengthIn"), widthIn: get("widthIn"), heightIn: get("heightIn"),
     freightClass: get("freightClass"), description: get("description"), nmfc: get("nmfc"),
-    accessorials: Object.keys(accessorials).filter(key => form.has("rating_" + key)),
+    accessorials: form.has("shipmentAccessorialsPresent") ? Object.keys(accessorials).filter(key=>form.getAll("accessorial").includes(key)) : Object.keys(accessorials).filter(key => form.has("rating_" + key)),
   });
 }
 

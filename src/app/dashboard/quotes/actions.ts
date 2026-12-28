@@ -12,6 +12,7 @@ import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type Stop
 import { revalidatePath } from "next/cache";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
 import { readCustomerReferences, readCarrierReferenceOverrides, readLinehaulPickupReference, withAdditionalReferences } from "@/lib/shipment-references";
+import { storedQuoteAccessorials } from "@/lib/location-defaults";
 import { readRatingInput, savedRatingSchema } from "@/lib/rating/types";
 import { verifyRate } from "@/lib/rating/engine";
 
@@ -37,9 +38,22 @@ async function resolveRating(formData: FormData, userId: string, existing?: { ca
   if (!selectedCarrier.isActive) throw new Error("The selected carrier is inactive.");
   return { carrierId: selectedCarrier.id, carrierRateDetails: saved, ratedBuyRate: saved.rate.buyRate };
 }
-function ratingAccessorials(value: unknown) {
+function ratingAccessorials(value: unknown, details:unknown) {
+  const stored=storedQuoteAccessorials(details);
+  if(stored!==null)return stored;
   const result = savedRatingSchema.safeParse(value);
   return result.success ? result.data.input.accessorials : Prisma.DbNull;
+}
+function editedQuoteSchedule(form:FormData,prior:unknown={}){
+  const base=quoteSchedule(prior);
+  const patch=readSchedule(form);
+  const pickup=form.get("ratingPickupDate");
+  if(typeof pickup==="string"&&pickup){
+    const dateForm=new FormData();dateForm.set("pickupDate",pickup);Object.assign(patch,readSchedule(dateForm));
+  }
+  const schedule={...base,...patch};
+  validateSchedule(schedule);
+  return withAdditionalReferences(schedule,prior,form);
 }
 function quoteScheduleDetails(quote: { scheduleDetails: unknown; carrierRateDetails: unknown }) {
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
@@ -156,7 +170,7 @@ export async function createQuote(formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
-      scheduleDetails:withAdditionalReferences({}, {}, formData),
+      scheduleDetails:editedQuoteSchedule(formData),
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,
@@ -246,7 +260,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
-      scheduleDetails:withAdditionalReferences(existingQuote.scheduleDetails,existingQuote.scheduleDetails,formData),
+      scheduleDetails:editedQuoteSchedule(formData,existingQuote.scheduleDetails),
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,
@@ -340,7 +354,7 @@ export async function convertQuoteToShipment(quoteId: string) {
         lengthIn: quote.lengthIn,
         widthIn: quote.widthIn,
         heightIn: quote.heightIn,
-        accessorials: ratingAccessorials(quote.carrierRateDetails),
+        accessorials: ratingAccessorials(quote.carrierRateDetails,quote.scheduleDetails),
         freightClass: quote.freightClass,
         nmfc: quote.nmfc,
         miles: quote.miles,
@@ -472,7 +486,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
           lengthIn: quote.lengthIn,
           widthIn: quote.widthIn,
           heightIn: quote.heightIn,
-          accessorials: ratingAccessorials(quote.carrierRateDetails),
+          accessorials: ratingAccessorials(quote.carrierRateDetails,quote.scheduleDetails),
           freightClass: quote.freightClass,
           nmfc: quote.nmfc,
           miles: quote.miles,

@@ -7,6 +7,10 @@ import { countries } from "@/lib/countries";
 import StopDetailPanels, { StopContactInformation } from "./operations/StopDetailPanels";
 import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
+import SavedLocationPicker from "./operations/SavedLocationPicker";
+import {applyLocationHours,locationAccessorialsForSide,type LocationDefaults} from "@/lib/location-defaults";
+import {shipmentAccessorialGroups,shipmentAccessorialCatalog,type ShipmentAccessorial} from "@/lib/shipment-accessorials";
+import type {ScheduleDetails} from "@/lib/stop-schedule";
 import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
 
 type CustomerUser = {
@@ -15,7 +19,7 @@ type CustomerUser = {
   lastName: string;
 };
 
-type CustomerLocation = {
+type CustomerLocation = LocationDefaults & {
   id: string;
   nickname: string | null;
   companyName: string | null;
@@ -25,6 +29,7 @@ type CustomerLocation = {
   state: string;
   zip: string;
   country: string;
+  contactName?:string|null; contactPhone?:string|null; contactEmail?:string|null;
 };
 
 type Commodity = {
@@ -218,6 +223,8 @@ type QuoteFormQuote = {
   sellRate: string | null;
   savedRating?: SavedRating | null;
   stopDetails?: StopDetails;
+  scheduleDetails?:ScheduleDetails;
+  accessorials?:ShipmentAccessorial[];
   shipperReference?: string | null;
   poNumber?: string | null;
   loadReleaseNumber?: string | null;
@@ -253,6 +260,21 @@ export default function QuoteForm({
   }
   const [customerId, setCustomerId] = useState(quote?.customerId || "");
   const [miles, setMiles] = useState(quote?.miles ? String(quote.miles) : "");
+  const [schedule,setSchedule]=useState<ScheduleDetails>(quote?.scheduleDetails??{});
+  const [contacts,setContacts]=useState<StopDetails>(quote?.stopDetails??{});
+  const [contactRevision,setContactRevision]=useState({origin:0,destination:0});
+  const [defaults,setDefaults]=useState<{pickup:ShipmentAccessorial[];delivery:ShipmentAccessorial[]}>({pickup:[],delivery:[]});
+  const [manual,setManual]=useState<Partial<Record<ShipmentAccessorial,boolean>>>(()=>Object.fromEntries((quote?.accessorials??quote?.savedRating?.input.accessorials??[]).map(key=>[key,true])));
+  const selectedAccessorials=shipmentAccessorialGroups().flatMap(group=>group.keys).filter(key=>manual[key]??(defaults.pickup.includes(key)||defaults.delivery.includes(key)));
+  function applyDefaults(location:CustomerLocation,kind:"origin"|"destination"){
+    const side=kind==="origin"?"pickup":"delivery";
+    setSchedule(old=>applyLocationHours(old,side,location));
+    setDefaults(old=>({...old,[side]:locationAccessorialsForSide(location,side)}));
+    setManual(old=>Object.fromEntries(Object.entries(old).filter(([key])=>shipmentAccessorialCatalog[key as ShipmentAccessorial].group!==side)));
+    setContacts(old=>({...old,[kind+"ContactName"]:location.contactName??"",[kind+"ContactPhone"]:location.contactPhone??"",[kind+"ContactEmail"]:location.contactEmail??""}));
+    setContactRevision(old=>({...old,[kind]:old[kind]+1}));
+    invalidateRating();
+  }
 
   const [origin, setOrigin] = useState({
   name: quote?.originName || "",
@@ -427,6 +449,7 @@ export default function QuoteForm({
     );
 
     if (!location) return;
+    applyDefaults(location,"origin");
 
     setOrigin({
       name: location.companyName || location.nickname || "",
@@ -452,6 +475,7 @@ export default function QuoteForm({
     );
 
     if (!location) return;
+    applyDefaults(location,"destination");
 
     setDestination({
       name: location.companyName || location.nickname || "",
@@ -575,28 +599,7 @@ export default function QuoteForm({
           <h2 className="text-xl font-bold text-[#111111]">Origin</h2>
 
           <div className="mt-5 grid gap-4">
-            <select
-              disabled={!selectedCustomer}
-              onChange={(event) => applyOrigin(event.target.value)}
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            >
-              <option value="">Select saved origin location</option>
-              {selectedCustomer?.locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.nickname || location.companyName || location.address}
-                </option>
-              ))}
-            </select>
-
-            <input
-              name="originName"
-              value={origin.name}
-              onChange={(event) =>
-                setOrigin({ ...origin, name: event.target.value })
-              }
-              placeholder="Origin Company"
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            />
+            <SavedLocationPicker name="originName" value={origin.name} placeholder="Origin Company (type to find saved locations)" locations={selectedCustomer?.locations??[]} onChange={value=>{setOrigin(old=>({...old,name:value}));}} onSelect={applyOrigin}/>
 
             <input
               name="originAddress"
@@ -664,35 +667,14 @@ export default function QuoteForm({
               ))}
             </select>
           </div>
-          <StopContactInformation kind="origin" details={quote?.stopDetails || {}} editing/>
+          <StopContactInformation key={contactRevision.origin} kind="origin" details={contacts} editing/>
         </div>
 
         <div className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">
           <h2 className="text-xl font-bold text-[#111111]">Destination</h2>
 
           <div className="mt-5 grid gap-4">
-            <select
-              disabled={!selectedCustomer}
-              onChange={(event) => applyDestination(event.target.value)}
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            >
-              <option value="">Select saved destination location</option>
-              {selectedCustomer?.locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.nickname || location.companyName || location.address}
-                </option>
-              ))}
-            </select>
-
-            <input
-              name="destinationName"
-              value={destination.name}
-              onChange={(event) =>
-                setDestination({ ...destination, name: event.target.value })
-              }
-              placeholder="Destination Company"
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            />
+            <SavedLocationPicker name="destinationName" value={destination.name} placeholder="Destination Company (type to find saved locations)" locations={selectedCustomer?.locations??[]} onChange={value=>{setDestination(old=>({...old,name:value}));}} onSelect={applyDestination}/>
 
             <input
               name="destinationAddress"
@@ -778,11 +760,16 @@ export default function QuoteForm({
               ))}
             </select>
           </div>
-          <StopContactInformation kind="destination" details={quote?.stopDetails || {}} editing/>
+          <StopContactInformation key={contactRevision.destination} kind="destination" details={contacts} editing/>
         </div>
       </div>
 
       <StopDetailPanels details={quote?.stopDetails || {}} fullEdit />
+      <div className="cw-grid-two">{(["pickup","delivery"] as const).map(side=><section key={side} className="cw-panel"><div className="cw-panel-header"><h2>{side==="pickup"?"Pickup":"Delivery"} Hours</h2></div><div className="cw-panel-body cw-reference-inputs">
+        {(["ReadyTime","CloseTime"] as const).map(suffix=>{const key=side+suffix as "pickupReadyTime"|"pickupCloseTime"|"deliveryReadyTime"|"deliveryCloseTime";return <label key={key}>{suffix==="ReadyTime"?"Ready Time":"Close Time"}<input type="time" name={key} value={schedule[key]??""} onChange={e=>setSchedule(old=>({...old,[key]:e.target.value}))}/></label>})}
+      </div></section>)}</div>
+      <input type="hidden" name="shipmentAccessorialsPresent" value="1"/>
+      <div className="cw-grid-three">{shipmentAccessorialGroups().map(group=><section key={group.group} className="cw-panel"><div className="cw-panel-header"><h2>{group.title}</h2></div><div className="cw-panel-body cw-location-default-accessorials">{group.keys.map(key=><label key={key}><input type="checkbox" name="accessorial" value={key} checked={selectedAccessorials.includes(key)} onChange={e=>{const checked=e.target.checked;setManual(old=>({...old,[key]:checked}));invalidateRating();}}/>{shipmentAccessorialCatalog[key].label}</label>)}</div></section>)}</div>
 
       <input name="miles" type="hidden" value={miles} />
 
@@ -955,7 +942,7 @@ export default function QuoteForm({
         />
       </div>
 
-      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
+      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
       <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>

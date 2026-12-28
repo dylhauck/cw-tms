@@ -40,3 +40,7 @@ export function referenceMigrationPending() { return reviewedMigrationPending(ta
 export function completedMigrationPending() {
   return reviewedMigrationPending("20261223160000_shipment_completed_status", "ALTER TYPE \"ShipmentStatus\" ADD VALUE IF NOT EXISTS 'COMPLETED';");
 }
+
+export function locationDefaultsMigrationPending() {
+  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB;");
+}

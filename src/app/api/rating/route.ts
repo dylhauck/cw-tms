@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readRatingInput } from "@/lib/rating/types";
+import { accessorials, readRatingInput } from "@/lib/rating/types";
 import { shipmentRatingInput } from "@/lib/rating/shipment-input";
 import { hasConfiguredRatingCarriers, getLtlRates, signRate } from "@/lib/rating/engine";
 
@@ -28,7 +28,10 @@ export async function POST(request: Request) {
       const input=shipmentRatingInput(shipment);
       if("error" in input)return NextResponse.json({error:input.error},{status:400});
       parsed=input.parsed;
-    }else parsed=readRatingInput(form);
+    }else {
+      if(form.has("shipmentAccessorialsPresent")&&form.getAll("accessorial").some(key=>typeof key!=="string"||!Object.hasOwn(accessorials,key)))return NextResponse.json({error:"One or more selected accessorials are not supported by the current rating adapter. Use manual quoting."},{status:400});
+      parsed=readRatingInput(form);
+    }
     if (!parsed.success) return NextResponse.json({ error: "Enter a customer, US origin and destination, pickup date, pallet count, total weight, all three per-pallet dimensions and freight class." }, { status: 400 });
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const part = (name: string) => parts.find(p => p.type === name)?.value;

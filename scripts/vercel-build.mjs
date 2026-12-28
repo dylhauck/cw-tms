@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { referenceMigrationPending, completedMigrationPending } from "./reference-migration.mjs";
+import { referenceMigrationPending, completedMigrationPending, locationDefaultsMigrationPending } from "./reference-migration.mjs";
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" });
@@ -8,7 +8,7 @@ function run(command, args) {
 }
 run("npx", ["--no-install", "prisma", "generate"]);
 run("npm", ["run", "test:rating"]);
-run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts", "src/lib/stop-address.test.ts", "src/lib/shipment-edit.test.ts", "src/lib/stop-schedule.test.ts", "src/lib/revenue-period.test.ts", "src/lib/operations-queues.test.ts", "src/lib/sales-periods.test.ts", "src/lib/search-statuses.test.ts"]);
+run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts", "src/lib/stop-address.test.ts", "src/lib/shipment-edit.test.ts", "src/lib/stop-schedule.test.ts", "src/lib/revenue-period.test.ts", "src/lib/operations-queues.test.ts", "src/lib/sales-periods.test.ts", "src/lib/search-statuses.test.ts", "src/lib/location-defaults.test.ts"]);
 run("npm", ["run", "build"]);
 
 // Only the explicitly configured production environment may migrate its database.
@@ -26,4 +26,8 @@ if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_REFERENCE_MI
 
 if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_COMPLETED_MIGRATION === "true") {
   if (await completedMigrationPending()) run("npx", ["--no-install", "prisma", "migrate", "deploy"]);
+}
+
+if (process.env.VERCEL_ENV === "production" && process.env.CW_APPLY_LOCATION_DEFAULTS_MIGRATION === "true") {
+  if (await locationDefaultsMigrationPending()) run("npx", ["--no-install", "prisma", "migrate", "deploy"]);
 }

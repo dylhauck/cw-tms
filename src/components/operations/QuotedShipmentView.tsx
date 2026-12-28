@@ -1,3 +1,4 @@
+import {storedQuoteAccessorials} from "@/lib/location-defaults";
 import Link from "next/link";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
 import StopAddressEditor from "@/components/operations/StopAddressEditor";
@@ -22,6 +23,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
   if (!quote) notFound();
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
+  const selectedAccessorials=storedQuoteAccessorials(quote.scheduleDetails)??rating?.input.accessorials??null;
   const stopDetails = pickStopDetails(quote);
   const origin = recordStop(quote, "origin");
   const destination = recordStop(quote, "destination");
@@ -50,7 +52,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
         editProNumber={false} saveAction={editable ? updateQuoteReferences.bind(null, quote.id) : undefined}
       /></div>
       <div id="alerts" className="cw-stack">
-        {rating?.input.accessorials.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}
+        {selectedAccessorials?.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}
         {editable && <Panel title="Quote Action"><QuoteStatusForm currentStatus={quote.status} action={updateQuoteStatus.bind(null, quote.id)} /></Panel>}
         {quote.cancellationReason && <Panel title="Cancellation Reason"><p className="cw-alert cw-preline">{quote.cancellationReason}</p></Panel>}
         {quote.status === "LOST" && <Panel title="Lost Rate"><p>{display(quote.lostRate)}</p></Panel>}
@@ -64,8 +66,8 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
     </div>
     <StopDetailPanels details={stopDetails} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
     <StopSchedulePanels details={quote.shipment ? shipmentSchedule(quote.shipment) : quoteSchedule(quote.scheduleDetails, rating ? {pickupDate:rating.input.pickupDate,deliveryDate:rating.rate.deliveryDate,transit:rating.rate.transit} : undefined)} saveAction={editable ? updateQuoteSchedule.bind(null,quote.id) : undefined}/>
-    <AccessorialPanels rating={rating} />
-    <div id="freight"><FreightTable freight={quote} rating={rating} /></div>
+    <AccessorialPanels rating={rating} selectedAccessorials={selectedAccessorials}/>
+    <div id="freight"><FreightTable freight={quote} rating={rating} selectedAccessorials={selectedAccessorials}/></div>
     <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} tariff={shipmentTariff(quote.shipment??quote)} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
     <div id="activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={quote.activityLogs} /></Panel></div>
     <RecordFooter createdAt={quote.createdAt} updatedAt={quote.updatedAt} />

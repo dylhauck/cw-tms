@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { storedQuoteAccessorials, readSelectedAccessorials } from "./location-defaults";
 
 export const additionalReferenceFields = [
   {key:"boothNumber",label:"Booth Number"},
@@ -34,7 +35,8 @@ export function withAdditionalReferences(base:unknown,prior:unknown=base,form?:F
     if(value===null)delete references[key];
     else references[key]=value;
   }
-  return {...jsonObject(base),referenceDetails:references};
+  const selected=form?.has("shipmentAccessorialsPresent")?readSelectedAccessorials(form):storedQuoteAccessorials(prior);
+  return {...jsonObject(base),referenceDetails:references,...(selected!==null?{quoteAccessorials:selected}:{})};
 }
 
 const referenceKeys = ["shipperReference", "poNumber", "loadReleaseNumber"] as const;

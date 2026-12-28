@@ -1,3 +1,4 @@
+import SavedLocationDefaultsFields from "@/components/operations/SavedLocationDefaultsFields";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -171,6 +172,7 @@ export default async function NewCustomerLocationPage({
             />
           </div>
 
+          <SavedLocationDefaultsFields/>
           <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
             <a
               href={`/dashboard/customers/${customer.id}`}
