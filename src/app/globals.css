@@ -619,3 +619,16 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-location-default-accessorials legend { font-weight:600; margin-bottom:8px; }
 .cw-location-default-accessorials label { display:flex; align-items:center; gap:8px; font-size:13px; }
 .cw-location-default-accessorials input[type=checkbox] { width:15px; height:15px; accent-color:#0f6b31; }
+
+
+/* Consistent affordance for interactive controls throughout the TMS. */
+:is(a[href], button, select, summary, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"], input[type="file"], [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"]):not(:disabled):not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+input[type="file"]:not(:disabled)::file-selector-button,
+label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled):not([aria-disabled="true"])) {
+  cursor: pointer;
+}
+:is(a[href], button, select, summary, input, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"]):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
