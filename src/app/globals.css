@@ -564,3 +564,26 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 /* Linehaul fields share the same appearance as the other editable shipment fields. */
 .cw-shipment-pricing-layout .cw-fields input,.cw-shipment-pricing-layout .cw-fields select { width:100%; min-width:0; min-height:34px; padding:6px 8px; border:1px solid #cfd6da; border-radius:4px; background:#fff; color:#273746; font-size:13px; font-weight:400; }
 .cw-linehaul-form,.cw-linehaul-form fieldset { min-width:0; margin:0; padding:0; border:0; }
+
+/* Keep linehaul charge columns consistent in both view and edit modes. */
+.cw-shipment-pricing-layout > div { min-width:0; }
+.cw-linehaul-table-scroll { max-width:100%; }
+.cw-linehaul-table { table-layout:fixed; width:100%; min-width:480px; }
+.cw-linehaul-table .cw-linehaul-charge { width:28%; }
+.cw-linehaul-table .cw-linehaul-qty { width:9%; }
+.cw-linehaul-table .cw-linehaul-amount { width:20%; }
+.cw-linehaul-table .cw-linehaul-margin { width:23%; }
+.cw-linehaul-table-editing { min-width:550px; }
+.cw-linehaul-table-editing .cw-linehaul-charge { width:24%; }
+.cw-linehaul-table-editing .cw-linehaul-qty { width:9%; }
+.cw-linehaul-table-editing .cw-linehaul-amount { width:19%; }
+.cw-linehaul-table-editing .cw-linehaul-margin { width:19%; }
+.cw-linehaul-table-editing .cw-linehaul-remove { width:10%; }
+.cw-linehaul-table th,.cw-linehaul-table td { padding:7px 8px; vertical-align:middle; }
+.cw-linehaul-table .cw-number,.cw-linehaul-table .cw-linehaul-quantity { text-align:center; }
+.cw-linehaul-table td { overflow-wrap:anywhere; }
+.cw-linehaul-table td:first-child { text-align:left; }
+.cw-linehaul-table input:not([type=hidden]) { width:100%; min-width:0; min-height:30px; padding:5px 6px; border:1px solid #cfd6da; border-radius:4px; background:#fff; color:#273746; font-size:12px; box-sizing:border-box; }
+.cw-linehaul-table .cw-linehaul-amount-input,.cw-linehaul-table .cw-linehaul-quantity input { text-align:center; }
+.cw-linehaul-table-editing td:last-child button { font-size:11px; white-space:normal; }
+.cw-linehaul-add-accessorial { margin-top:8px; }
