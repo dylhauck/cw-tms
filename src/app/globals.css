@@ -723,3 +723,59 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-command-exception-pair-links a { display:flex; gap:3px; align-items:center; min-height:26px; border:0; border-radius:4px; padding:2px 3px; }
 .cw-command-exception-pair-links small { font-size:10px; color:#53616d; }
 .cw-command-exception-pair-links b { min-width:20px; }
+
+/* CW Shipment Center — shared Command Center identity, purpose-built search workspace */
+.cw-shipment-center .cw-command-section { min-width:0; }
+.cw-shipment-status-cards { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; }
+.cw-shipment-status-card { min-height:84px; }
+.cw-shipment-status-card.is-current { background:#e2f0e5; border:2px solid #0f6b31; padding:12px; }
+.cw-shipment-filter-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:13px; }
+.cw-shipment-filter-tags a { display:inline-flex; align-items:center; gap:6px; border:1px solid #cbded0; border-radius:20px; background:#eef7ef; color:#0f6b31; padding:5px 9px; font-size:12px; overflow-wrap:anywhere; max-width:100%; }
+.cw-shipment-filter-tags a:hover { background:#deeee2; }
+.cw-shipment-filter-tags svg { flex-shrink:0; }
+.cw-shipment-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:start; }
+.cw-shipment-filter-group { min-width:0; border:1px solid #d8e0db; border-radius:9px; background:#fff; }
+.cw-shipment-filter-group summary { display:flex; align-items:center; gap:8px; padding:13px 12px; background:#f2f7f3; border-radius:8px; font-size:13px; font-weight:700; list-style:none; color:#29333c; }
+.cw-shipment-filter-group summary::-webkit-details-marker,.cw-shipment-column-picker summary::-webkit-details-marker { display:none; }
+.cw-shipment-filter-group summary svg { color:#0f6b31; flex-shrink:0; }
+.cw-shipment-filter-group .cw-filter-chevron { margin-left:auto; }
+.cw-shipment-filter-group[open] .cw-filter-chevron,.cw-shipment-column-picker[open] summary svg:last-child { transform:rotate(180deg); }
+.cw-shipment-filter-group[open] summary { border-radius:8px 8px 0 0; border-bottom:1px solid #d8e0db; }
+.cw-shipment-filter-body { padding:12px; }
+.cw-shipment-filter-checks { display:grid; gap:7px; padding:4px 0; }
+.cw-shipment-filter-checks label { display:flex; align-items:center; gap:6px; font-size:12px; }
+.cw-shipment-center input[type=checkbox] { accent-color:#0f6b31; }
+.cw-shipment-filter-footer { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:13px; border-top:1px solid #e0e6e2; font-size:12px; color:#63706a; }
+.cw-shipment-filter-footer>div,.cw-shipment-toolbar-actions,.cw-shipment-results-pagination>div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.cw-shipment-center .cw-primary,.cw-shipment-center .cw-secondary { border-radius:7px; gap:6px; }
+.cw-shipment-center .cw-primary:disabled,.cw-shipment-center .cw-secondary:disabled { opacity:.45; cursor:not-allowed; }
+.cw-shipment-center .cw-shipment-results-panel { padding:0; border-radius:12px; }
+.cw-shipment-results-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px; }
+.cw-shipment-results-toolbar h2 { font-size:18px; font-weight:700; }
+.cw-shipment-results-toolbar p { color:#63706a; font-size:12px; margin-top:4px; }
+.cw-shipment-column-picker { position:relative; }
+.cw-shipment-column-picker summary { list-style:none; }
+.cw-shipment-column-options { position:absolute; z-index:35; right:0; top:calc(100% + 6px); width:225px; max-height:340px; overflow:auto; background:white; padding:12px; border:1px solid #d8e0db; border-radius:8px; box-shadow:0 8px 24px #0002; }
+.cw-shipment-column-options>div { display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:6px; }
+.cw-shipment-column-options label { display:flex; align-items:center; gap:7px; font-size:12px; padding:5px 0; }
+.cw-shipment-center .cw-shipment-results-table th { background:#29333c; color:white; border-bottom:3px solid #0f6b31; padding:10px 7px; }
+.cw-shipment-center .cw-shipment-results-table td { padding:9px 7px; white-space:normal; max-width:none; overflow-wrap:anywhere; }
+.cw-shipment-center .cw-shipment-results-table tbody tr:nth-child(even) { background:#f5f7f6; }
+.cw-shipment-center .cw-shipment-results-table tbody tr:hover { background:#eef7ef; }
+.cw-shipment-center .cw-shipment-results-table tbody tr.cw-shipment-row-selected { background:#deeee2; }
+.cw-shipment-center .cw-shipment-results-table .cw-shipment-list-number { white-space:nowrap; }
+.cw-shipment-id-link { color:#0f6b31; font-weight:700; white-space:nowrap; }
+.cw-shipment-id-link:hover { text-decoration:underline; }
+.cw-result-status { display:inline-block; white-space:nowrap; padding:4px 7px; border-radius:12px; font-size:11px; font-weight:650; background:#edf0f1; color:#53616d; }
+.cw-result-status-booked,.cw-result-status-completed { background:#e2f1e6; color:#0f6b31; }
+.cw-result-status-dispatched { background:#fff3d4; color:#785408; }
+.cw-result-status-in-transit { background:#ffe9d8; color:#914309; }
+.cw-result-status-out-for-delivery { background:#efe7ff; color:#623999; }
+.cw-result-status-delivered { background:#e2edfa; color:#245c97; }
+.cw-result-status-cancelled,.cw-result-status-lost { background:#fce5e5; color:#a52c32; }
+.cw-margin-positive { color:#0f6b31; font-weight:700; }
+.cw-margin-negative,.cw-shipment-export-error { color:#a52c32; font-weight:700; }
+.cw-shipment-export-error { padding:0 16px 10px; font-size:12px; }
+.cw-shipment-results-pagination { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:13px 16px; border-top:1px solid #d8e0db; color:#63706a; font-size:12px; }
+@media(max-width:1200px) { .cw-shipment-status-cards { grid-template-columns:repeat(4,minmax(0,1fr)); } .cw-shipment-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { .cw-shipment-status-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .cw-shipment-filter-grid { grid-template-columns:1fr; } .cw-shipment-column-options { right:auto; left:0; } }
