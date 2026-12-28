@@ -1,4 +1,4 @@
-import { storedLocationAccessorials } from "@/lib/location-defaults";
+import { storedLocationAccessorials, locationRoles, type LocationRole } from "@/lib/location-defaults";
 import { shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,7 +55,7 @@ export default async function CustomerLocationsPage({
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-lg">
-                  {location.nickname || location.companyName || "Location"}
+                  {location.companyName || location.nickname || "Location"} <span className="ml-2 text-sm font-medium text-[#0F6B31]">({locationRoles[location.locationRole as LocationRole] || "Both"})</span>
                 </h2>
 
                 <p className="mt-2 text-[#5F6B66]">

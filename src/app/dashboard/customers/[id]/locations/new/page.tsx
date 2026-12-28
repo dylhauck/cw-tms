@@ -1,3 +1,4 @@
+import { locationRoles } from "@/lib/location-defaults";
 import SavedLocationDefaultsFields from "@/components/operations/SavedLocationDefaultsFields";
 import { notFound } from "next/navigation";
 
@@ -80,11 +81,11 @@ export default async function NewCustomerLocationPage({
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
         <form action={createCustomerLocationWithId} className="grid gap-6">
-          <input
-            name="nickname"
-            placeholder="Nickname, example: Main Warehouse"
-            className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-          />
+          <label className="grid gap-2 text-sm font-semibold">Location Type
+            <select name="locationRole" required defaultValue={"BOTH"} className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3 font-normal">
+              {Object.entries(locationRoles).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
 
           <input
             name="companyName"

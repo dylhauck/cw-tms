@@ -54,6 +54,7 @@ export function shipmentAccessorialGroups(selected?: readonly ShipmentAccessoria
   ] as const;
   return groups.map(({ title, group }) => ({
     title,
+    group,
     keys: keys.filter(key => shipmentAccessorialCatalog[key].group === group && (selected === undefined || selected.includes(key)))
       .sort((a,b) => shipmentAccessorialCatalog[a].label.localeCompare(shipmentAccessorialCatalog[b].label, "en", { numeric: true })),
   }));

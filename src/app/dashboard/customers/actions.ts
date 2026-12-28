@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { PieceType } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readLocationDefaults } from "@/lib/location-defaults";
+import { readLocationDefaults, readLocationRole } from "@/lib/location-defaults";
 
 function cleanValue(value: FormDataEntryValue | null) {
   const stringValue = value?.toString().trim();
@@ -279,7 +279,7 @@ export async function createCustomerLocation(
   const location = await prisma.customerLocation.create({
     data: {
       customerId,
-      nickname: cleanValue(formData.get("nickname")),
+      locationRole: readLocationRole(formData),
       companyName: cleanValue(formData.get("companyName")),
       address,
       address2: cleanValue(formData.get("address2")),
@@ -330,7 +330,7 @@ export async function updateCustomerLocation(customerId: string, locationId: str
     const updated = await tx.customerLocation.update({
       where:{id:locationId,customerId},
       data:{
-        nickname:cleanValue(formData.get("nickname")),
+        locationRole:readLocationRole(formData),
         companyName:cleanValue(formData.get("companyName")),
         address,address2:cleanValue(formData.get("address2")),city,state,zip,country,
         contactName:cleanValue(formData.get("contactName")),

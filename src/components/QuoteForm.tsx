@@ -8,7 +8,7 @@ import StopDetailPanels, { StopContactInformation } from "./operations/StopDetai
 import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
 import SavedLocationPicker from "./operations/SavedLocationPicker";
-import {applyLocationHours,locationAccessorialsForSide,type LocationDefaults} from "@/lib/location-defaults";
+import {applyLocationHours,locationAccessorialsForSide,locationAllowsSide,type LocationDefaults} from "@/lib/location-defaults";
 import {shipmentAccessorialGroups,shipmentAccessorialCatalog,type ShipmentAccessorial} from "@/lib/shipment-accessorials";
 import type {ScheduleDetails} from "@/lib/stop-schedule";
 import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
@@ -448,7 +448,7 @@ export default function QuoteForm({
       (item) => item.id === locationId
     );
 
-    if (!location) return;
+    if (!location || !locationAllowsSide(location.locationRole,"origin")) return;
     applyDefaults(location,"origin");
 
     setOrigin({
@@ -474,7 +474,7 @@ export default function QuoteForm({
       (item) => item.id === locationId
     );
 
-    if (!location) return;
+    if (!location || !locationAllowsSide(location.locationRole,"destination")) return;
     applyDefaults(location,"destination");
 
     setDestination({
@@ -599,7 +599,7 @@ export default function QuoteForm({
           <h2 className="text-xl font-bold text-[#111111]">Origin</h2>
 
           <div className="mt-5 grid gap-4">
-            <SavedLocationPicker name="originName" value={origin.name} placeholder="Origin Company (type to find saved locations)" locations={selectedCustomer?.locations??[]} onChange={value=>{setOrigin(old=>({...old,name:value}));}} onSelect={applyOrigin}/>
+            <SavedLocationPicker name="originName" value={origin.name} placeholder="Origin Company (type to find saved locations)" locations={(selectedCustomer?.locations??[]).filter(location=>locationAllowsSide(location.locationRole,"origin"))} onChange={value=>{setOrigin(old=>({...old,name:value}));}} onSelect={applyOrigin}/>
 
             <input
               name="originAddress"
@@ -674,7 +674,7 @@ export default function QuoteForm({
           <h2 className="text-xl font-bold text-[#111111]">Destination</h2>
 
           <div className="mt-5 grid gap-4">
-            <SavedLocationPicker name="destinationName" value={destination.name} placeholder="Destination Company (type to find saved locations)" locations={selectedCustomer?.locations??[]} onChange={value=>{setDestination(old=>({...old,name:value}));}} onSelect={applyDestination}/>
+            <SavedLocationPicker name="destinationName" value={destination.name} placeholder="Destination Company (type to find saved locations)" locations={(selectedCustomer?.locations??[]).filter(location=>locationAllowsSide(location.locationRole,"destination"))} onChange={value=>{setDestination(old=>({...old,name:value}));}} onSelect={applyDestination}/>
 
             <input
               name="destinationAddress"

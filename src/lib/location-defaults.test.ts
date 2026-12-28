@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials} from "./location-defaults";
+import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials,locationAllowsSide,readLocationRole} from "./location-defaults";
 import {withAdditionalReferences} from "./shipment-references";
 test("saved defaults preserve local hours and direction-specific accessorials",()=>{
  const form=new FormData();form.set("openTime","07:30");form.set("closeTime","16:00");for(const key of ["liftgatePickup","insideDelivery","freezeProtection"])form.append("locationAccessorial",key);
@@ -17,4 +17,12 @@ test("quote accessorials survive schedule updates and can be cleared explicitly"
  assert.deepEqual(storedQuoteAccessorials(next),["liftgatePickup"]);
  form.delete("accessorial");
  assert.deepEqual(storedQuoteAccessorials(withAdditionalReferences(next,next,form)),[]);
+});
+
+test("saved locations are restricted to the selected stop type",()=>{
+ const form=new FormData();form.set("locationRole","ORIGIN");assert.equal(readLocationRole(form),"ORIGIN");
+ assert.equal(locationAllowsSide("ORIGIN","origin"),true);assert.equal(locationAllowsSide("ORIGIN","destination"),false);
+ assert.equal(locationAllowsSide("DESTINATION","origin"),false);assert.equal(locationAllowsSide("DESTINATION","destination"),true);
+ for(const side of ["origin","destination"] as const){assert.equal(locationAllowsSide("BOTH",side),true);assert.equal(locationAllowsSide(undefined,side),true);}
+ form.set("locationRole","bad");assert.throws(()=>readLocationRole(form));
 });

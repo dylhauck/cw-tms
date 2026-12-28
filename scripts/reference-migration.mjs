@@ -42,5 +42,5 @@ export function completedMigrationPending() {
 }
 
 export function locationDefaultsMigrationPending() {
-  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB;");
+  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB, ADD COLUMN \"locationRole\" TEXT NOT NULL DEFAULT 'BOTH';");
 }

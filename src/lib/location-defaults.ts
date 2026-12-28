@@ -21,7 +21,17 @@ export function readLocationDefaults(form:FormData){
  if(openTime&&closeTime&&openTime>closeTime)throw new Error("Closing time cannot precede opening time for a same-day window.");
  return {openTime,closeTime,accessorials:readSelectedAccessorials(form,"locationAccessorial")};
 }
-export type LocationDefaults={openTime?:string|null;closeTime?:string|null;accessorials?:ShipmentAccessorial[]};
+export type LocationRole="ORIGIN"|"DESTINATION"|"BOTH";
+export const locationRoles={ORIGIN:"Origin",DESTINATION:"Destination",BOTH:"Both"} as const;
+export function readLocationRole(form:FormData):LocationRole {
+ const value=form.get("locationRole");
+ if(value!=="ORIGIN"&&value!=="DESTINATION"&&value!=="BOTH")throw new Error("Select a valid location type.");
+ return value;
+}
+export function locationAllowsSide(role:string|null|undefined,side:"origin"|"destination"){
+ return role==null||role==="BOTH"||role===(side==="origin"?"ORIGIN":"DESTINATION");
+}
+export type LocationDefaults={locationRole?:string;openTime?:string|null;closeTime?:string|null;accessorials?:ShipmentAccessorial[]};
 export function applyLocationHours(schedule:ScheduleDetails,side:"pickup"|"delivery",location:LocationDefaults):ScheduleDetails{
  return side==="pickup"?{...schedule,pickupReadyTime:location.openTime||"",pickupCloseTime:location.closeTime||""}:{...schedule,deliveryReadyTime:location.openTime||"",deliveryCloseTime:location.closeTime||""};
 }
