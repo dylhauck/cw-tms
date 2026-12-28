@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { getStaffEditor } from "@/lib/staff-management";
 import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
 import { directoryQuery, directoryPage, internalStaffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import { notFound } from "next/navigation";
@@ -15,6 +17,7 @@ export default async function LspSectionPage({ params, searchParams }: { params:
   const { section } = await params;
   if (!Object.hasOwn(sections, section)) notFound();
   const title = sections[section];
+  const editor = section === "staff" ? await getStaffEditor() : null;
   const query=await searchParams;
   const q=directoryQuery(query,"q");
   const where=internalStaffDirectoryWhere(q);
@@ -32,6 +35,7 @@ export default async function LspSectionPage({ params, searchParams }: { params:
       <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">{title}</h1>
       {staff && <p className="mt-3 text-lg text-[#5F6B66]">Internal CW staff directory.</p>}
     </div>
+    {editor && <div className="mb-5 flex flex-wrap justify-end gap-3"><Link className="cw-secondary" href={`/dashboard/lsp/staff/${editor.id}/edit`}>Edit My Profile</Link>{editor.canManage && <Link className="cw-primary" href="/dashboard/lsp/staff/new">Create New Staff</Link>}</div>}
     {staff && <DirectoryFilters href="/dashboard/lsp/staff" fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, title, email, or phone"}]}/>}
     <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
@@ -41,10 +45,11 @@ export default async function LspSectionPage({ params, searchParams }: { params:
       {staff ? <>
         <div className="cw-table-scroll">
           <table className="cw-table cw-record-list-table">
-            <thead><tr>{["Name","Title","Email","Office Phone","Mobile Phone","Status"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+            <thead><tr>{["Name","Title","Email","Office Phone","Mobile Phone","Status","Actions"].map(label => <th key={label}>{label}</th>)}</tr></thead>
             <tbody>{staff.map(person => <tr key={person.id}>
               <td>{person.firstName} {person.lastName}</td><td>{person.title || "—"}</td><td>{person.email}</td>
               <td>{person.officePhone || "—"}</td><td>{person.mobilePhone || "—"}</td><td>{person.isActive ? "Active" : "Inactive"}</td>
+              <td>{editor && (editor.canManage || editor.id===person.id) && <Link className="cw-secondary" href={`/dashboard/lsp/staff/${person.id}/edit`}>Edit</Link>}</td>
             </tr>)}</tbody>
           </table>
         </div>
