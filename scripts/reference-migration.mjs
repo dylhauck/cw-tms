@@ -1,15 +1,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import { Client } from "pg";
 
-// This flag authorizes only the reviewed, additive references migration.
-// Never silently run older, failed or unrelated pending migrations.
+// Only deploy reviewed, additive SQL. Prisma deploy applies every pending
+// migration, so validate the entire pending set before invoking it.
 const target = "20261223014000_shipment_declared_value";
 const expected = "ALTER TABLE \"Shipment\" ADD COLUMN \"declaredValue\" DECIMAL(12,2);";
-async function reviewedMigrationPending(target, expected) {
+async function reviewedMigrationPending(target, expected, prerequisites = {}) {
   if (!process.env.DATABASE_URL || !process.env.NEXTAUTH_SECRET)
     throw new Error("Production database and authentication environment must be configured.");
-  const sql = (await readFile("prisma/migrations/" + target + "/migration.sql", "utf8")).replace(/^--.*$/gm, "").replace(/\s+/g, " ").trim();
-  if (sql !== expected) throw new Error("Reference migration differs from the reviewed additive SQL.");
+  const reviewed = new Map([[target, expected], ...Object.entries(prerequisites)]);
+  for (const [name, expectedSql] of reviewed) {
+    const sql = (await readFile("prisma/migrations/" + name + "/migration.sql", "utf8")).replace(/^--.*$/gm, "").replace(/\s+/g, " ").trim();
+    if (sql !== expectedSql) throw new Error("Migration differs from reviewed additive SQL: " + name);
+  }
   const folders = (await readdir("prisma/migrations", { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name);
   const url = new URL(process.env.DATABASE_URL);
   const schema = url.searchParams.get("schema") || "public";
@@ -29,10 +32,10 @@ async function reviewedMigrationPending(target, expected) {
     console.log(target + " migration already applied.");
     return false;
   }
-  const pending = folders.filter(name => !applied.has(name));
-  if (pending.length !== 1 || pending[0] !== target)
-    throw new Error("Unexpected pending migrations; no automatic migration attempted.");
-  console.log("Verified migration history; applying only " + target + ".");
+  const pending = folders.filter(name => !applied.has(name)).sort();
+  if (!pending.includes(target) || pending.some(name => !reviewed.has(name)))
+    throw new Error("Unexpected pending migrations; no automatic migration attempted. Pending: " + pending.join(", "));
+  console.log("Verified migration history and reviewed SQL; applying: " + pending.join(", ") + ".");
   return true;
 }
 
@@ -42,5 +45,9 @@ export function completedMigrationPending() {
 }
 
 export function locationDefaultsMigrationPending() {
-  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB, ADD COLUMN \"locationRole\" TEXT NOT NULL DEFAULT 'BOTH';");
+  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB, ADD COLUMN \"locationRole\" TEXT NOT NULL DEFAULT 'BOTH';", {
+    // Older additive migration for the existing Completed shipment status.
+    // No records are changed; Prisma must apply pending migrations in order.
+    "20261223160000_shipment_completed_status": "ALTER TYPE \"ShipmentStatus\" ADD VALUE IF NOT EXISTS 'COMPLETED';",
+  });
 }
