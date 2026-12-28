@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, DollarSign, ClipboardCheck, Scale, Truck, FileText, Activity, CalendarClock, AlertTriangle, ShieldCheck, ListChecks } from "lucide-react";
+import { ArrowUpRight, DollarSign, ClipboardCheck, Scale, Truck, FileText, Activity, CalendarClock, AlertTriangle, ShieldCheck, ListChecks, ChevronDown } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { ShipmentStatus } from "@/generated/prisma/enums";
 import { shipmentModes, shipmentTypeOptions } from "@/lib/shipment-modes";
@@ -7,7 +7,7 @@ import { parseRevenuePeriod, revenueStart } from "@/lib/revenue-period";
 import RevenuePeriodSelect from "@/components/operations/RevenuePeriodSelect";
 import { OperationsMatrix, type OperationsColumn } from "@/components/operations/OperationsMatrix";
 import type { OperationsRow } from "@/components/operations/OperationsPanelRows";
-import { matchesOperationQueue, operationQueues, operationsToday } from "@/lib/operations-queues";
+import { matchesOperationQueue, operationQueues, operationsToday, outForDeliveryQueueKey } from "@/lib/operations-queues";
 
 const modes = ["all", ...shipmentTypeOptions.map(option=>option.value)];
 const stages: { label: string; statuses: ShipmentStatus[]; filter: string }[] = [
@@ -103,12 +103,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <section className="cw-command-section">
       <header className="cw-command-section-heading"><div><h2><Activity size={19} aria-hidden="true"/>Shipment Lifecycle</h2><p>Follow freight through each stage. Select a stage to open its shipments.</p></div></header>
       <div className="cw-command-flow">
-        {all.slice(2).map((row,index)=><div className="cw-command-flow-step" key={row.key}>
+        {all.slice(2).map(row=><div className="cw-command-flow-step" key={row.key}>
           <Link href={row.href} className="cw-command-stage">
-            <span className="cw-command-stage-number">{String(index+1).padStart(2,"0")}</span><span className="cw-command-stage-label">{row.label}</span>
+            <span className="cw-command-stage-label">{row.label}</span>
             <strong>{countFormat.format(row.count??0)}</strong><ArrowUpRight size={15} className="cw-command-stage-arrow" aria-hidden="true"/>
           </Link>
-          {!!row.children?.length&&<details className="cw-command-stage-details"><summary>Stage details</summary><div>{row.children.map(child=><Link key={child.href} href={child.href}><span>{child.label}</span><b className={child.tone==="alert"&&child.count?"cw-command-alert-number":""}>{countFormat.format(child.count??0)}</b></Link>)}</div></details>}
+          {!!row.children?.length&&<details className="cw-command-stage-details"><summary>Stage details <ChevronDown size={13} aria-hidden="true"/></summary><div>{row.children.map(child=><Link key={child.href} href={child.href}><span>{child.label}</span><b className={child.tone==="alert"&&child.count?"cw-command-alert-number":""}>{countFormat.format(child.count??0)}</b></Link>)}</div></details>}
         </div>)}
       </div>
     </section>
@@ -121,6 +121,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             const queue=operationQueues.find(item=>item.key===key);if(!queue)return null;
             const count=queueCounts.get(key)??0;
             const label=key==="pickup-guaranteed"?"Guaranteed — Pickup":key==="delivery-guaranteed"?"Guaranteed — Delivery":queue.label;
+            const deliveryKey=outForDeliveryQueueKey(key);
+            if(deliveryKey){
+              const deliveryCount=queueCounts.get(deliveryKey)??0;
+              return <div key={key} className="cw-command-exception-pair">
+                <span>{label}</span>
+                <div className="cw-command-exception-pair-links">
+                  <Link href={"/dashboard/shipments?stage="+queue.stage+"&queue="+queue.key} aria-label={label+" — In Transit: "+count} title="In Transit"><small>Transit</small><b className={count?"has-count":""}>{countFormat.format(count)}</b></Link>
+                  <Link href={"/dashboard/shipments?stage=out-for-delivery&queue="+deliveryKey} aria-label={label+" — Out for Delivery: "+deliveryCount} title="Out for Delivery"><small>OFD</small><b className={deliveryCount?"has-count":""}>{countFormat.format(deliveryCount)}</b></Link>
+                </div>
+              </div>;
+            }
             return <Link key={key} href={"/dashboard/shipments?stage="+queue.stage+"&queue="+queue.key}><span>{label}</span><b className={count?"has-count":""}>{countFormat.format(count)}</b></Link>;
           })}</div>
         </div>)}

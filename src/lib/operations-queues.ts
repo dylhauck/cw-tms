@@ -37,6 +37,7 @@ export const queueStageStatuses: Record<string, readonly string[]> = {
   booked: ["BOOKED"],
   dispatched: ["DISPATCHED"],
   "in-transit": ["PICKED_UP", "IN_TRANSIT"],
+  "out-for-delivery": ["OUT_FOR_DELIVERY"],
   delivered: ["DELIVERED"],
 };
 type QueueShipment = {
@@ -64,7 +65,7 @@ const weightDiffers = ({ shipment, schedule }: QueueContext) => {
   const declared = Number(shipment.weightLbs), carrier = Number(schedule.carrierPickupWeight);
   return Number.isFinite(declared) && Number.isFinite(carrier) && declared !== carrier;
 };
-export const operationQueues: readonly OperationQueue[] = [
+const baseOperationQueues: readonly OperationQueue[] = [
   {key:"assigned",label:"Assigned Shipments",stage:"open",tone:"normal",match:({shipment})=>!!shipment.assignedToId},
   {key:"unassigned",label:"Unassigned Shipments",stage:"open",tone:"alert",match:({shipment})=>!shipment.assignedToId},
   {key:"no-carrier",label:"No Carrier",stage:"booked",tone:"alert",match:({shipment})=>!carrierDisplayName(shipment).trim()},
@@ -85,6 +86,16 @@ export const operationQueues: readonly OperationQueue[] = [
   {key:"no-pod",label:"No POD",stage:"delivered",tone:"alert",match:({shipment})=>shipment.documents.length===0},
   {key:"osd",label:"Over, Short or Damaged",stage:"delivered",tone:"alert",match:has("osd")},
 ];
+// Reuse the same checks, but keep each lifecycle queue scoped to its own stage.
+export const outForDeliveryQueueKeys = ["weight-different","no-pro","delayed","delivery-today","delivery-past","refused","delivery-guaranteed","volume"] as const;
+export function outForDeliveryQueueKey(key:string):string|null {
+  return outForDeliveryQueueKeys.some(value=>value===key) ? "ofd-"+key : null;
+}
+const outForDeliveryQueues: OperationQueue[] = outForDeliveryQueueKeys.map(key=>{
+  const queue=baseOperationQueues.find(item=>item.key===key)!;
+  return {...queue,key:"ofd-"+key,stage:"out-for-delivery"};
+});
+export const operationQueues: readonly OperationQueue[] = [...baseOperationQueues,...outForDeliveryQueues];
 export function operationQueue(key: unknown) {
   return typeof key === "string" ? operationQueues.find(queue => queue.key === key) : undefined;
 }

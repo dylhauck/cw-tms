@@ -1,6 +1,6 @@
 import { serviceLevelCatalog } from "./service-levels";
 import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference, shipmentTariff } from "./shipment-references";
-import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags } from "./operations-queues";
+import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags, operationQueue, outForDeliveryQueueKey } from "./operations-queues";
 import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
 import { scheduleDateInput, shipmentSchedule, quoteSchedule } from "./stop-schedule";
@@ -45,7 +45,7 @@ export function serviceLevel(record: SearchRecord) {
 const carrierValue = (record:SearchRecord) => normalize(carrierDisplayName(record)) || missingValue;
 const serviceValue = (record:SearchRecord) => normalize(serviceLevel(record)) || missingValue;
 const flagOptions = Object.entries(operationFlags).map(([value,label])=>({value:"flag:"+value,label}));
-const automaticQueues = operationQueues.filter(q=>q.tone==="alert" && !["unassigned","pickup-second","pickup-third","delayed","refused","osd"].includes(q.key));
+const automaticQueues = operationQueues.filter(q=>q.tone==="alert" && q.stage!=="out-for-delivery" && !["unassigned","pickup-second","pickup-third","delayed","refused","osd"].includes(q.key));
 export function alertOptions(shipments:boolean):FilterOption[] {
   return [{value:"hazmat",label:"Hazardous Material"},...flagOptions,...(shipments ? [...automaticQueues.map(q=>({value:"queue:"+q.key,label:q.label})),{value:"cancelled",label:"Shipment Cancelled"}] : [])];
 }
@@ -55,7 +55,10 @@ export function recordAlerts(record:SearchRecord, shipment?:ShipmentRecord, toda
   if(accessorials.includes("hazmat")) result.add("hazmat");
   if(shipment) {
     if(shipment.status==="CANCELLED") result.add("cancelled");
-    for(const queue of automaticQueues) if(matchesOperationQueue(queue,shipment,today)) result.add("queue:"+queue.key);
+    for(const queue of automaticQueues) {
+      const deliveryQueue=operationQueue(outForDeliveryQueueKey(queue.key));
+      if(matchesOperationQueue(queue,shipment,today)||(deliveryQueue&&matchesOperationQueue(deliveryQueue,shipment,today))) result.add("queue:"+queue.key);
+    }
   }
   return result;
 }
