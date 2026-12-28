@@ -115,10 +115,7 @@ export default async function CustomerDetailPage({
     <div>
       <div className="mb-8 flex items-center justify-between gap-6">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
-            Customer
-          </p>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
             {customer.name}
           </h1>
           <p className="mt-3 text-lg text-[#5F6B66]">
