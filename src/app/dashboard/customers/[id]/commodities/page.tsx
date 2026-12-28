@@ -1,3 +1,4 @@
+import CustomerExcelActions from "@/components/operations/CustomerExcelActions";
 import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
 import { directoryQuery, directoryPage, commodityDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default async function CustomerCommoditiesPage({
         </Link>
       </div>
 
+      <CustomerExcelActions kind="commodities" customerId={customer.id}/>
       <DirectoryFilters href={href} fields={[{name:"description",label:"Commodity Description",value:description,placeholder:"Type commodity description"},{name:"nmfc",label:"NMFC #",value:nmfc,placeholder:"Type NMFC number"}]} />
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">

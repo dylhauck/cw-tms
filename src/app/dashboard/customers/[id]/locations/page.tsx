@@ -1,3 +1,4 @@
+import CustomerExcelActions from "@/components/operations/CustomerExcelActions";
 import { storedLocationAccessorials, locationRoles, type LocationRole } from "@/lib/location-defaults";
 import { shipmentAccessorialCatalog } from "@/lib/shipment-accessorials";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default async function CustomerLocationsPage({
         </Link>
       </div>
 
+      <CustomerExcelActions kind="locations" customerId={customer.id}/>
       <div className="space-y-4">
         {customer.locations.map((location) => (
           <div

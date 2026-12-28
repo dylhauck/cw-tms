@@ -1,3 +1,4 @@
+import CustomerExcelActions from "@/components/operations/CustomerExcelActions";
 import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
 import { directoryQuery, directoryPage, companyDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
@@ -43,6 +44,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         </Link>
       </div>
 
+      <CustomerExcelActions kind="customers"/>
       <DirectoryFilters href={href} fields={[{name:"q",label:"Search Customers",value:q,placeholder:"Company name, email, phone, or address"}]} />
 
       {customers.length === 0 ? (
