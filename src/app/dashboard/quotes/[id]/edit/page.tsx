@@ -72,6 +72,7 @@ export default async function EditQuotePage({
       country: location.country,
       locationRole:location.locationRole, openTime:location.openTime, closeTime:location.closeTime, accessorials:storedLocationAccessorials(location.accessorials),
       contactName:location.contactName, contactPhone:location.contactPhone, contactEmail:location.contactEmail,
+      internalNotes:location.internalNotes, instructions:location.instructions,
     })),
     commodities: customer.commodities.map((commodity) => ({
       id: commodity.id,

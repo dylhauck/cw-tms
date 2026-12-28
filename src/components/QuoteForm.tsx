@@ -8,7 +8,7 @@ import StopDetailPanels, { StopContactInformation } from "./operations/StopDetai
 import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
 import SavedLocationPicker from "./operations/SavedLocationPicker";
-import {applyLocationHours,locationAccessorialsForSide,locationAllowsSide,type LocationDefaults} from "@/lib/location-defaults";
+import {applyLocationHours,applyLocationNotes,locationAccessorialsForSide,locationAllowsSide,type LocationDefaults} from "@/lib/location-defaults";
 import {shipmentAccessorialGroups,shipmentAccessorialCatalog,type ShipmentAccessorial} from "@/lib/shipment-accessorials";
 import type {ScheduleDetails} from "@/lib/stop-schedule";
 import { ratingFieldNames, type RatedOption, type SavedRating } from "@/lib/rating/types";
@@ -271,7 +271,7 @@ export default function QuoteForm({
     setSchedule(old=>applyLocationHours(old,side,location));
     setDefaults(old=>({...old,[side]:locationAccessorialsForSide(location,side)}));
     setManual(old=>Object.fromEntries(Object.entries(old).filter(([key])=>shipmentAccessorialCatalog[key as ShipmentAccessorial].group!==side)));
-    setContacts(old=>({...old,[kind+"ContactName"]:location.contactName??"",[kind+"ContactPhone"]:location.contactPhone??"",[kind+"ContactEmail"]:location.contactEmail??""}));
+    setContacts(old=>applyLocationNotes({...old,[kind+"ContactName"]:location.contactName??"",[kind+"ContactPhone"]:location.contactPhone??"",[kind+"ContactEmail"]:location.contactEmail??""},kind,location));
     setContactRevision(old=>({...old,[kind]:old[kind]+1}));
     invalidateRating();
   }
@@ -764,7 +764,7 @@ export default function QuoteForm({
         </div>
       </div>
 
-      <StopDetailPanels details={quote?.stopDetails || {}} fullEdit />
+      <StopDetailPanels details={contacts} revision={contactRevision} fullEdit />
       <div className="cw-grid-two">{(["pickup","delivery"] as const).map(side=><section key={side} className="cw-panel"><div className="cw-panel-header"><h2>{side==="pickup"?"Pickup":"Delivery"} Hours</h2></div><div className="cw-panel-body cw-reference-inputs">
         {(["ReadyTime","CloseTime"] as const).map(suffix=>{const key=side+suffix as "pickupReadyTime"|"pickupCloseTime"|"deliveryReadyTime"|"deliveryCloseTime";return <label key={key}>{suffix==="ReadyTime"?"Ready Time":"Close Time"}<input type="time" name={key} value={schedule[key]??""} onChange={e=>setSchedule(old=>({...old,[key]:e.target.value}))}/></label>})}
       </div></section>)}</div>

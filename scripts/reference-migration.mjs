@@ -45,7 +45,8 @@ export function completedMigrationPending() {
 }
 
 export function locationDefaultsMigrationPending() {
-  return reviewedMigrationPending("20261228161000_saved_location_defaults", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB, ADD COLUMN \"locationRole\" TEXT NOT NULL DEFAULT 'BOTH';", {
+  return reviewedMigrationPending("20261228170000_saved_location_notes", "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"internalNotes\" TEXT, ADD COLUMN \"instructions\" TEXT;", {
+    "20261228161000_saved_location_defaults": "ALTER TABLE \"CustomerLocation\" ADD COLUMN \"openTime\" TEXT, ADD COLUMN \"closeTime\" TEXT, ADD COLUMN \"accessorials\" JSONB, ADD COLUMN \"locationRole\" TEXT NOT NULL DEFAULT 'BOTH';",
     // Older additive migration for the existing Completed shipment status.
     // No records are changed; Prisma must apply pending migrations in order.
     "20261223160000_shipment_completed_status": "ALTER TYPE \"ShipmentStatus\" ADD VALUE IF NOT EXISTS 'COMPLETED';",

@@ -1,5 +1,6 @@
 import {isShipmentAccessorial,shipmentAccessorialCatalog,type ShipmentAccessorial} from "./shipment-accessorials";
 import type {ScheduleDetails} from "./stop-schedule";
+import type {StopDetails} from "./stop-details";
 
 const validTime=(value:unknown):value is string=>typeof value==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 export function storedLocationAccessorials(value:unknown):ShipmentAccessorial[] {
@@ -31,7 +32,8 @@ export function readLocationRole(form:FormData):LocationRole {
 export function locationAllowsSide(role:string|null|undefined,side:"origin"|"destination"){
  return role==null||role==="BOTH"||role===(side==="origin"?"ORIGIN":"DESTINATION");
 }
-export type LocationDefaults={locationRole?:string;openTime?:string|null;closeTime?:string|null;accessorials?:ShipmentAccessorial[]};
+export type LocationNotes={internalNotes?:string|null;instructions?:string|null};
+export type LocationDefaults=LocationNotes & {locationRole?:string;openTime?:string|null;closeTime?:string|null;accessorials?:ShipmentAccessorial[]};
 export function applyLocationHours(schedule:ScheduleDetails,side:"pickup"|"delivery",location:LocationDefaults):ScheduleDetails{
  return side==="pickup"?{...schedule,pickupReadyTime:location.openTime||"",pickupCloseTime:location.closeTime||""}:{...schedule,deliveryReadyTime:location.openTime||"",deliveryCloseTime:location.closeTime||""};
 }
@@ -42,4 +44,22 @@ export function storedQuoteAccessorials(details:unknown):ShipmentAccessorial[]|n
  if(!details||typeof details!=="object"||Array.isArray(details))return null;
  const value=(details as Record<string,unknown>).quoteAccessorials;
  return Array.isArray(value)?storedLocationAccessorials(value):null;
+}
+
+/** Omitted fields preserve saved values; submitted empty text clears a field. */
+export function readLocationNotes(form:FormData):{internalNotes?:string|null;instructions?:string|null}{
+ const result:{internalNotes?:string|null;instructions?:string|null}={};
+ for(const key of ["internalNotes","instructions"] as const){
+  const value=form.get(key);
+  if(value===null)continue;
+  if(typeof value!=="string"||value.trim().length>10000)throw new Error("Location notes and instructions must be text of at most 10,000 characters.");
+  result[key]=value.trim()||null;
+ }
+ return result;
+}
+/** Copy a location's notes into its selected stop, never into the other stop. */
+export function applyLocationNotes(details:StopDetails,kind:"origin"|"destination",location:LocationNotes):StopDetails{
+ return kind==="origin"
+  ?{...details,originInternalNotes:location.internalNotes??"",originInstructions:location.instructions??""}
+  :{...details,destinationInternalNotes:location.internalNotes??"",destinationInstructions:location.instructions??""};
 }

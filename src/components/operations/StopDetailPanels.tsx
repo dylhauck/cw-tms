@@ -56,11 +56,11 @@ function StopNotesPanel({ kind, details, fullEdit, saveAction }: {
   </Panel>;
 }
 
-export default function StopDetailPanels({ details, fullEdit = false, saveAction }: {
-  details: StopDetails; fullEdit?: boolean; saveAction?: SaveAction;
+export default function StopDetailPanels({ details, fullEdit = false, saveAction, revision }: {
+  details: StopDetails; fullEdit?: boolean; saveAction?: SaveAction; revision?:Record<StopKind,number>;
 }) {
   return <div className="cw-grid-two">
-    <StopNotesPanel kind="origin" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
-    <StopNotesPanel kind="destination" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
+    <StopNotesPanel key={"origin-"+(revision?.origin??0)} kind="origin" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
+    <StopNotesPanel key={"destination-"+(revision?.destination??0)} kind="destination" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
   </div>;
 }

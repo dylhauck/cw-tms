@@ -213,6 +213,8 @@ model CustomerLocation {
   closeTime String?
   accessorials Json?
   locationRole String @default("BOTH")
+  internalNotes String?
+  instructions String?
 
   isActive Boolean @default(true)
 

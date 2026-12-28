@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials,locationAllowsSide,readLocationRole} from "./location-defaults";
+import {readLocationDefaults,applyLocationHours,locationAccessorialsForSide,storedQuoteAccessorials,locationAllowsSide,readLocationRole,readLocationNotes,applyLocationNotes} from "./location-defaults";
 import {withAdditionalReferences} from "./shipment-references";
 test("saved defaults preserve local hours and direction-specific accessorials",()=>{
  const form=new FormData();form.set("openTime","07:30");form.set("closeTime","16:00");for(const key of ["liftgatePickup","insideDelivery","freezeProtection"])form.append("locationAccessorial",key);
@@ -25,4 +25,20 @@ test("saved locations are restricted to the selected stop type",()=>{
  assert.equal(locationAllowsSide("DESTINATION","origin"),false);assert.equal(locationAllowsSide("DESTINATION","destination"),true);
  for(const side of ["origin","destination"] as const){assert.equal(locationAllowsSide("BOTH",side),true);assert.equal(locationAllowsSide(undefined,side),true);}
  form.set("locationRole","bad");assert.throws(()=>readLocationRole(form));
+});
+
+test("saved location notes validate and support explicit clearing",()=>{
+ const form=new FormData();
+ assert.deepEqual(readLocationNotes(form),{});
+ form.set("internalNotes","  Call dispatch first  ");form.set("instructions","Use dock 4\nCheck in at office.");
+ assert.deepEqual(readLocationNotes(form),{internalNotes:"Call dispatch first",instructions:"Use dock 4\nCheck in at office."});
+ form.set("instructions"," ");assert.equal(readLocationNotes(form).instructions,null);
+ form.set("internalNotes","a".repeat(10001));assert.throws(()=>readLocationNotes(form));
+});
+test("location notes populate only the selected stop and replace stale defaults",()=>{
+ const pickup=applyLocationNotes({destinationInstructions:"Keep existing delivery instructions"},"origin",{internalNotes:"Staff only",instructions:"Use shipping dock"});
+ assert.deepEqual(pickup,{originInternalNotes:"Staff only",originInstructions:"Use shipping dock",destinationInstructions:"Keep existing delivery instructions"});
+ const both=applyLocationNotes(pickup,"destination",{internalNotes:"Receiving contact",instructions:"Enter east gate"});
+ assert.equal(both.originInternalNotes,"Staff only");assert.equal(both.destinationInstructions,"Enter east gate");
+ assert.deepEqual(applyLocationNotes(both,"origin",{}),{...both,originInternalNotes:"",originInstructions:""});
 });
