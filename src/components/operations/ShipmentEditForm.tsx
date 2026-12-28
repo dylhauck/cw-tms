@@ -3,9 +3,10 @@
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {LinehaulEditProvider,type LinehaulValues} from "./LinehaulFields";
 
-export default function ShipmentEditForm({ action, returnHref, children }: {
-  action: (formData: FormData) => Promise<void>; returnHref: string; children: ReactNode;
+export default function ShipmentEditForm({ action, returnHref, children, linehaul }: {
+  action: (formData: FormData) => Promise<void>; returnHref: string; children: ReactNode; linehaul:LinehaulValues;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -27,7 +28,7 @@ export default function ShipmentEditForm({ action, returnHref, children }: {
   }
   return <form onSubmit={submit} className="cw-shipment-edit">
     <fieldset disabled={pending}>
-      {children}
+      <LinehaulEditProvider initial={linehaul}>{children}</LinehaulEditProvider>
       {error && <p role="alert" className="cw-alert">{error}</p>}
       <div className="cw-reference-inline-actions">
         <Link href={returnHref} className="cw-secondary">Cancel</Link>

@@ -560,3 +560,7 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-shipment-quote-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .cw-shipment-quote-buttons .cw-add-freight-item { margin:0; }
 .cw-shipment-quote-buttons .cw-primary:disabled { opacity:.6; cursor:not-allowed; }
+
+/* Linehaul fields share the same appearance as the other editable shipment fields. */
+.cw-shipment-pricing-layout .cw-fields input,.cw-shipment-pricing-layout .cw-fields select { width:100%; min-width:0; min-height:34px; padding:6px 8px; border:1px solid #cfd6da; border-radius:4px; background:#fff; color:#273746; font-size:13px; font-weight:400; }
+.cw-linehaul-form,.cw-linehaul-form fieldset { min-width:0; margin:0; padding:0; border:0; }

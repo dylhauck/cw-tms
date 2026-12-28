@@ -13,7 +13,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readStopDetailSection, readStopNotes, type StopDetailSection } from "@/lib/stop-details";
 import { Prisma } from "@/generated/prisma/client";
-import { readFreightItems, storedAccessorials, readFullShipmentEdit } from "@/lib/shipment-edit";
+import { readFreightItems, storedAccessorials, readFullShipmentEdit, editableShipmentStatuses } from "@/lib/shipment-edit";
 import { readSchedule, validateSchedule, shipmentSchedule, shipmentScheduleDates, type ScheduleSide } from "@/lib/stop-schedule";
 import { readStopAddress, recordStop, stopUpdateData, stopLaneChanged, type StopKind } from "@/lib/stop-address";
 import { readCarrierAssignment } from "@/lib/carrier-assignment";
@@ -216,7 +216,20 @@ export async function updateShipmentPricing(id:string,form:FormData){
  const shipment=await prisma.shipment.findUnique({where:{id}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  const pricing=readPricing(form);
- await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...pricing,scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,form),margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,activityLogs:{create:{action:"UPDATED",message:"Updated shipment pricing.",userId:session.user.id,customerId:shipment.customerId}}}});
+ const status=editableShipmentStatuses.find(value=>value===form.get("status"));
+ if(!status)throw new Error("Invalid shipment status.");
+ if(status==="COMPLETED"&&shipment.status!=="COMPLETED"&&process.env.CW_APPLY_COMPLETED_MIGRATION!=="true"&&process.env.CW_AUTO_MIGRATE!=="true")throw new Error("Completed status requires its database migration.");
+ const nextStatus=shipment.status==="PICKED_UP"&&status==="IN_TRANSIT"?shipment.status:status;
+ const carrierAssignment=await readCarrierAssignment(form,shipment.carrierId);
+ await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{
+  ...pricing,...carrierAssignment,status:nextStatus,...readLinehaulPickupReference(form),
+  ...(form.has("proNumber")?{proNumber:readReference(form,"proNumber")}:{ }),
+  scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,form),
+  margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,
+  ...(nextStatus!==shipment.status?{trackingEvents:{create:{status:nextStatus,description:"Manually updated shipment status."}}}:{}),
+  activityLogs:{create:{action:"UPDATED",message:"Updated shipment linehaul and pricing.",userId:session.user.id,customerId:shipment.customerId}}
+ }});
+ if(shipment.quoteId)revalidatePath("/dashboard/shipments/"+shipment.quoteId);
  revalidatePath("/dashboard");
   revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
 }
