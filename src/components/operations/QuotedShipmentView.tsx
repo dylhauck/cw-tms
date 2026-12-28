@@ -1,3 +1,4 @@
+import {recordHazmat} from "@/lib/commodity-hazmat";
 import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
 import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import {storedQuoteAccessorials} from "@/lib/location-defaults";
@@ -71,7 +72,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
     <StopDetailPanels details={stopDetails} saveAction={editable ? updateQuoteStopDetails.bind(null, quote.id) : undefined}/>
     <StopSchedulePanels details={quote.shipment ? shipmentSchedule(quote.shipment) : quoteSchedule(quote.scheduleDetails, rating ? {pickupDate:rating.input.pickupDate,deliveryDate:rating.rate.deliveryDate,transit:rating.rate.transit} : undefined)} saveAction={editable ? updateQuoteSchedule.bind(null,quote.id) : undefined}/>
     <AccessorialPanels rating={rating} selectedAccessorials={selectedAccessorials}/>
-    <div id="freight"><FreightTable freight={quote} rating={rating} selectedAccessorials={selectedAccessorials}/></div>
+    <div id="freight"><FreightTable freight={{...quote,hazmat:recordHazmat(quote.scheduleDetails)}} rating={rating} selectedAccessorials={selectedAccessorials}/></div>
     <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} tariff={shipmentTariff(quote.shipment??quote)} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
     <div id="activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={quote.activityLogs} /></Panel></div>
     <RecordFooter createdAt={quote.createdAt} updatedAt={quote.updatedAt} />

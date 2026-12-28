@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {validateItemHazmat} from "./commodity-hazmat";
 import { calculateLinearFeet } from "./linear-feet";
 import { isShipmentAccessorial, type ShipmentAccessorial } from "./shipment-accessorials";
 import { readStopDetails } from "./stop-details";
@@ -104,8 +105,12 @@ export function readFreightItems(form:FormData){
   fields.set("miles","");
   return readFreightSection(fields);
  })];
+ const submitted=form.get("freightHazmat");
+ const hazmat:unknown=typeof submitted==="string"?JSON.parse(submitted):rows.map(()=>null);
+ if(!Array.isArray(hazmat)||hazmat.length!==rows.length)throw new Error("Invalid freight hazmat details.");
+ const details=hazmat.map(validateItemHazmat);
  const sum=(key:"pieces"|"pallets"|"weightLbs")=>rows.every(r=>r[key]===null)?null:rows.reduce((n,r)=>n+Number(r[key]||0),0);
  const weightTotal=sum("weightLbs");
  const linearFeet=calculateLinearFeet(rows);
- return {...first,pieces:sum("pieces"),pallets:sum("pallets"),weightLbs:weightTotal===null?null:String(weightTotal),freightItems:rows.map((row,i)=>i===0?{...row,linearFeet:linearFeet===null?null:String(linearFeet),stackable:form.get("stackable")==="on"}:row)};
+ return {...first,pieces:sum("pieces"),pallets:sum("pallets"),weightLbs:weightTotal===null?null:String(weightTotal),freightItems:rows.map((row,i)=>({...row,hazmat:details[i]?{...details[i]}:null,...(i===0?{linearFeet:linearFeet===null?null:String(linearFeet),stackable:form.get("stackable")==="on"}:{})}))};
 }

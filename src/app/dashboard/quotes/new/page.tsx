@@ -1,3 +1,5 @@
+import {savedCommodityCatalog} from "@/lib/saved-commodity-catalog";
+import {recordHazmat,itemHazmat} from "@/lib/commodity-hazmat";
 import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import { storedLocationNotes, storedLocationAccessorials } from "@/lib/location-defaults";
 import QuoteForm from "@/components/QuoteForm";
@@ -35,17 +37,10 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
         },
         orderBy: [{ nickname: "asc" }, { companyName: "asc" }],
       },
-      commodities: {
-        where: {
-          isActive: true,
-        },
-        orderBy: {
-          name: "asc",
-        },
-      },
     },
   });
 
+  const catalog=await savedCommodityCatalog(customersFromDb.map(customer=>customer.id));
   const customers = customersFromDb.map((customer) => ({
     id: customer.id,
     name: customer.name,
@@ -69,18 +64,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
       contactName:location.contactName, contactPhone:location.contactPhone, contactEmail:location.contactEmail,
       ...storedLocationNotes(location.accessorials),
     })),
-    commodities: customer.commodities.map((commodity) => ({
-      id: commodity.id,
-      name: commodity.name,
-      description: commodity.description,
-      freightClass: commodity.freightClass,
-      nmfc: commodity.nmfc,
-      pieceType: commodity.pieceType,
-      weightLbs: commodity.weightLbs?.toString() || null,
-      lengthIn: commodity.lengthIn?.toString() || null,
-      widthIn: commodity.widthIn?.toString() || null,
-      heightIn: commodity.heightIn?.toString() || null,
-    })),
+    commodities: catalog.filter(item=>item.customerId===customer.id),
   }));
 
   const staffUsers = await prisma.user.findMany({
@@ -120,6 +104,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
             pieces: duplicate.pieces, pallets: duplicate.pallets, pieceType: duplicate.pieceType,
             weightLbs: duplicate.weightLbs?.toString() || null, lengthIn: duplicate.lengthIn?.toString() || null, widthIn: duplicate.widthIn?.toString() || null, heightIn: duplicate.heightIn?.toString() || null,
             freightClass: duplicate.freightClass, nmfc: duplicate.nmfc, description: duplicate.description, miles: duplicate.miles,
+            hazmat:Array.isArray(duplicate.freightItems)&&duplicate.freightItems.length?itemHazmat(duplicate.freightItems[0]):recordHazmat(duplicate.scheduleDetails),
             buyRate: null, sellRate: null, shipperReference: null, poNumber: null, loadReleaseNumber: null, notes: null
           } : undefined}
         />

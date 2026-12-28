@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import {readCommodityHazmat,recordHazmat,withHazmatAccessorial} from "./commodity-hazmat";
 import { storedQuoteAccessorials, readSelectedAccessorials } from "./location-defaults";
 
 export const additionalReferenceFields = [
@@ -35,8 +36,10 @@ export function withAdditionalReferences(base:unknown,prior:unknown=base,form?:F
     if(value===null)delete references[key];
     else references[key]=value;
   }
+  const submitted=form?readCommodityHazmat(form):undefined;
+  const hazmat=submitted===undefined?recordHazmat(prior):submitted;
   const selected=form?.has("shipmentAccessorialsPresent")?readSelectedAccessorials(form):storedQuoteAccessorials(prior);
-  return {...jsonObject(base),referenceDetails:references,...(selected!==null?{quoteAccessorials:selected}:{})};
+  return {...jsonObject(base),referenceDetails:references,...(submitted!==undefined||hazmat?{commodityHazmat:hazmat?{...hazmat}:null}:{}),...(selected!==null||hazmat?{quoteAccessorials:withHazmatAccessorial(selected??[],!!hazmat)}:{})};
 }
 
 const referenceKeys = ["shipperReference", "poNumber", "loadReleaseNumber"] as const;

@@ -3,6 +3,9 @@
 import { additionalReferenceFields, type AdditionalReferences } from "@/lib/shipment-references";
 
 import { useMemo, useState } from "react";
+import SavedCommodityPicker from "./operations/SavedCommodityPicker";
+import FreightHazmatFields from "./operations/FreightHazmatFields";
+import {catalogFreight,type CatalogCommodity,type CommodityHazmat} from "@/lib/commodity-hazmat";
 import { countries } from "@/lib/countries";
 import CustomerNotesPanel from "./operations/CustomerNotesPanel";
 import StopDetailPanels, { StopContactInformation } from "./operations/StopDetailPanels";
@@ -33,18 +36,7 @@ type CustomerLocation = LocationDefaults & {
   contactName?:string|null; contactPhone?:string|null; contactEmail?:string|null;
 };
 
-type Commodity = {
-  id: string;
-  name: string;
-  description: string | null;
-  freightClass: string | null;
-  nmfc: string | null;
-  pieceType: string | null;
-  weightLbs: string | null;
-  lengthIn: string | null;
-  widthIn: string | null;
-  heightIn: string | null;
-};
+type Commodity = CatalogCommodity;
 
 type Customer = {
   id: string;
@@ -232,6 +224,7 @@ type QuoteFormQuote = {
   loadReleaseNumber?: string | null;
   additionalReferences?:AdditionalReferences;
 
+  hazmat?:CommodityHazmat|null;
   notes: string | null;
   miles: number | null;
 };
@@ -266,8 +259,9 @@ export default function QuoteForm({
   const [contacts,setContacts]=useState<StopDetails>(quote?.stopDetails??{});
   const [contactRevision,setContactRevision]=useState({origin:0,destination:0});
   const [defaults,setDefaults]=useState<{pickup:ShipmentAccessorial[];delivery:ShipmentAccessorial[]}>({pickup:[],delivery:[]});
-  const [manual,setManual]=useState<Partial<Record<ShipmentAccessorial,boolean>>>(()=>Object.fromEntries((quote?.accessorials??quote?.savedRating?.input.accessorials??[]).map(key=>[key,true])));
-  const selectedAccessorials=shipmentAccessorialGroups().flatMap(group=>group.keys).filter(key=>manual[key]??(defaults.pickup.includes(key)||defaults.delivery.includes(key)));
+  const [hazmat,setHazmat]=useState<CommodityHazmat|null>(quote?.hazmat??null);
+  const [manual,setManual]=useState<Partial<Record<ShipmentAccessorial,boolean>>>(()=>Object.fromEntries((quote?.accessorials??quote?.savedRating?.input.accessorials??[]).filter(key=>key!=="hazmat"||!quote?.hazmat).map(key=>[key,true])));
+  const selectedAccessorials=shipmentAccessorialGroups().flatMap(group=>group.keys).filter(key=>(key==="hazmat"&&!!hazmat)||(manual[key]??(defaults.pickup.includes(key)||defaults.delivery.includes(key))));
   function applyDefaults(location:CustomerLocation,kind:"origin"|"destination"){
     const side=kind==="origin"?"pickup":"delivery";
     setSchedule(old=>applyLocationHours(old,side,location));
@@ -436,6 +430,12 @@ export default function QuoteForm({
     });
   }
 
+  function applyCommodity(item:CatalogCommodity) {
+    const {description,...values}=catalogFreight(item);
+    setFreight(old=>({...calculateDensity({...old,...values,commodity:description}),...(values.freightClass?{freightClass:values.freightClass}:{})}));
+    setHazmat(item.hazmat);
+    invalidateRating();
+  }
   function updateFreightField(field: keyof FreightState, value: string) {
     const nextFreight = {
       ...freight,
@@ -773,7 +773,7 @@ export default function QuoteForm({
         {(["ReadyTime","CloseTime"] as const).map(suffix=>{const key=side+suffix as "pickupReadyTime"|"pickupCloseTime"|"deliveryReadyTime"|"deliveryCloseTime";return <label key={key}>{suffix==="ReadyTime"?"Ready Time":"Close Time"}<input type="time" name={key} value={schedule[key]??""} onChange={e=>setSchedule(old=>({...old,[key]:e.target.value}))}/></label>})}
       </div></section>)}</div>
       <input type="hidden" name="shipmentAccessorialsPresent" value="1"/>
-      <div className="cw-grid-three">{shipmentAccessorialGroups().map(group=><section key={group.group} className="cw-panel"><div className="cw-panel-header"><h2>{group.title}</h2></div><div className="cw-panel-body cw-location-default-accessorials">{group.keys.map(key=><label key={key}><input type="checkbox" name="accessorial" value={key} checked={selectedAccessorials.includes(key)} onChange={e=>{const checked=e.target.checked;setManual(old=>({...old,[key]:checked}));invalidateRating();}}/>{shipmentAccessorialCatalog[key].label}</label>)}</div></section>)}</div>
+      <div className="cw-grid-three">{shipmentAccessorialGroups().map(group=><section key={group.group} className="cw-panel"><div className="cw-panel-header"><h2>{group.title}</h2></div><div className="cw-panel-body cw-location-default-accessorials">{group.keys.map(key=><label key={key}><input type="checkbox" name="accessorial" value={key} checked={selectedAccessorials.includes(key)} aria-disabled={key==="hazmat"&&!!hazmat} onChange={e=>{const checked=e.target.checked;if(key==="hazmat"&&hazmat)return;setManual(old=>({...old,[key]:checked}));invalidateRating();}}/>{shipmentAccessorialCatalog[key].label}</label>)}</div></section>)}</div>
 
       <input name="miles" type="hidden" value={miles} />
 
@@ -910,15 +910,7 @@ export default function QuoteForm({
         className="grid gap-4"
         style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
       >
-        <input
-          name="description"
-          value={freight.commodity}
-          onChange={(event) =>
-            updateFreightField("commodity", event.target.value)
-          }
-          placeholder="Commodity"
-          className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-        />
+        <SavedCommodityPicker name="description" value={freight.commodity} items={selectedCustomer?.commodities??[]} onChange={value=>{updateFreightField("commodity",value);invalidateRating();}} onSelect={applyCommodity}/>
 
         <select
           name="freightClass"
@@ -945,6 +937,8 @@ export default function QuoteForm({
           className="rounded-xl border border-[#D8DCD8] px-4 py-3"
         />
       </div>
+
+      <FreightHazmatFields named value={hazmat} onChange={value=>{setHazmat(value);invalidateRating();}}/>
 
       {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 

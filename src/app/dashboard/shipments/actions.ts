@@ -1,4 +1,5 @@
 "use server";
+import {itemHazmat,recordHazmat,withHazmatAccessorial} from "@/lib/commodity-hazmat";
 import {roadMileage} from "@/lib/road-mileage";
 
 
@@ -153,10 +154,11 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   const {buyRate,sellRate}=pricing;
   const schedule = {...shipmentSchedule(shipment), ...readSchedule(formData), pickupDate, deliveryDate, actualPickup, actualDelivery};
   validateSchedule(schedule);
+  const freight=readFreightItems(formData);
   await prisma.shipment.update({
     where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
-      ...data, ...readFreightItems(formData), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
+      ...data, ...freight, accessorials:withHazmatAccessorial(data.accessorials,freight.freightItems.some(row=>!!row.hazmat)), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: await roadMileage(origin,destination),
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
@@ -241,13 +243,18 @@ export async function updateShipmentSection(id:string,section:"freight"|"pickup"
  const shipment=await prisma.shipment.findUnique({where:{id},include:{quote:true}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  let data:Prisma.ShipmentUpdateInput;
- if(section==="freight"){data={...readFreightItems(form),miles:await roadMileage(recordStop(shipment,"origin"),recordStop(shipment,"destination"))};}
+ if(section==="freight"){
+  const freight=readFreightItems(form);
+  const parsed=savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
+  const previous=storedAccessorials(shipment.accessorials)??(parsed.success?parsed.data.input.accessorials:[]);
+  data={...freight,accessorials:withHazmatAccessorial(previous,freight.freightItems.some(row=>!!row.hazmat)),miles:await roadMileage(recordStop(shipment,"origin"),recordStop(shipment,"destination"))};
+ }
  else {
   if(!["pickup","shipment","delivery"].includes(section))throw new Error("Invalid section.");
   const selected=form.getAll("accessorial").map(k=>{if(!isShipmentAccessorial(k)||shipmentAccessorialCatalog[k].group!==section)throw new Error("Invalid accessorial.");return k;});
   const parsed=savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const previous=storedAccessorials(shipment.accessorials)??(parsed.success?parsed.data.input.accessorials:[]);
-  data={accessorials:[...new Set([...previous.filter(k=>shipmentAccessorialCatalog[k].group!==section),...selected])]};
+  data={accessorials:withHazmatAccessorial([...previous.filter(k=>shipmentAccessorialCatalog[k].group!==section),...selected],Array.isArray(shipment.freightItems)&&shipment.freightItems.length?shipment.freightItems.some(row=>!!itemHazmat(row)):!!recordHazmat(shipment.scheduleDetails))};
  }
  await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...data,activityLogs:{create:{action:"UPDATED",message:"Updated "+(section==="freight"?"items to ship":section+" accessorials")+". Verify carrier pricing if applicable.",userId:session.user.id,customerId:shipment.customerId}}}});
  revalidatePath("/dashboard");

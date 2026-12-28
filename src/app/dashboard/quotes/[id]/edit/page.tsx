@@ -1,3 +1,5 @@
+import {savedCommodityCatalog} from "@/lib/saved-commodity-catalog";
+import {recordHazmat} from "@/lib/commodity-hazmat";
 import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import { storedLocationNotes, storedLocationAccessorials, storedQuoteAccessorials } from "@/lib/location-defaults";
 import { quoteSchedule } from "@/lib/stop-schedule";
@@ -43,17 +45,10 @@ export default async function EditQuotePage({
         },
         orderBy: [{ nickname: "asc" }, { companyName: "asc" }],
       },
-      commodities: {
-        where: {
-          isActive: true,
-        },
-        orderBy: {
-          name: "asc",
-        },
-      },
     },
   });
 
+  const catalog=await savedCommodityCatalog(customersFromDb.map(customer=>customer.id));
   const customers = customersFromDb.map((customer) => ({
     id: customer.id,
     name: customer.name,
@@ -77,18 +72,7 @@ export default async function EditQuotePage({
       contactName:location.contactName, contactPhone:location.contactPhone, contactEmail:location.contactEmail,
       ...storedLocationNotes(location.accessorials),
     })),
-    commodities: customer.commodities.map((commodity) => ({
-      id: commodity.id,
-      name: commodity.name,
-      description: commodity.description,
-      freightClass: commodity.freightClass,
-      nmfc: commodity.nmfc,
-      pieceType: commodity.pieceType,
-      weightLbs: commodity.weightLbs?.toString() || null,
-      lengthIn: commodity.lengthIn?.toString() || null,
-      widthIn: commodity.widthIn?.toString() || null,
-      heightIn: commodity.heightIn?.toString() || null,
-    })),
+    commodities: catalog.filter(item=>item.customerId===customer.id),
   }));
 
   const staffUsers = await prisma.user.findMany({
@@ -161,6 +145,7 @@ export default async function EditQuotePage({
             freightClass: quote.freightClass,
             nmfc: quote.nmfc,
             description: quote.description,
+            hazmat:recordHazmat(quote.scheduleDetails),
 
             shipperReference: quote.shipperReference,
             poNumber: quote.poNumber,

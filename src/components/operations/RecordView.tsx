@@ -1,3 +1,4 @@
+import {hazmatFields,type CommodityHazmat} from "@/lib/commodity-hazmat";
 import type { ReactNode } from "react";
 import { additionalReferenceFields, type AdditionalReferences } from "@/lib/shipment-references";
 import { calculateLinearFeet } from "@/lib/linear-feet";
@@ -125,7 +126,7 @@ export function StopCard({ title, action, children, ...stop }: StopAddress & { t
     {children}
   </Panel>;
 }
-type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown; stackable?: boolean };
+type Freight = { pieces: number | null; pallets: number | null; pieceType: string | null; weightLbs: unknown; freightClass: string | null; nmfc: string | null; description: string | null; miles: number | null; lengthIn?: unknown; widthIn?: unknown; heightIn?: unknown; stackable?: boolean; hazmat?:CommodityHazmat|null };
 export function FreightTable({ freight, rating, selectedAccessorials, bare = false, items }: { freight: Freight; items?: Freight[]; rating: SavedRating | null; selectedAccessorials?: ShipmentAccessorial[] | null; bare?: boolean }) {
   const rows=items?.length?items:[freight];
   const linearFeet=calculateLinearFeet(rows);
@@ -136,9 +137,10 @@ export function FreightTable({ freight, rating, selectedAccessorials, bare = fal
   const cube = hasCube ? dims[0] * dims[1] * dims[2] * Number(freight.pallets) / 1728 : null;
   const pcf = cube && Number(freight.weightLbs) > 0 ? Number(freight.weightLbs) / cube : null;
   const headers = ["Handling Units", "Piece Type", "Pieces", "Total Weight (lbs)", "Description", "NMFC", "Class", "Hazmat", "Cube (ft³)", "PCF", "L (in)", "W (in)", "H (in)"];
-  const valuesFor = (freight:Freight) => {const cube=cubeOf(freight);const pcf=cube&&Number(freight.weightLbs)>0?Number(freight.weightLbs)/cube:null;return [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), (selectedAccessorials ?? rating?.input.accessorials) ? ((selectedAccessorials ?? rating?.input.accessorials)?.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];};
+  const valuesFor = (freight:Freight) => {const cube=cubeOf(freight);const pcf=cube&&Number(freight.weightLbs)>0?Number(freight.weightLbs)/cube:null;return [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), freight.hazmat ? "Yes" : freight.hazmat===null ? "No" : (selectedAccessorials ?? rating?.input.accessorials) ? ((selectedAccessorials ?? rating?.input.accessorials)?.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];};
   const content = <>
     <div className="cw-table-scroll"><table className="cw-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,j)=><tr key={j}>{valuesFor(row).map((v,i)=><td key={headers[i]}>{v}</td>)}</tr>)}</tbody></table></div>
+    {rows.map((row,index)=>row.hazmat&&<div key={index} className="mt-3 rounded-lg border border-[#D8DCD8] p-3"><h3 className="mb-2 font-semibold">Line Item {index+1} — Hazmat Details</h3><Fields columns={3} items={hazmatFields.map(({key,label})=>[label,display(row.hazmat?.[key])])}/></div>)}
     <div className="cw-freight-summary"><Fields columns={4} items={[["Total Handling Units", display(freight.pallets)], ["Total Pieces", display(freight.pieces)], ["Total Weight (lbs)", display(freight.weightLbs)], ["Linear Feet", display(linearFeet)], ["Total PCF", totalCube && Number(freight.weightLbs)>0 ? (Number(freight.weightLbs)/totalCube).toFixed(2) : "—"], ["Units", "in/lbs"], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"], ["Stackable", <input type="checkbox" aria-label="Stackable" checked={freight.stackable===true} readOnly disabled/>]]} /></div>
   </>;
   return bare ? content : <Panel title="Items to Ship" icon="freight">{content}</Panel>;

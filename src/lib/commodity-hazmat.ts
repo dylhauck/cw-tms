@@ -45,3 +45,28 @@ export function readCommodityHazmat(form:FormData):CommodityHazmat|null|undefine
 export function commodityHazmatMetadata(commodityId:string,details:CommodityHazmat|null):Prisma.InputJsonObject {
   return {kind:"commodity-hazmat",commodityId,hazmat:details?{...details}:null};
 }
+
+export type CatalogCommodity = {id:string;customerId:string;name:string;description:string|null;freightClass:string|null;nmfc:string|null;pieceType:string|null;weightLbs:string|null;lengthIn:string|null;widthIn:string|null;heightIn:string|null;hazmat:CommodityHazmat|null};
+export function storedHazmatDetails(value:unknown):CommodityHazmat|null {
+  return storedCommodityHazmat({kind:"commodity-hazmat",hazmat:value});
+}
+export function recordHazmat(details:unknown):CommodityHazmat|null {
+  return details&&typeof details==="object"&&!Array.isArray(details)?storedHazmatDetails((details as Record<string,unknown>).commodityHazmat):null;
+}
+export function itemHazmat(row:unknown):CommodityHazmat|null {
+  return row&&typeof row==="object"&&!Array.isArray(row)?storedHazmatDetails((row as Record<string,unknown>).hazmat):null;
+}
+export function validateItemHazmat(value:unknown):CommodityHazmat|null {
+  if(value===null)return null;
+  const details=storedHazmatDetails(value);
+  if(!details)throw new Error("Invalid hazmat details.");
+  const form=new FormData();form.set("hazmatFieldsPresent","1");form.set("hazmat","on");
+  for(const {key} of hazmatFields)form.set(key,details[key]);
+  return readCommodityHazmat(form)??null;
+}
+export function withHazmatAccessorial<T extends string>(selected:readonly T[],hasHazmat:boolean):(T|"hazmat")[] {
+  return [...new Set<T|"hazmat">([...selected,...(hasHazmat?["hazmat" as const]:[])])];
+}
+export function catalogFreight(item:CatalogCommodity) {
+  return {description:item.description||item.name,freightClass:item.freightClass??"",nmfc:item.nmfc??"",pieceType:item.pieceType??"",weightLbs:item.weightLbs??"",lengthIn:item.lengthIn??"",widthIn:item.widthIn??"",heightIn:item.heightIn??""};
+}
