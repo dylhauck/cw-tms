@@ -1,3 +1,5 @@
+import {commodityHazmatWhere,storedCommodityHazmat} from "@/lib/commodity-hazmat";
+import CommodityHazmatFields from "@/components/operations/CommodityHazmatFields";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -18,6 +20,8 @@ export default async function EditCustomerCommodityPage({
   });
   if (!commodity) notFound();
   const customer = commodity.customer;
+  const hazmatLog=await prisma.activityLog.findFirst({where:commodityHazmatWhere(customer.id,commodity.id),orderBy:[{createdAt:"desc"},{id:"desc"}],select:{metadata:true}});
+  const hazmat=storedCommodityHazmat(hazmatLog?.metadata);
   const updateCommodity = updateCustomerCommodity.bind(null, customer.id, commodity.id);
 
   return (
@@ -116,6 +120,8 @@ export default async function EditCustomerCommodityPage({
               className="rounded-xl border border-[#D8DCD8] px-4 py-3"
             />
           </div>
+
+          <CommodityHazmatFields initial={hazmat}/>
 
           <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
             <a

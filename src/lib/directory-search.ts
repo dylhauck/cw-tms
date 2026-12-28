@@ -38,3 +38,10 @@ export function commodityDirectoryWhere(customerId: string, description: string,
     ...(nmfc ? [{ nmfc: contains(nmfc) }] : []),
   ] };
 }
+
+export function internalStaffDirectoryWhere(q: string): Prisma.UserWhereInput {
+  return { userType: "STAFF", AND: directorySearch(q).map(term => ({ OR: [
+    { firstName: contains(term) }, { lastName: contains(term) }, { title: contains(term) },
+    { email: contains(term) }, { officePhone: contains(term) }, { mobilePhone: contains(term) },
+  ] })) };
+}

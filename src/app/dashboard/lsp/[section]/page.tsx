@@ -1,3 +1,5 @@
+import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
+import { directoryQuery, directoryPage, internalStaffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 
@@ -9,13 +11,18 @@ const sections: Record<string, string> = {
   "workflow-automation": "Workflow Automation",
 };
 
-export default async function LspSectionPage({ params }: { params: Promise<{ section: string }> }) {
+export default async function LspSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<DirectoryParams> }) {
   const { section } = await params;
   if (!Object.hasOwn(sections, section)) notFound();
   const title = sections[section];
+  const query=await searchParams;
+  const q=directoryQuery(query,"q");
+  const where=internalStaffDirectoryWhere(q);
+  const total=section==="staff"?await prisma.user.count({where}):0;
+  const pagination=directoryPage(query,total);
   const staff = section === "staff" ? await prisma.user.findMany({
-    where: { userType: "STAFF" },
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    where, skip:pagination.skip,take:pagination.take,
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, {id:"asc"}],
     select: { id: true, firstName: true, lastName: true, title: true, email: true, officePhone: true, mobilePhone: true, isActive: true },
   }) : null;
 
@@ -25,10 +32,11 @@ export default async function LspSectionPage({ params }: { params: Promise<{ sec
       <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">{title}</h1>
       {staff && <p className="mt-3 text-lg text-[#5F6B66]">Internal CW staff directory.</p>}
     </div>
+    {staff && <DirectoryFilters href="/dashboard/lsp/staff" fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, title, email, or phone"}]}/>}
     <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
         <h2 className="text-xl font-bold">{title}</h2>
-        {staff && <span className="text-sm text-[#5F6B66]">{staff.length} total</span>}
+        {staff && <span className="text-sm text-[#5F6B66]">{total} total</span>}
       </div>
       {staff ? <>
         <div className="cw-table-scroll">
@@ -41,6 +49,7 @@ export default async function LspSectionPage({ params }: { params: Promise<{ sec
           </table>
         </div>
         {!staff.length && <p className="p-8 text-center text-[#5F6B66]">No staff found.</p>}
+        <DirectoryPagination href="/dashboard/lsp/staff" filters={{q}} {...pagination}/>
       </> : <div className="p-6 text-sm text-[#5F6B66]">No records available.</div>}
     </section>
   </div>;

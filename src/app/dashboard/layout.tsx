@@ -17,10 +17,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <Link href="/dashboard" className="cw-brand">CW Worldwide, Inc.</Link>
       <DashboardNav />
       <div className="cw-user">
-        <form action="/dashboard/shipments" method="get" className="cw-header-search" role="search" aria-label="Quick shipment search">
+        <form action="/dashboard/shipments" method="get" className="cw-header-search" role="search" aria-label="Quick TMS search">
           <input type="hidden" name="status" value="all"/>
-          <input type="search" name="q" aria-label="Search shipment number, reference or company" placeholder="Search shipments..." required/>
-          <button type="submit" aria-label="Search shipments"><Search size={16} aria-hidden="true"/></button>
+          <input type="hidden" name="global" value="1"/>
+          <input type="search" name="q" aria-label="Search shipments, customers and staff" placeholder="Search shipments, customers, staff..." maxLength={200} required/>
+          <button type="submit" aria-label="Search TMS"><Search size={16} aria-hidden="true"/></button>
         </form>
         <LogoutButton />
       </div>

@@ -1,3 +1,4 @@
+import GlobalDirectoryMatches from "@/components/operations/GlobalDirectoryMatches";
 import ShipmentResultsTable, { type ShipmentResultRow } from "@/components/operations/ShipmentResultsTable";
 
 import { prisma } from "@/lib/prisma";
@@ -46,7 +47,7 @@ const statusLabels: Record<string, string> = {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchFilters & StatusQuery & { status?: string; stage?: string; queue?: string }>;
+  searchParams: Promise<SearchFilters & StatusQuery & { status?: string; stage?: string; queue?: string; global?: string }>;
 }) {
   const params = await searchParams;
   const priorQueue = operationQueue(params.queue);
@@ -136,6 +137,7 @@ export default async function ShipmentsPage({
 
       {stageKey === "billing-candidates" && <p className="mb-4 text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
       {selected && selected.services.length === 0 && <p className="mb-4 text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
+      {params.global==="1" && typeof params.q==="string" && params.q.trim() && <GlobalDirectoryMatches query={params.q.trim().slice(0,200)}/>}
       <RecordSearchFilters key={recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",")} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??""}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
 
       <div className="cw-shipment-results-panel border border-[#D8DCD8] bg-white shadow-sm overflow-hidden">

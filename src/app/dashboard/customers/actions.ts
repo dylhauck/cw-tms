@@ -10,6 +10,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readLocationDefaults, readLocationRole } from "@/lib/location-defaults";
 import { readCustomerNotes,customerNotesActivity } from "@/lib/customer-notes";
+import {readCommodityHazmat,commodityHazmatMetadata} from "@/lib/commodity-hazmat";
 
 function cleanValue(value: FormDataEntryValue | null) {
   const stringValue = value?.toString().trim();
@@ -376,6 +377,7 @@ export async function createCustomerCommodity(
   const session = await requireStaffSession();
 
   const description = cleanValue(formData.get("description"));
+  const hazmat=readCommodityHazmat(formData);
 
   if (!description) {
     throw new Error("Commodity description is required.");
@@ -391,7 +393,8 @@ export async function createCustomerCommodity(
     throw new Error("Customer not found.");
   }
 
-  const commodity = await prisma.commodity.create({
+  await prisma.$transaction(async tx=>{
+  const commodity = await tx.commodity.create({
     data: {
       customerId,
       name: description,
@@ -406,13 +409,15 @@ export async function createCustomerCommodity(
     },
   });
 
-  await prisma.activityLog.create({
+  await tx.activityLog.create({
     data: {
       action: "CREATED",
       message: `${session.user.name} added saved commodity ${commodity.name} to ${customer.name}.`,
       userId: session.user.id,
       customerId,
+      ...(hazmat!==undefined?{metadata:commodityHazmatMetadata(commodity.id,hazmat)}:{}),
     },
+  });
   });
 
   redirect(`/dashboard/customers/${customerId}`);
@@ -426,6 +431,7 @@ export async function updateCustomerCommodity(customerId: string, commodityId: s
   }
 
   const description = cleanValue(formData.get("description"));
+  const hazmat=readCommodityHazmat(formData);
   if (!description) throw new Error("Commodity description is required.");
   const pieceType = cleanPieceType(formData.get("pieceType"));
   if (pieceType && !Object.values(PieceType).includes(pieceType)) throw new Error("Select a valid piece type.");
@@ -455,6 +461,7 @@ export async function updateCustomerCommodity(customerId: string, commodityId: s
       message: `${session.user.name} updated saved commodity ${description} for ${commodity.customer.name}.`,
       userId: session.user.id,
       customerId,
+      ...(hazmat!==undefined?{metadata:commodityHazmatMetadata(commodityId,hazmat)}:{}),
     } });
   });
 

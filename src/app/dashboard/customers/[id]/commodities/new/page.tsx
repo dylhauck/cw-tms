@@ -1,3 +1,4 @@
+import CommodityHazmatFields from "@/components/operations/CommodityHazmatFields";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -121,6 +122,8 @@ export default async function NewCustomerCommodityPage({
               className="rounded-xl border border-[#D8DCD8] px-4 py-3"
             />
           </div>
+
+          <CommodityHazmatFields/>
 
           <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
             <a
