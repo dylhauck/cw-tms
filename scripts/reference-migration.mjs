@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { Client } from "pg";
+import { migrationDatabaseUrl } from "./migration-database-url.mjs";
 
 // Only deploy reviewed, additive SQL. Prisma deploy applies every pending
 // migration, so validate the entire pending set before invoking it.
@@ -14,10 +15,11 @@ async function reviewedMigrationPending(target, expected, prerequisites = {}) {
     if (sql !== expectedSql) throw new Error("Migration differs from reviewed additive SQL: " + name);
   }
   const folders = (await readdir("prisma/migrations", { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name);
-  const url = new URL(process.env.DATABASE_URL);
+  const connectionString = migrationDatabaseUrl(process.env.DATABASE_URL);
+  const url = new URL(connectionString);
   const schema = url.searchParams.get("schema") || "public";
   const quoted = '"' + schema.replaceAll('"', '""') + '"';
-  const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000, query_timeout: 15000 });
+  const client = new Client({ connectionString, connectionTimeoutMillis: 15000, query_timeout: 15000 });
   let rows;
   try {
     await client.connect();
