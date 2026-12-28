@@ -46,7 +46,7 @@ export function insuranceStatus(policy:CarrierPolicy,today=new Date().toISOStrin
  return "Within recorded dates";
 }
 export function carrierDirectoryWhere(q:string,status:string):Prisma.CarrierWhereInput{
- const terms=q.trim().split(/\s+/).filter(Boolean);
+ const terms=q.trim().replace(/\b(?:MC|US\s*DOT|DOT)\s*[-:#]?\s*(?=\d)/gi,"").split(/\s+/).filter(Boolean);
  const contains=(v:string)=>({contains:v,mode:"insensitive" as const});
  return {...(status==="active"?{isActive:true}:status==="inactive"?{isActive:false}:{}),AND:terms.map(term=>{
  const normalized=term.replace(/^(?:MC|USDOT|DOT)[-:]?/i,"");

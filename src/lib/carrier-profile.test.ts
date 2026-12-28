@@ -9,6 +9,8 @@ test("carrier identity supports all modes, manual entry and normalized identifie
  assert.equal(carrierIdentitySchema.safeParse({...base,website:"javascript:alert(1)"}).success,false);
  assert.equal(safeLink("https://example.com/doc"),true);
  assert.equal(carrierDirectoryWhere("ABC","active").isActive,true);
+ assert.deepEqual(carrierDirectoryWhere("MC # 123",""),carrierDirectoryWhere("123",""));
+ assert.deepEqual(carrierDirectoryWhere("USDOT 456",""),carrierDirectoryWhere("456",""));
 });
 test("carrier details round trip in existing metadata",()=>{
  const details=emptyCarrierDetails();details.services=["LTL","Air"];details.notes="Internal";details.contacts=[{name:"Dispatch",role:"Dispatch",email:"",phone:"",mobile:"",notes:""}];
