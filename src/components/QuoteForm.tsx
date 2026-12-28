@@ -566,7 +566,7 @@ export default function QuoteForm({
           <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={quote?.shipperReference || ""} /></label>
           <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={quote?.poNumber || ""} /></label>
           <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={quote?.loadReleaseNumber || ""} /></label>
-          {additionalReferenceFields.map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={quote?.additionalReferences?.[key]??""}/></label>)}
+          {additionalReferenceFields.filter(({key})=>key!=="tariff").map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={quote?.additionalReferences?.[key]??""}/></label>)}
         </div>
       </section>
 
@@ -959,6 +959,7 @@ export default function QuoteForm({
 
       <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>
+        <label className="cw-tariff-pricing-field">CW Worldwide, Inc. — Tariff<input name="tariff" maxLength={150} defaultValue={quote?.additionalReferences?.tariff??""} placeholder="Tariff"/></label>
       </div>
 
       <div

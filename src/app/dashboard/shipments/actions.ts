@@ -216,7 +216,7 @@ export async function updateShipmentPricing(id:string,form:FormData){
  const shipment=await prisma.shipment.findUnique({where:{id}});
  if(!shipment||shipment.status==="CANCELLED"||shipment.updatedAt.toISOString()!==form.get("version"))throw new Error("Shipment changed or cannot be edited.");
  const pricing=readPricing(form);
- await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...pricing,margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,activityLogs:{create:{action:"UPDATED",message:"Updated shipment pricing.",userId:session.user.id,customerId:shipment.customerId}}}});
+ await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...pricing,scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,form),margin:pricing.buyRate!==null&&pricing.sellRate!==null?new Prisma.Decimal(pricing.sellRate).minus(pricing.buyRate):null,activityLogs:{create:{action:"UPDATED",message:"Updated shipment pricing.",userId:session.user.id,customerId:shipment.customerId}}}});
  revalidatePath("/dashboard");
   revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
 }

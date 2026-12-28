@@ -56,7 +56,7 @@ export function ShipmentReferences({ additionalReferences, shipperReference, poN
         ["Shipper Reference", display(shipperReference)],
         ["Purchase Order", display(poNumber)],
         ["Load Release Number", display(loadReleaseNumber)],
-        ...additionalReferenceFields.filter(({key})=>additionalReferences?.[key]).map(({key,label})=>[label,display(additionalReferences?.[key])] as [string,string]),
+        ...additionalReferenceFields.filter(({key})=>key!=="tariff"&&additionalReferences?.[key]).map(({key,label})=>[label,display(additionalReferences?.[key])] as [string,string]),
         ["Quote Number", display(quoteNumber)],
         ["Quote Expiration Date", display(expirationDate)],
         ...(declaredValue != null && declaredValue !== "" ? [["Declared Value", Number(declaredValue).toLocaleString("en-US",{style:"currency",currency:"USD"})] as [string,string]] : []),
@@ -135,11 +135,11 @@ export function FreightTable({ freight, rating, selectedAccessorials, bare = fal
   const hasCube = dims.every(n => Number.isFinite(n) && n > 0) && Number(freight.pallets) > 0;
   const cube = hasCube ? dims[0] * dims[1] * dims[2] * Number(freight.pallets) / 1728 : null;
   const pcf = cube && Number(freight.weightLbs) > 0 ? Number(freight.weightLbs) / cube : null;
-  const headers = ["Handling units", "Piece type", "Pieces", "Total weight (lb)", "Description", "NMFC", "Class", "Hazmat", "Cube (ft³)", "PCF", "L (in)", "W (in)", "H (in)"];
+  const headers = ["Handling Units", "Piece Type", "Pieces", "Total Weight (lbs)", "Description", "NMFC", "Class", "Hazmat", "Cube (ft³)", "PCF", "L (in)", "W (in)", "H (in)"];
   const valuesFor = (freight:Freight) => {const cube=cubeOf(freight);const pcf=cube&&Number(freight.weightLbs)>0?Number(freight.weightLbs)/cube:null;return [display(freight.pallets), display(freight.pieceType?.replaceAll("_", " ")), display(freight.pieces), display(freight.weightLbs), display(freight.description), display(freight.nmfc), display(freight.freightClass), (selectedAccessorials ?? rating?.input.accessorials) ? ((selectedAccessorials ?? rating?.input.accessorials)?.includes("hazmat") ? "Yes" : "No") : "—", cube === null ? "—" : cube.toFixed(2), pcf === null ? "—" : pcf.toFixed(2), display(freight.lengthIn), display(freight.widthIn), display(freight.heightIn)];};
   const content = <>
     <div className="cw-table-scroll"><table className="cw-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row,j)=><tr key={j}>{valuesFor(row).map((v,i)=><td key={headers[i]}>{v}</td>)}</tr>)}</tbody></table></div>
-    <div className="cw-freight-summary"><Fields columns={4} items={[["Total handling units", display(freight.pallets)], ["Total pieces", display(freight.pieces)], ["Total weight (lb)", display(freight.weightLbs)], ["Linear Feet", display(linearFeet)], ["Total PCF", totalCube && Number(freight.weightLbs)>0 ? (Number(freight.weightLbs)/totalCube).toFixed(2) : "—"], ["Units", "in/lbs"], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"], ["Stackable", <input type="checkbox" aria-label="Stackable" checked={freight.stackable===true} readOnly disabled/>]]} /></div>
+    <div className="cw-freight-summary"><Fields columns={4} items={[["Total Handling Units", display(freight.pallets)], ["Total Pieces", display(freight.pieces)], ["Total Weight (lbs)", display(freight.weightLbs)], ["Linear Feet", display(linearFeet)], ["Total PCF", totalCube && Number(freight.weightLbs)>0 ? (Number(freight.weightLbs)/totalCube).toFixed(2) : "—"], ["Units", "in/lbs"], ["Mileage", freight.miles === null ? "—" : freight.miles + " mi"], ["Stackable", <input type="checkbox" aria-label="Stackable" checked={freight.stackable===true} readOnly disabled/>]]} /></div>
   </>;
   return bare ? content : <Panel title="Items to Ship" icon="freight">{content}</Panel>;
 }
@@ -150,8 +150,8 @@ export function AccessorialPanels({ rating, selectedAccessorials }: { rating: Sa
     {group.keys.length ? <div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys).map(column => <ul className="cw-accessorial-list" key={column[0]}>{column.map(k => <li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul>)}</div> : <p className="cw-muted">{rating || selectedAccessorials ? "None selected" : "Not recorded"}</p>}
   </Panel>)}</div>;
 }
-export function PricingPanel({ carrier, rating, buy, sell, action, addressChanged = false, freightChanged = false }: {
-  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; action?: ReactNode; addressChanged?: boolean; freightChanged?: boolean;
+export function PricingPanel({ carrier, rating, buy, sell, tariff, action, addressChanged = false, freightChanged = false }: {
+  carrier?: string | null; rating: SavedRating | null; buy: unknown; sell: unknown; tariff?:string; action?: ReactNode; addressChanged?: boolean; freightChanged?: boolean;
 }) {
   const rate = rating?.rate;
   const charges = rate && !addressChanged && !freightChanged && buy !== null && buy !== undefined && Math.round(Number(buy) * 100) === Math.round(Number(rate.buyRate) * 100) ? rate.charges : [];
@@ -159,7 +159,7 @@ export function PricingPanel({ carrier, rating, buy, sell, action, addressChange
     {(addressChanged || freightChanged) && <p className="cw-alert cw-address-rate-warning">Shipment details differ from the original carrier quote. Verify the rate before tendering.</p>}
     <div className="cw-pricing-layout">
       <div className="cw-carrier-summary"><h3><Truck size={21} />{carrier || (!freightChanged && rate?.carrier) || "Carrier not assigned"}</h3>
-        <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", charges.length ? "Carrier API" : "Manual entry / review"]]} />
+        <Fields columns={1} items={[["Service level", rate?.service || "—"], ["API quote number", rate?.quoteNumber || "—"], ["Advertised transit", rate?.transit || "—"], ["Rate source", charges.length ? "Carrier API" : "Manual entry / review"], ["CW Worldwide, Inc.", tariff || "—"]]} />
       </div>
       <div className="cw-table-scroll"><table className="cw-table cw-pricing-table"><thead><tr><th>Charge</th><th className="cw-number">Buy</th><th className="cw-number">Sell</th></tr></thead>
         <tbody>{charges.length ? charges.map((charge, index) => <tr key={index}><td>{charge.description || charge.code}</td><td className="cw-number">{money(charge.amount)}</td><td className="cw-number">—</td></tr>) : <tr><td>Rate total (not itemized)</td><td className="cw-number">{money(buy)}</td><td className="cw-number">—</td></tr>}

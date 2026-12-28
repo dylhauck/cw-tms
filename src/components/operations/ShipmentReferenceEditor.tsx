@@ -65,7 +65,7 @@ export default function ShipmentReferenceEditor({ saveAction, editProNumber = tr
           <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={references.shipperReference || ""} /></label>
           <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={references.poNumber || ""} /></label>
           <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={references.loadReleaseNumber || ""} /></label>
-          {additionalReferenceFields.map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={references.additionalReferences?.[key]??""}/></label>)}
+          {additionalReferenceFields.filter(({key})=>key!=="tariff").map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={references.additionalReferences?.[key]??""}/></label>)}
         </div>
         <div className="cw-reference-edit-readonly cw-reference-inputs">
           <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={references.quoteNumber || ""} /></label>

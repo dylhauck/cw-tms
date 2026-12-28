@@ -76,3 +76,12 @@ test("shipment search URLs preserve the advanced panel preference",()=>{
   assert.equal(recordFilterHref("/dashboard/shipments",{advanced:"shown"}),"/dashboard/shipments?advanced=shown");
   assert.equal(recordFilterHref("/dashboard/quotes",{advanced:"hidden"}),"/dashboard/quotes");
 });
+
+test("ABF tariff defaults to the configured name and remains searchable",()=>{
+  const record={status:"BOOKED",customerId:"c",customer:{name:"Customer"},createdAt:new Date("2026-12-23"),assignedToId:null,assignedTo:null,carrierNameOverride:null,carrier:{name:"ABF Freight, Inc.",scac:"ABFS"},scheduleDetails:null};
+  assert.equal(matchesRecordFilters(record,{tariff:"3PL - CW Worldwide, Inc. - ABFS"}),true);
+  assert.equal(matchesRecordFilters(record,{q:"ABFS"}),true);
+  assert.equal(matchesRecordFilters({...record,carrier:{name:"Other",scac:"OTHR"}},{tariff:"ABFS"}),false);
+  const form=new FormData();form.set("tariff","Custom ABF tariff");
+  assert.equal(matchesRecordFilters({...record,scheduleDetails:withAdditionalReferences({},undefined,form)},{tariff:"Custom ABF"}),true);
+});

@@ -6,7 +6,7 @@ import { quoteSchedule, shipmentSchedule } from "@/lib/stop-schedule";
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { effectiveCarrierReference, carrierDisplayName, storedAdditionalReferences } from "@/lib/shipment-references";
+import { effectiveCarrierReference, carrierDisplayName, storedAdditionalReferences, shipmentTariff } from "@/lib/shipment-references";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
@@ -66,7 +66,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
     <StopSchedulePanels details={quote.shipment ? shipmentSchedule(quote.shipment) : quoteSchedule(quote.scheduleDetails, rating ? {pickupDate:rating.input.pickupDate,deliveryDate:rating.rate.deliveryDate,transit:rating.rate.transit} : undefined)} saveAction={editable ? updateQuoteSchedule.bind(null,quote.id) : undefined}/>
     <AccessorialPanels rating={rating} />
     <div id="freight"><FreightTable freight={quote} rating={rating} /></div>
-    <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
+    <div id="pricing"><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} tariff={shipmentTariff(quote.shipment??quote)} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
     <div id="activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={quote.activityLogs} /></Panel></div>
     <RecordFooter createdAt={quote.createdAt} updatedAt={quote.updatedAt} />
   </div>;

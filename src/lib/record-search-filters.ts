@@ -1,5 +1,5 @@
 import { serviceLevelCatalog } from "./service-levels";
-import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference } from "./shipment-references";
+import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference, shipmentTariff } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags } from "./operations-queues";
 import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
@@ -31,7 +31,7 @@ type SearchRecord = {
   id?:string; shipmentNumber?:string; quoteNumber?:string; quoteId?:string|null; originName?:string|null; destinationName?:string|null; originZip?:string|null; destinationZip?:string|null;
   proNumber?:string|null; poNumber?:string|null; shipperReference?:string|null; bolNumber?:string|null; trackingNumber?:string|null; loadReleaseNumber?:string|null; linehaulPickupNumber?:string|null; containerNumber?:string|null;
   assignedToId: string | null; assignedTo: { firstName:string; lastName:string } | null;
-  carrierNameOverride: string | null; carrier: { name:string } | null;
+  carrierNameOverride: string | null; carrier: { name:string; scac?:string|null } | null;
   scheduleDetails: unknown; carrierQuoteNumberOverride?:string|null; carrierRateDetails?: unknown; quote?: { carrierRateDetails:unknown; quoteNumber?:string; carrierQuoteNumberOverride?:string|null } | null; accessorials?:unknown;
 };
 type ShipmentRecord = SearchRecord & Parameters<typeof matchesOperationQueue>[1];
@@ -69,12 +69,14 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
   if(!contains(filters.originCompany,record.originName)||!contains(filters.originZip,record.originZip)||!contains(filters.destinationCompany,record.destinationName)||!contains(filters.destinationZip,record.destinationZip)) return false;
   if(!contains(filters.pro,record.proNumber)||!contains(filters.po,record.poNumber)||!contains(filters.shipperRef,record.shipperReference)) return false;
   const extra=storedAdditionalReferences(record.scheduleDetails);
-  if(!contains(filters.tariff,extra.tariff)) return false;
+  const tariff=shipmentTariff(record);
+  if(!contains(filters.tariff,tariff)) return false;
   const carrierQuoteNumber=effectiveCarrierReference(record.carrierQuoteNumberOverride??record.quote?.carrierQuoteNumberOverride,rating(record)?.rate.quoteNumber);
   const references:Record<string,(string|null|undefined)[]> = Object.assign(Object.create(null) as Record<string,(string|null|undefined)[]>, {
     shipment:[record.shipmentNumber,record.quoteNumber,record.quote?.quoteNumber],
     quote:[record.quoteNumber,record.quote?.quoteNumber,carrierQuoteNumber],
     ...Object.fromEntries(additionalReferenceFields.map(({key})=>[key,[extra[key]]])),
+    tariff:[tariff],
     pro:[record.proNumber], po:[record.poNumber], shipper:[record.shipperReference], bol:[record.bolNumber],
     tracking:[record.trackingNumber], release:[record.loadReleaseNumber], pickup:[record.linehaulPickupNumber], container:[record.containerNumber],
   });

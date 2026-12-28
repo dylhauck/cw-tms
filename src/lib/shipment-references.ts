@@ -98,3 +98,13 @@ export function readDeclaredValue(form: FormData) {
  if (typeof value !== "string" || (value !== "" && !/^\d{1,10}(\.\d{1,2})?$/.test(value))) throw new Error("Enter a valid declared value.");
  return {declaredValue: value || null};
 }
+
+// Tariff is pricing metadata. Keep its existing storage for backwards compatibility.
+// Only ABF's default is configured; do not invent tariffs for other carriers.
+export function shipmentTariff(record:{scheduleDetails:unknown;carrierNameOverride?:string|null;carrier?:{name:string;scac?:string|null}|null}) {
+  const saved=storedAdditionalReferences(record.scheduleDetails).tariff;
+  if(saved)return saved;
+  const name=carrierDisplayName(record).trim();
+  const scac=record.carrierNameOverride==null?record.carrier?.scac?.trim().toUpperCase():undefined;
+  return scac==="ABFS"||(!scac&&/^ABF Freight(?:,? Inc\.?)?$/i.test(name))?"3PL - CW Worldwide, Inc. - ABFS":"";
+}
