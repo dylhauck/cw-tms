@@ -1,10 +1,18 @@
+import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
+import { directoryQuery, directoryPage, staffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-export default async function CustomerStaffPage() {
+export default async function CustomerStaffPage({ searchParams }: { searchParams: Promise<DirectoryParams> }) {
+  const params = await searchParams;
+  const q = directoryQuery(params, "q");
+  const where = staffDirectoryWhere(q);
+  const total = await prisma.user.count({ where });
+  const pagination = directoryPage(params, total);
+  const href = "/dashboard/customers/staff";
   const staff = await prisma.user.findMany({
-    where: { userType: "CUSTOMER", customerId: { not: null } },
-    orderBy: [{ customer: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }],
+    where, skip: pagination.skip, take: pagination.take,
+    orderBy: [{ customer: { name: "asc" } }, { lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     select: {
       id: true, firstName: true, lastName: true, title: true, email: true,
       officePhone: true, mobilePhone: true, isActive: true,
@@ -22,10 +30,11 @@ export default async function CustomerStaffPage() {
       <Link href="/dashboard/customers" className="cw-secondary">Companies</Link>
       <Link href="/dashboard/customers/staff/new" className="cw-primary">Create New Staff</Link>
     </div>
+    <DirectoryFilters href={href} fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, company, title, email, or phone"}]} />
     <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
         <h2 className="text-xl font-bold">Customer Staff</h2>
-        <span className="text-sm text-[#5F6B66]">{staff.length} total</span>
+        <span className="text-sm text-[#5F6B66]">{total} total</span>
       </div>
       <div className="cw-table-scroll">
         <table className="cw-table cw-record-list-table">
@@ -40,7 +49,8 @@ export default async function CustomerStaffPage() {
           </tr>)}</tbody>
         </table>
       </div>
-      {!staff.length && <p className="p-8 text-center text-[#5F6B66]">No customer staff found.</p>}
+      {!staff.length && <p className="p-8 text-center text-[#5F6B66]">{q ? "No matching staff. Try a different search or clear the filters." : "No customer staff found."}</p>}
+      <DirectoryPagination href={href} filters={{q}} {...pagination}/>
     </section>
   </div>;
 }

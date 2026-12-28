@@ -1,20 +1,22 @@
+import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
+import { directoryQuery, directoryPage, companyDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
 import { Building2, Mail, MapPin, Phone, Plus } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<DirectoryParams> }) {
+  const params = await searchParams;
+  const q = directoryQuery(params, "q");
+  const where = companyDirectoryWhere(q);
+  const total = await prisma.customer.count({ where });
+  const pagination = directoryPage(params, total);
   const customers = await prisma.customer.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      users: true,
-      quotes: true,
-      shipments: true,
-      documents: true,
-    },
+    where, skip: pagination.skip, take: pagination.take,
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    include: { _count: { select: { users: true, quotes: true, shipments: true, documents: true } } },
   });
+  const href = "/dashboard/customers";
 
   return (
     <div>
@@ -41,6 +43,8 @@ export default async function CustomersPage() {
         </Link>
       </div>
 
+      <DirectoryFilters href={href} fields={[{name:"q",label:"Search Customers",value:q,placeholder:"Company name, email, phone, or address"}]} />
+
       {customers.length === 0 ? (
         <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
           <div className="border-b border-[#D8DCD8] px-6 py-5">
@@ -55,22 +59,20 @@ export default async function CustomersPage() {
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-[#111111]">
-              No customers yet
+              {q ? "No matching customers" : "No customers yet"}
             </h3>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-[#5F6B66]">
-              Customers will appear here once they are added to the TMS. Each
-              customer can have users, quotes, shipments, documents, invoices,
-              and payment history.
+              {q ? "Try a different search or clear the filters." : "Customers will appear here once they are added to the TMS."}
             </p>
 
-            <Link
+            {!q && <Link
               href="/dashboard/customers/new"
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
             >
               <Plus size={18} />
               Add First Customer
-            </Link>
+            </Link>}
           </div>
         </div>
       ) : (
@@ -78,7 +80,7 @@ export default async function CustomersPage() {
           <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
             <h2 className="text-xl font-bold text-[#111111]">All Customers</h2>
             <p className="text-sm font-semibold text-[#5F6B66]">
-              {customers.length} total
+              {total} total
             </p>
           </div>
 
@@ -139,7 +141,7 @@ export default async function CustomersPage() {
                     <div className="grid w-full max-w-[352px] shrink-0 grid-cols-4 gap-3 text-center lg:w-[352px]">
                       <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
-                          {customer.users.length}
+                          {customer._count.users}
                         </p>
                         <p className="mt-1 text-xs font-semibold text-[#5F6B66]">
                           Users
@@ -148,7 +150,7 @@ export default async function CustomersPage() {
 
                       <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
-                          {customer.quotes.length}
+                          {customer._count.quotes}
                         </p>
                         <p className="mt-1 text-xs font-semibold text-[#5F6B66]">
                           Quotes
@@ -157,7 +159,7 @@ export default async function CustomersPage() {
 
                       <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
-                          {customer.shipments.length}
+                          {customer._count.shipments}
                         </p>
                         <p className="mt-1 text-xs font-semibold text-[#5F6B66]">
                           Shipments
@@ -166,7 +168,7 @@ export default async function CustomersPage() {
 
                       <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
-                          {customer.documents.length}
+                          {customer._count.documents}
                         </p>
                         <p className="mt-1 text-xs font-semibold text-[#5F6B66]">
                           Docs
@@ -178,6 +180,7 @@ export default async function CustomersPage() {
               );
             })}
           </div>
+          <DirectoryPagination href={href} filters={{q}} {...pagination} />
         </div>
       )}
     </div>

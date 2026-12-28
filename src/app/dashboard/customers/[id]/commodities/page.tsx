@@ -1,3 +1,5 @@
+import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
+import { directoryQuery, directoryPage, commodityDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Package, Plus } from "lucide-react";
@@ -13,24 +15,22 @@ function formatPieceType(value: string | null) {
 }
 
 export default async function CustomerCommoditiesPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<DirectoryParams>;
 }) {
   const { id } = await params;
-
-  const customer = await prisma.customer.findUnique({
-    where: { id },
-    include: {
-      commodities: {
-        orderBy: { name: "asc" },
-      },
-    },
-  });
-
-  if (!customer) {
-    notFound();
-  }
+  const query = await searchParams;
+  const description = directoryQuery(query, "description");
+  const nmfc = directoryQuery(query, "nmfc");
+  const customer = await prisma.customer.findUnique({ where: { id }, select: { id: true, name: true } });
+  if (!customer) notFound();
+  const where = commodityDirectoryWhere(id, description, nmfc);
+  const total = await prisma.commodity.count({ where });
+  const pagination = directoryPage(query, total);
+  const commodities = await prisma.commodity.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ name: "asc" }, { id: "asc" }] });
+  const href = `/dashboard/customers/${id}/commodities`;
 
   return (
     <div>
@@ -56,19 +56,20 @@ export default async function CustomerCommoditiesPage({
         </Link>
       </div>
 
+      <DirectoryFilters href={href} fields={[{name:"description",label:"Commodity Description",value:description,placeholder:"Type commodity description"},{name:"nmfc",label:"NMFC #",value:nmfc,placeholder:"Type NMFC number"}]} />
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
           <h2 className="text-xl font-bold text-[#111111]">
             All Commodities
           </h2>
           <p className="text-sm font-semibold text-[#5F6B66]">
-            {customer.commodities.length} total
+            {total} total
           </p>
         </div>
 
-        {customer.commodities.length ? (
+        {commodities.length ? (
           <div className="space-y-3 p-3">
-            {customer.commodities.map((commodity) => (
+            {commodities.map((commodity) => (
               <div
                 key={commodity.id}
                 className="rounded-xl border border-[#D8DCD8] bg-white p-5"
@@ -155,15 +156,15 @@ export default async function CustomerCommoditiesPage({
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-[#111111]">
-              No saved commodities yet
+              {description || nmfc ? "No matching commodities" : "No saved commodities yet"}
             </h3>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-[#5F6B66]">
-              Saved commodities will appear here once they are added to this
-              customer profile.
+              {description || nmfc ? "Try a different search or clear the filters." : "Saved commodities will appear here once they are added to this customer profile."}
             </p>
           </div>
         )}
+        <DirectoryPagination href={href} filters={{description,nmfc}} {...pagination}/>
       </div>
     </div>
   );

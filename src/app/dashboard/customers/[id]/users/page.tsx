@@ -1,3 +1,5 @@
+import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
+import { directoryQuery, directoryPage, staffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, Users } from "lucide-react";
@@ -5,24 +7,21 @@ import { Plus, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 
 export default async function CustomerUsersPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<DirectoryParams>;
 }) {
   const { id } = await params;
-
-  const customer = await prisma.customer.findUnique({
-    where: { id },
-    include: {
-      users: {
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-      },
-    },
-  });
-
-  if (!customer) {
-    notFound();
-  }
+  const query = await searchParams;
+  const q = directoryQuery(query, "q");
+  const customer = await prisma.customer.findUnique({ where: { id }, select: { id: true, name: true } });
+  if (!customer) notFound();
+  const where = staffDirectoryWhere(q, id);
+  const total = await prisma.user.count({ where });
+  const pagination = directoryPage(query, total);
+  const users = await prisma.user.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }], select:{id:true,firstName:true,lastName:true,title:true,email:true,isActive:true,mobilePhone:true,officePhone:true} });
+  const href = `/dashboard/customers/${id}/users`;
 
   return (
     <div>
@@ -49,17 +48,18 @@ export default async function CustomerUsersPage({
         </Link>
       </div>
 
+      <DirectoryFilters href={href} fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, title, email, or phone"}]} />
       <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
           <h2 className="text-xl font-bold text-[#111111]">All Staff</h2>
           <p className="text-sm font-semibold text-[#5F6B66]">
-            {customer.users.length} total
+            {total} total
           </p>
         </div>
 
-        {customer.users.length ? (
+        {users.length ? (
           <div className="space-y-3 p-3">
-            {customer.users.map((user) => (
+            {users.map((user) => (
               <div
                 key={user.id}
                 className="rounded-xl border border-[#D8DCD8] bg-white p-5"
@@ -132,15 +132,15 @@ export default async function CustomerUsersPage({
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-[#111111]">
-              No customer staff yet
+              {q ? "No matching staff" : "No customer staff yet"}
             </h3>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-[#5F6B66]">
-              Customer staff will appear here once users are added to this
-              customer profile.
+              {q ? "Try a different search or clear the filters." : "Customer staff will appear here once users are added to this customer profile."}
             </p>
           </div>
         )}
+        <DirectoryPagination href={href} filters={{q}} {...pagination}/>
       </div>
     </div>
   );
