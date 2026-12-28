@@ -1,6 +1,6 @@
 import ShipmentFilterPicker from "./ShipmentFilterPicker";
 import Link from "next/link";
-import { ChevronDown, Search, Package, Users, CalendarDays, Tags, X } from "lucide-react";
+import { ChevronDown, Search, Package, Users, CalendarDays, Tags } from "lucide-react";
 import type { ReactNode } from "react";
 import { operationQueue } from "@/lib/operations-queues";
 import RecordSearchForm from "./RecordSearchForm";
@@ -31,38 +31,21 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
   const selectedAlerts=alertSelections(filters),alerts=alertOptions(true);
   const statuses=[...shipmentStatusOptions];
   for(const value of selectedStatuses)if(!statuses.some(o=>o.value===value))statuses.push({value,label:value==="billing-candidates"?"Ready for Billing":"Current Operations Queue"});
-  const label=(values:FilterOption[],value:string)=>values.find(o=>o.value===value)?.label??value;
-  const removeHref=(keys:(keyof SearchFilters)[],nextStatuses=selectedStatuses,nextBase=base,nextAlerts=selectedAlerts)=>{
-    const next={...filters,alert:nextAlerts};
-    for(const key of keys)delete next[key];
-    const query=new URLSearchParams(recordFilterHref(pathname,next,nextBase).split("?")[1]??"");
+  // Selected values already appear in their own controls; do not duplicate them as chips.
+  const filterKeys: (keyof SearchFilters)[] = ["q","shipmentIds","mode","serviceLevel","tariff","customer","carrier","assignment","dateType","dateRange","dateFrom","dateTo","originCompany","originZip","destinationCompany","destinationZip","stopCompany","stopZip","referenceType","reference","pro","po","shipperRef","guaranteedOnly","volumeOnly","noPodOnly"];
+  const appliedCount=filterKeys.filter(key=>typeof filters[key]==="string"&&filters[key]&&filters[key]!=="all").length+selectedStatuses.filter(status=>status!=="all").length+selectedAlerts.length+(base.queue?1:0);
+  // An operations queue is not represented by a regular filter field. Preserve
+  // its explicit context and allow clearing only that queue.
+  const queueHref=()=>{
+    const query=new URLSearchParams(recordFilterHref(pathname,filters,{...base,queue:""}).split("?")[1]??"");
     query.set("statusSelection","1");
-    for(const status of nextStatuses)if(status!=="all")query.append("statusChoice",status);
-    if(!next.q)query.delete("global");
+    for(const status of selectedStatuses)if(status!=="all")query.append("statusChoice",status);
     return pathname+"?"+query.toString();
   };
-  const tags:{label:string;href:string}[]=[];
-  function tag(key:keyof SearchFilters,title:string,values?:FilterOption[],also:(keyof SearchFilters)[]=[]){
-    const value=filters[key];
-    if(typeof value==="string"&&value&&value!=="all")tags.push({label:title+": "+(values?label(values,value):value==="1"?"Yes":value),href:removeHref([key,...also])});
-  }
-  tag("q","Quick search");tag("shipmentIds","Shipment IDs");tag("mode","Type",modes);tag("serviceLevel","Service",options.serviceLevel);tag("tariff","Tariff");
-  tag("customer","Customer",options.customer);tag("carrier","Carrier",options.carrier);tag("assignment","Assigned",options.assignment);
-  tag("dateType","Date type",dates);tag("dateRange","Date range",ranges,["dateFrom","dateTo"]);tag("dateFrom","From");tag("dateTo","To");
-  tag("originCompany","Origin");tag("originZip","Origin ZIP");tag("destinationCompany","Destination");tag("destinationZip","Destination ZIP");tag("stopCompany","Any stop");tag("stopZip","Any stop ZIP");
-  tag("referenceType","Reference type",references);tag("reference","Reference");tag("pro","PRO");tag("po","PO");tag("shipperRef","Shipper reference");
-  tag("guaranteedOnly","Guaranteed only");tag("volumeOnly","Volume only");tag("noPodOnly","No POD only");
-  for(const status of selectedStatuses.filter(s=>s!=="all")){
-    const remaining=selectedStatuses.filter(s=>s!==status);
-    tags.push({label:"Status: "+label(statuses,status),href:removeHref([],remaining.length?remaining:["all"],{...base,status:"all",stage:"",queue:""})});
-  }
-  if(base.queue)tags.push({label:"Queue: "+(operationQueue(base.queue)?.label??base.queue),href:removeHref([],selectedStatuses,{...base,queue:""})});
-  for(const alert of selectedAlerts)tags.push({label:"Alert: "+label(alerts,alert),href:removeHref([],selectedStatuses,base,selectedAlerts.filter(a=>a!==alert))});
   const scheduleOpen=!!(filters.dateType||filters.dateRange&&filters.dateRange!=="all"||filters.dateFrom||filters.dateTo||filters.originCompany||filters.originZip||filters.destinationCompany||filters.destinationZip||filters.stopCompany||filters.stopZip);
   const referenceOpen=!!(filters.referenceType||filters.reference||filters.pro||filters.po||filters.shipperRef||selectedAlerts.length||filters.guaranteedOnly||filters.volumeOnly||filters.noPodOnly);
   return <section className="cw-command-section cw-shipment-search">
     <header className="cw-command-section-heading"><div><h2><Search size={19} aria-hidden="true"/>Search &amp; Filters</h2><p>Open a category to refine your shipment results.</p></div></header>
-    {tags.length>0&&<div className="cw-shipment-filter-tags" aria-label="Applied filters">{tags.map((tag,i)=><Link key={i} href={tag.href} aria-label={"Remove "+tag.label}>{tag.label}<X size={13} aria-hidden="true"/></Link>)}</div>}
     <form action={pathname} method="get">
       <input type="hidden" name="statusSelection" value="1"/>
       {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
@@ -98,7 +81,7 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
           <div className="cw-shipment-filter-checks">{[["guaranteedOnly","Guaranteed Only"],["volumeOnly","Volume Only"],["noPodOnly","No POD Only"]].map(([key,title])=><label key={key}><input type="checkbox" name={key} value="1" defaultChecked={filters[key as keyof SearchFilters]==="1"}/>{title}</label>)}</div>
         </FilterGroup>
       </div>
-      <div className="cw-shipment-filter-footer"><span>{tags.length} applied {tags.length===1?"filter":"filters"}</span><div><Link href="/dashboard/shipments?status=all" className="cw-secondary">Clear Filters</Link><a href="#shipment-results" className="cw-secondary">Results &amp; Export</a><button type="submit" className="cw-primary"><Search size={15} aria-hidden="true"/> Search</button></div></div>
+      <div className="cw-shipment-filter-footer"><span>{appliedCount} applied {appliedCount===1?"filter":"filters"}{base.queue&&<> · Operations queue: {operationQueue(base.queue)?.label??base.queue} <Link className="cw-text-link" href={queueHref()}>Clear queue</Link></>}</span><div><Link href="/dashboard/shipments?status=all" className="cw-secondary">Clear Filters</Link><a href="#shipment-results" className="cw-secondary">Results &amp; Export</a><button type="submit" className="cw-primary"><Search size={15} aria-hidden="true"/> Search</button></div></div>
     </form>
   </section>;
 }
