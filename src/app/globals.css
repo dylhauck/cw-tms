@@ -596,3 +596,15 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-linehaul-table .cw-linehaul-amount-input,.cw-linehaul-table .cw-linehaul-quantity input { text-align:center; }
 .cw-linehaul-table-editing td:last-child button { font-size:11px; white-space:normal; }
 .cw-linehaul-add-accessorial { margin-top:8px; }
+
+/* Freight line selection and shared item actions. */
+.cw-freight-item-heading { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.cw-freight-item-heading button { min-height:30px; padding:5px 10px; font-size:12px; }
+.cw-freight-item-selected { outline:1px solid #85b995; outline-offset:4px; border-radius:4px; background:#f4faf5; }
+.cw-freight-item-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.cw-freight-item-actions .cw-add-freight-item { margin:0; }
+.cw-freight-item-actions button { min-height:36px; font-size:13px; }
+.cw-freight-delete { display:inline-flex; align-items:center; justify-content:center; padding:7px 12px; border:1px solid #b91c1c; border-radius:4px; background:#b91c1c; color:#fff; font-weight:600; }
+.cw-freight-delete:hover:not(:disabled) { background:#991b1b; }
+.cw-freight-item-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.cw-freight-catalog-notice { margin-bottom:10px !important; }
