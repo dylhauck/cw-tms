@@ -2,14 +2,24 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { rateAbf } from "./carriers/abf";
 import { savedRatingSchema, type RatingInput, type SavedRating, type CarrierRate } from "./types";
 
-const adapters = [{ name: "ABF Freight", rate: rateAbf }];
+function abfConfigured() {
+  const mode=process.env.ABF_BILLING_MODE;
+  if(!process.env.ABF_API_KEY?.trim()||(mode!=="shipper"&&mode!=="third-party"))return false;
+  if(mode==="shipper")return true;
+  return !!process.env.ABF_ACCOUNT_NUMBER?.trim()&&(/^\d{5}$/.test(process.env.ABF_BILLING_ZIP?.trim()||"")||!!(process.env.ABF_BILLING_CITY?.trim()&&/^[A-Z]{2}$/i.test(process.env.ABF_BILLING_STATE?.trim()||"")));
+}
+const adapters = [{ name: "ABF Freight", rate: rateAbf, configured: abfConfigured }];
+const configuredAdapters=()=>adapters.filter(adapter=>adapter.configured());
+export function hasConfiguredRatingCarriers(){return configuredAdapters().length>0;}
 export async function getLtlRates(input: RatingInput) {
-  const settled = await Promise.allSettled(adapters.map(adapter => adapter.rate(input)));
+  const available=configuredAdapters();
+  if(!available.length)return {rates:[] as CarrierRate[],errors:["No carrier rating integrations are configured."]};
+  const settled = await Promise.allSettled(available.map(adapter => adapter.rate(input)));
   const rates: CarrierRate[] = [];
   const errors: string[] = [];
   settled.forEach((result, i) => {
     if (result.status === "fulfilled") rates.push(...result.value);
-    else errors.push(adapters[i].name + ": " + (result.reason instanceof Error ? result.reason.message : "Rate unavailable."));
+    else errors.push(available[i].name + ": " + (result.reason instanceof Error ? result.reason.message : "Rate unavailable."));
   });
   return { rates: rates.sort((a, b) => Number(a.buyRate) - Number(b.buyRate)), errors };
 }

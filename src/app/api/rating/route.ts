@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readRatingInput } from "@/lib/rating/types";
-import { getLtlRates, signRate } from "@/lib/rating/engine";
+import { shipmentRatingInput } from "@/lib/rating/shipment-input";
+import { hasConfiguredRatingCarriers, getLtlRates, signRate } from "@/lib/rating/engine";
 
 export const runtime = "nodejs";
 
@@ -16,7 +17,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Rating access denied." }, { status: 403 });
   if (request.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   try {
-    const parsed = readRatingInput(await request.formData());
+    const form=await request.formData();
+    const shipmentId=form.get("shipmentId");
+    let parsed:ReturnType<typeof readRatingInput>;
+    if(shipmentId!==null){
+      if(typeof shipmentId!=="string"||!shipmentId||shipmentId.length>100)return NextResponse.json({error:"Invalid shipment."},{status:400});
+      const shipment=await prisma.shipment.findUnique({where:{id:shipmentId},include:{quote:{select:{carrierRateDetails:true}}}});
+      if(!shipment||shipment.status==="CANCELLED")return NextResponse.json({error:"Shipment is unavailable for rating."},{status:404});
+      if(!hasConfiguredRatingCarriers())return NextResponse.json({rates:[],errors:["No carrier rating integrations are configured."]},{headers:{"Cache-Control":"no-store"}});
+      const input=shipmentRatingInput(shipment);
+      if("error" in input)return NextResponse.json({error:input.error},{status:400});
+      parsed=input.parsed;
+    }else parsed=readRatingInput(form);
     if (!parsed.success) return NextResponse.json({ error: "Enter a customer, US origin and destination, pickup date, pallet count, total weight, all three per-pallet dimensions and freight class." }, { status: 400 });
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const part = (name: string) => parts.find(p => p.type === name)?.value;
