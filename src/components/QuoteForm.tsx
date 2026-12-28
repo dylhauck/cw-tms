@@ -81,6 +81,7 @@ const pieceTypes = [
   "GAYLORDS",
   "JERRYCANS",
   "LOOSE",
+  "OTHER",
   "PACKAGES",
   "PAILS",
   "PALLETS",
@@ -922,6 +923,7 @@ export default function QuoteForm({
         >
           <option value="">Class</option>
 
+          {freight.freightClass && !freightClasses.includes(freight.freightClass) && <option value={freight.freightClass}>{freight.freightClass}</option>}
           {freightClasses.map((item) => (
             <option key={item} value={item}>
               {item}
