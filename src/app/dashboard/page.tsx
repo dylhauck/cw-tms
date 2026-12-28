@@ -73,8 +73,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ];
   return <div className="cw-command">
     <header className="cw-command-heading">
-      <p>CW WORLDWIDE, INC.</p>
-      <h1>CW Operations Command Center</h1>
+      <h1>CW Command Center</h1>
       <span>Shipment progress, financial performance and operational priorities in one place.</span>
     </header>
     <div className="cw-command-metrics">

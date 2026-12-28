@@ -31,7 +31,7 @@ function groupDestinations(items: Destination[]) {
 type NavItem = { name: string; icon: LucideIcon } & ({ href: string; children?: never } | { href?: never; children: Destination[] });
 
 const navigation: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Command Center", href: "/dashboard", icon: LayoutDashboard },
   { name: "Shipments", icon: Truck, children: [
     { name: "Create Shipment", href: "/dashboard/shipments/new" },
     { name: "Shipment Search", href: "/dashboard/shipments" },

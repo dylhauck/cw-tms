@@ -637,8 +637,7 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 /* CW Operations Command Center: dedicated dashboard visual system */
 .cw-command { display:grid; gap:18px; color:#29333c; min-width:0; }
 .cw-command-heading { border-radius:12px; background:#29333c; border-bottom:4px solid #0f6b31; color:white; padding:23px 18px 20px; text-align:center; }
-.cw-command-heading p { color:#b7e0c3; font-size:11px; font-weight:700; letter-spacing:.19em; }
-.cw-command-heading h1 { color:#fff; font-size:clamp(24px,2.1vw,34px); font-weight:750; margin:5px 0; letter-spacing:-.03em; }
+.cw-command-heading h1 { color:#78c58c; font-size:clamp(24px,2.1vw,34px); font-weight:750; margin:5px 0; letter-spacing:-.03em; }
 .cw-command-heading > span { display:block; color:#d6dfe2; font-size:13px; }
 .cw-command-metrics { display:grid; grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr)); gap:12px; }
 .cw-command-metric { min-width:0; background:#fff; border:1px solid #d8e0db; border-radius:12px; border-top:3px solid #0f6b31; padding:15px; display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit; }
