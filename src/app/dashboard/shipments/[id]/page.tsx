@@ -1,3 +1,4 @@
+import {ShipmentWorkspaceHeader,ShipmentWorkspaceNav,ShipmentWorkspaceSection,ShipmentRoute} from "@/components/operations/ShipmentWorkspace";
 import {savedCommodityCatalog} from "@/lib/saved-commodity-catalog";
 import {recordHazmat,itemHazmat} from "@/lib/commodity-hazmat";
 import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
@@ -32,7 +33,7 @@ import { operationFlagKeys, operationFlags, storedOperationFlags } from "@/lib/o
 import StopDetailPanels from "@/components/operations/StopDetailPanels";
 import { pickStopDetails } from "@/lib/stop-details";
 import { recordStop, stopMatchesRatedAddress } from "@/lib/stop-address";
-import { CustomerCard, Fields, FreightTable, Panel, RecordFooter, RecordHeader, RecordToolbar, statusLabel } from "@/components/operations/RecordView";
+import { CustomerCard, Fields, FreightTable, Panel, RecordFooter, statusLabel } from "@/components/operations/RecordView";
 import { cancelShipment, updateShipmentReferences, updateShipmentStop, updateShipment, updateShipmentStopDetails, updateShipmentSchedule, updateShipmentPricing, updateShipmentSection } from "../actions";
 
 export default async function ShipmentDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
@@ -83,11 +84,12 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const customerNotes = storedCustomerNotes(shipment.customer.activityLogs);
   const content = <>
     {editing && <input type="hidden" name="version" value={shipment.updatedAt.toISOString()} />}
-    <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
+    <ShipmentWorkspaceHeader editing={editing} number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <RecordToolbar backHref="/dashboard/shipments"><button type="button" className="cw-tool-disabled" disabled title="Activity log panel coming later">Activity Log</button><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></RecordToolbar>
-    <div className="cw-grid-overview">
+    <ShipmentWorkspaceNav><button type="button" className="cw-tool-disabled" disabled title="Activity log panel coming later">Activity Log</button><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
+    <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">
         <ShipmentCustomerFields customers={customers} contacts={contacts} customerId={shipment.customerId} requestedById={shipment.requestedById}/>
         <div className="cw-reference-inputs cw-stop-inputs cw-edit-gap">
@@ -96,19 +98,6 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
           <label>Status<LinehaulField field="status" statusOptions={linehaulStatusOptions}/></label>
         </div>
       </Panel> : <CustomerCard customer={shipment.customer} contact={shipment.requestedBy} assignedTo={shipment.assignedTo} createdBy={shipment.createdBy}/>}</div>
-      <div id="references">{editing ? <Panel title="Shipment References" icon="references"><div className="cw-reference-inputs">
-        <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={shipment.shipperReference||""}/></label>
-        <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={shipment.poNumber||""}/></label>
-        <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={shipment.loadReleaseNumber||""}/></label>
-        {additionalReferenceFields.filter(({key})=>key!=="tariff").map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={storedAdditionalReferences(shipment.scheduleDetails)[key]??""}/></label>)}
-        <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={quoteNumber}/></label>
-        <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={expiration}/></label>
-        <label>Declared Value ($)<input name="declaredValue" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={shipment.declaredValue?.toString()??""}/></label>
-      </div><div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
-        <label>Carrier<LinehaulField field="carrierName" options={carrierOptions}/></label>
-        <label>Linehaul Pickup Number<LinehaulField field="linehaulPickupNumber"/></label>
-        <label>PRO Number<LinehaulField field="proNumber"/></label>
-      </div></Panel> : <ShipmentReferenceEditor additionalReferences={storedAdditionalReferences(shipment.scheduleDetails)} shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} declaredValue={shipment.declaredValue?.toString()??null} carrier={carrierName} carrierOptions={carrierOptions} linehaulPickupNumber={shipment.linehaulPickupNumber} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
       <div id="alerts">      <Panel title="Alerts">
         {selectedAccessorials?.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}
@@ -122,21 +111,43 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         </>}
       </Panel></div>
     </div>
+      <div id="references">{editing ? <Panel title="Shipment References" icon="references"><div className="cw-reference-inputs">
+        <label>Shipper Reference<input name="shipperReference" maxLength={150} defaultValue={shipment.shipperReference||""}/></label>
+        <label>Purchase Order<input name="poNumber" maxLength={150} defaultValue={shipment.poNumber||""}/></label>
+        <label>Load Release Number<input name="loadReleaseNumber" maxLength={150} defaultValue={shipment.loadReleaseNumber||""}/></label>
+        {additionalReferenceFields.filter(({key})=>key!=="tariff").map(({key,label})=><label key={key}>{label}<input name={key} maxLength={150} defaultValue={storedAdditionalReferences(shipment.scheduleDetails)[key]??""}/></label>)}
+        <label>Quote Number<input name="carrierQuoteNumber" maxLength={150} defaultValue={quoteNumber}/></label>
+        <label>Quote Expiration Date<input type="date" name="carrierQuoteExpiration" defaultValue={expiration}/></label>
+        <label>Declared Value ($)<input name="declaredValue" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={shipment.declaredValue?.toString()??""}/></label>
+      </div><div className="cw-reference-carrier cw-reference-inputs cw-reference-inline-carrier">
+        <label>Carrier<LinehaulField field="carrierName" options={carrierOptions}/></label>
+        <label>Linehaul Pickup Number<LinehaulField field="linehaulPickupNumber"/></label>
+        <label>PRO Number<LinehaulField field="proNumber"/></label>
+      </div></Panel> : <ShipmentReferenceEditor additionalReferences={storedAdditionalReferences(shipment.scheduleDetails)} shipperReference={shipment.shipperReference} poNumber={shipment.poNumber} loadReleaseNumber={shipment.loadReleaseNumber} quoteNumber={quoteNumber} expirationDate={expiration} declaredValue={shipment.declaredValue?.toString()??null} carrier={carrierName} carrierOptions={carrierOptions} linehaulPickupNumber={shipment.linehaulPickupNumber} proNumber={shipment.proNumber} saveAction={canEdit ? updateShipmentReferences.bind(null,shipment.id) : undefined}/>}</div>
+    </div>
     <CustomerNotesPanel notes={customerNotes} />
     {(editing || (shipment.notes && shipment.notes!==customerNotes)) && <Panel title="Shipment Notes" icon="notes">{editing ? <label className="cw-edit-notes">Notes<textarea name="notes" rows={3} maxLength={10000} defaultValue={shipment.notes||""}/></label> : <p className="cw-preline">{shipment.notes}</p>}</Panel>}
-    <div className="cw-grid-two">
-      {editing ? <><StopFields title="First Pickup" prefix="origin" stop={origin} details={stopDetails}/><StopFields title="Last Drop" prefix="destination" stop={destination} details={stopDetails}/></> : <>
-        <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"origin") : undefined}/>
-        <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"destination") : undefined}/>
-      </>}
-    </div>
-    <StopDetailPanels details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
-    <StopSchedulePanels details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
+    </ShipmentWorkspaceSection>
+    <ShipmentWorkspaceSection id="route" icon="route" title="Route & Schedule" description="Keep the address, contact, timing and instructions for each stop together.">
+      <ShipmentRoute pickup={<>
+        {editing ? <StopFields title="First Pickup" prefix="origin" stop={origin} details={stopDetails}/> : <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"origin") : undefined}/>}
+        <StopSchedulePanels only="pickup" details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
+        <StopDetailPanels only="origin" details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
+      </>} delivery={<>
+        {editing ? <StopFields title="Last Drop" prefix="destination" stop={destination} details={stopDetails}/> : <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"destination") : undefined}/>}
+        <StopSchedulePanels only="delivery" details={shipmentSchedule(shipment)} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentSchedule.bind(null,shipment.id) : undefined}/>
+        <StopDetailPanels only="destination" details={stopDetails} fullEdit={editing} saveAction={!editing && canEdit ? updateShipmentStopDetails.bind(null,shipment.id) : undefined}/>
+      </>}/>
+    </ShipmentWorkspaceSection>
+    <ShipmentWorkspaceSection id="freight" icon="freight" title="Freight & Handling" description="Shipment accessorials, line items and handling requirements.">
     {editing ? <AccessorialFields selected={selectedAccessorials||[]}/> : <div className="cw-grid-three cw-accessorial-panels">{shipmentAccessorialGroups().map((group,index)=><InlineShipmentSection key={group.title+shipment.updatedAt.toISOString()} title={group.title} version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,(["pickup","shipment","delivery"] as const)[index]):undefined} view={group.keys.some(k=>selectedAccessorials?.includes(k))?<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys.filter(k=>selectedAccessorials?.includes(k))).map(column=><ul className="cw-accessorial-list" key={column[0]}>{column.map(k=><li key={k}>{shipmentAccessorialCatalog[k].label}</li>)}</ul>)}</div>:<p className="cw-muted">{selectedAccessorials?"None selected":"Not recorded"}</p>} fields={<div className="cw-accessorial-columns">{shipmentAccessorialColumns(group.keys).map(column=><div className="cw-edit-accessorials" key={column[0]}>{column.map(k=><label key={k}><input type="checkbox" name="accessorial" value={k} defaultChecked={selectedAccessorials?.includes(k)}/><span>{shipmentAccessorialCatalog[k].label}</span></label>)}</div>)}</div>}/>)}</div>}
-    <div id="freight">{editing ? <Panel title="Items to Ship" icon="freight"><FreightItemFields catalog={catalog} customerId={shipment.customerId} initial={itemFields} miles={String(freight.miles??"")} stackable={stackable}/></Panel> : <InlineShipmentSection key={shipment.updatedAt.toISOString()} title="Items to Ship" freight version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,"freight"):undefined} view={<><FreightTable freight={{...freight,stackable}} items={freightRows} rating={rating} selectedAccessorials={selectedAccessorials} bare/></>} fields={<><FreightItemFields catalog={catalog} customerId={shipment.customerId} initial={itemFields} miles={String(freight.miles??"")} stackable={stackable}/></>}/>}</div>
+    <div>{editing ? <Panel title="Items to Ship" icon="freight"><FreightItemFields catalog={catalog} customerId={shipment.customerId} initial={itemFields} miles={String(freight.miles??"")} stackable={stackable}/></Panel> : <InlineShipmentSection key={shipment.updatedAt.toISOString()} title="Items to Ship" freight version={shipment.updatedAt.toISOString()} saveAction={canEdit?updateShipmentSection.bind(null,shipment.id,"freight"):undefined} view={<><FreightTable freight={{...freight,stackable}} items={freightRows} rating={rating} selectedAccessorials={selectedAccessorials} bare/></>} fields={<><FreightItemFields catalog={catalog} customerId={shipment.customerId} initial={itemFields} miles={String(freight.miles??"")} stackable={stackable}/></>}/>}</div>
+    </ShipmentWorkspaceSection>
+    <ShipmentWorkspaceSection id="pricing" icon="pricing" title="Carrier & Pricing" description="Quote options, linehaul charges and shipment margins.">
     <ShipmentQuoteActions shipmentId={shipment.id} editing={editing} disabled={shipment.status==="CANCELLED"}/>
-    <div id="pricing"><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} tariff={shipmentTariff(shipment)} savedTariff={storedAdditionalReferences(shipment.scheduleDetails).tariff??""} status={linehaulStatus} statusOptions={linehaulStatusOptions} carrierOptions={carrierOptions} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
+    <div><ShipmentPricing key={shipment.updatedAt.toISOString()} initial={pricingRows(shipment.pricingDetails,shipment.buyRate?.toString()||"",shipment.sellRate?.toString()||"")} carrier={carrierName||""} tariff={shipmentTariff(shipment)} savedTariff={storedAdditionalReferences(shipment.scheduleDetails).tariff??""} status={linehaulStatus} statusOptions={linehaulStatusOptions} carrierOptions={carrierOptions} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} fullEdit={editing} warning={addressChanged||rateChanged} version={shipment.updatedAt.toISOString()} saveAction={!editing&&canEdit?updateShipmentPricing.bind(null,shipment.id):undefined}/></div>
+    </ShipmentWorkspaceSection>
     <RecordFooter createdAt={shipment.createdAt} updatedAt={shipment.updatedAt} />
   </>;
-  return <div id="record-top" className="cw-record">{editing ? <ShipmentEditForm action={updateShipment.bind(null,shipment.id)} returnHref={href} linehaul={linehaul} customerId={shipment.customerId}>{content}</ShipmentEditForm> : content}</div>;
+  return <div id="record-top" className="cw-record cw-shipment-workspace">{editing ? <ShipmentEditForm action={updateShipment.bind(null,shipment.id)} returnHref={href} linehaul={linehaul} customerId={shipment.customerId}>{content}</ShipmentEditForm> : content}</div>;
 }

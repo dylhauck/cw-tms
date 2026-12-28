@@ -41,7 +41,8 @@ function SchedulePanel({side,details,fullEdit,saveAction}:{side:ScheduleSide;det
   </Panel>;
 }
 
-export default function StopSchedulePanels({details,fullEdit=false,saveAction}:{details:ScheduleDetails;fullEdit?:boolean;saveAction?:SaveAction}) {
+export default function StopSchedulePanels({details,fullEdit=false,saveAction,only}:{details:ScheduleDetails;fullEdit?:boolean;saveAction?:SaveAction;only?:ScheduleSide}) {
+  if(only) return <SchedulePanel side={only} details={details} fullEdit={fullEdit} saveAction={saveAction}/>;
   return <div className="cw-grid-two cw-schedule-panels">
     <SchedulePanel side="pickup" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
     <SchedulePanel side="delivery" details={details} fullEdit={fullEdit} saveAction={saveAction}/>
