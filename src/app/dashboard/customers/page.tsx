@@ -97,8 +97,8 @@ export default async function CustomersPage() {
                   href={`/dashboard/customers/${customer.id}`}
                   className="block rounded-xl border border-[#D8DCD8] bg-white px-6 py-5 transition hover:border-[#0F6B31] hover:bg-[#F6F8F6]"
                   >
-                  <div className="flex items-start justify-between gap-6">
-                    <div>
+                  <div className="flex flex-col items-start gap-6 lg:flex-row">
+                    <div className="w-full min-w-0 lg:flex-1">
                       <div className="flex items-center gap-3">
                         <div className="rounded-full bg-[#EEF7F1] p-3">
                           <Building2 size={22} color="#0F6B31" />
@@ -114,20 +114,20 @@ export default async function CustomersPage() {
                         </div>
                       </div>
 
-                      <div className="mt-4 grid gap-3 text-sm text-[#5F6B66] md:grid-cols-3">
-                        <div className="flex items-center gap-2">
-                          <Phone size={16} color="#0F6B31" />
-                          <span>{customer.phone || "No phone"}</span>
+                      <div className="mt-4 grid items-start gap-3 text-sm text-[#5F6B66] md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.65fr)]">
+                        <div className="flex min-w-0 items-start gap-2">
+                          <Phone size={16} color="#0F6B31" className="mt-0.5 shrink-0" />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{customer.phone || "No phone"}</span>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <Mail size={16} color="#0F6B31" />
-                          <span>{customer.email || "No email"}</span>
+                        <div className="flex min-w-0 items-start gap-2">
+                          <Mail size={16} color="#0F6B31" className="mt-0.5 shrink-0" />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || "No email"}</span>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <MapPin size={16} color="#0F6B31" />
-                          <span>
+                        <div className="flex min-w-0 items-start gap-2">
+                          <MapPin size={16} color="#0F6B31" className="mt-0.5 shrink-0" />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
                             {addressParts.length
                               ? addressParts.join(", ")
                               : "No address"}
@@ -136,8 +136,8 @@ export default async function CustomersPage() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3 text-center">
-                      <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-4 py-3">
+                    <div className="grid w-full max-w-[352px] shrink-0 grid-cols-4 gap-3 text-center lg:w-[352px]">
+                      <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
                           {customer.users.length}
                         </p>
@@ -146,7 +146,7 @@ export default async function CustomersPage() {
                         </p>
                       </div>
 
-                      <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-4 py-3">
+                      <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
                           {customer.quotes.length}
                         </p>
@@ -155,7 +155,7 @@ export default async function CustomersPage() {
                         </p>
                       </div>
 
-                      <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-4 py-3">
+                      <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
                           {customer.shipments.length}
                         </p>
@@ -164,7 +164,7 @@ export default async function CustomersPage() {
                         </p>
                       </div>
 
-                      <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-4 py-3">
+                      <div className="flex min-h-[74px] min-w-0 flex-col items-center justify-center rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] px-2 py-3">
                         <p className="text-lg font-bold text-[#0F6B31]">
                           {customer.documents.length}
                         </p>
