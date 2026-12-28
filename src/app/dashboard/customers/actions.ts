@@ -9,6 +9,7 @@ import { PieceType } from "@/generated/prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readLocationDefaults, readLocationRole } from "@/lib/location-defaults";
+import { readCustomerNotes,customerNotesActivity } from "@/lib/customer-notes";
 
 function cleanValue(value: FormDataEntryValue | null) {
   const stringValue = value?.toString().trim();
@@ -41,6 +42,7 @@ export async function createCustomer(formData: FormData) {
   const session = await requireStaffSession();
 
   const name = cleanValue(formData.get("name"));
+  const notes = readCustomerNotes(formData);
 
   if (!name) {
     throw new Error("Customer name is required.");
@@ -70,11 +72,10 @@ export async function createCustomer(formData: FormData) {
       billingCountry: cleanValue(formData.get("billingCountry")) || "US",
 
       activityLogs: {
-        create: {
-          action: "CREATED",
-          message: `${session.user.name} created customer ${name}.`,
-          userId: session.user.id,
-        },
+        create: [
+          { action: "CREATED", message: `${session.user.name} created customer ${name}.`, userId: session.user.id },
+          ...(notes!==undefined ? [customerNotesActivity(notes,session.user.id)] : []),
+        ],
       },
     },
   });
@@ -86,6 +87,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
   const session = await requireStaffSession();
 
   const name = cleanValue(formData.get("name"));
+  const notes = readCustomerNotes(formData);
 
   if (!name) {
     throw new Error("Customer name is required.");
@@ -118,15 +120,18 @@ export async function updateCustomer(customerId: string, formData: FormData) {
       billingCountry: cleanValue(formData.get("billingCountry")) || "US",
 
       activityLogs: {
-        create: {
-          action: "UPDATED",
-          message: `${session.user.name} updated customer ${name}.`,
-          userId: session.user.id,
-        },
+        create: [
+          { action: "UPDATED", message: `${session.user.name} updated customer ${name}.`, userId: session.user.id },
+          ...(notes!==undefined ? [customerNotesActivity(notes,session.user.id)] : []),
+        ],
       },
     },
   });
 
+  revalidatePath(`/dashboard/customers/${customer.id}`);
+  revalidatePath("/dashboard/shipments/[id]", "page");
+  revalidatePath("/dashboard/quotes/[id]/edit", "page");
+  revalidatePath("/dashboard/quotes/new");
   redirect(`/dashboard/customers/${customer.id}`);
 }
 

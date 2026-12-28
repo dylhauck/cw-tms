@@ -1,3 +1,4 @@
+import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import { storedLocationNotes, storedLocationAccessorials } from "@/lib/location-defaults";
 import QuoteForm from "@/components/QuoteForm";
 import { notFound, redirect } from "next/navigation";
@@ -20,6 +21,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
   const customersFromDb = await prisma.customer.findMany({
     orderBy: { name: "asc" },
     include: {
+      activityLogs: customerNotesHistory,
       users: {
         where: {
           userType: "CUSTOMER",
@@ -47,6 +49,7 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
   const customers = customersFromDb.map((customer) => ({
     id: customer.id,
     name: customer.name,
+    customerNotes: storedCustomerNotes(customer.activityLogs),
     users: customer.users.map((user) => ({
       id: user.id,
       firstName: user.firstName,

@@ -1,3 +1,5 @@
+import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
+import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import {storedQuoteAccessorials} from "@/lib/location-defaults";
 import Link from "next/link";
 import ShipmentReferenceEditor from "@/components/operations/ShipmentReferenceEditor";
@@ -18,9 +20,10 @@ import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteS
 export default async function QuotedShipmentView({ id }: { id: string }) {
   const quote = await prisma.quote.findUnique({
     where: { id },
-    include: { customer: true, requestedBy: true, assignedTo: true, createdBy: true, carrier: true, shipment: { include: { carrier: true } }, activityLogs: { orderBy: { createdAt: "desc" } } },
+    include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, assignedTo: true, createdBy: true, carrier: true, shipment: { include: { carrier: true } }, activityLogs: { orderBy: { createdAt: "desc" } } },
   });
   if (!quote) notFound();
+  const customerNotes = storedCustomerNotes(quote.customer.activityLogs);
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
   const selectedAccessorials=storedQuoteAccessorials(quote.scheduleDetails)??rating?.input.accessorials??null;
@@ -59,7 +62,8 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
         {!editable && !quote.cancellationReason && quote.status !== "LOST" && <Panel title="Record Status"><p>{quote.shipment ? "Shipment created" : "Quote closed"}</p></Panel>}
       </div>
     </div>
-    <Panel title="Customer Notes" icon="notes"><p className="cw-preline">{quote.notes || "No notes added."}</p></Panel>
+    <CustomerNotesPanel notes={customerNotes}/>
+    {quote.notes && quote.notes!==customerNotes && <Panel title="Quote Notes" icon="notes"><p className="cw-preline">{quote.notes}</p></Panel>}
     <div className="cw-grid-two">
       <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "origin") : undefined} />
       <StopAddressEditor title="Last Drop" kind="destination" details={stopDetails} {...destination} saveAction={editable ? updateQuoteStop.bind(null, quote.id, "destination") : undefined} />

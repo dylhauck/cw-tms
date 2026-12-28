@@ -4,6 +4,7 @@ import { additionalReferenceFields, type AdditionalReferences } from "@/lib/ship
 
 import { useMemo, useState } from "react";
 import { countries } from "@/lib/countries";
+import CustomerNotesPanel from "./operations/CustomerNotesPanel";
 import StopDetailPanels, { StopContactInformation } from "./operations/StopDetailPanels";
 import type { StopDetails } from "@/lib/stop-details";
 import LtlRatingPanel from "./LtlRatingPanel";
@@ -48,6 +49,7 @@ type Commodity = {
 type Customer = {
   id: string;
   name: string;
+  customerNotes?: string | null;
   users: CustomerUser[];
   locations: CustomerLocation[];
   commodities: Commodity[];
@@ -583,6 +585,8 @@ export default function QuoteForm({
           ))}
         </select>
       </div>
+
+      {selectedCustomer && <CustomerNotesPanel notes={selectedCustomer.customerNotes??null}/>}
 
       <section id="shipment-references" className="cw-panel">
         <header className="cw-panel-header"><h2>Shipment References</h2></header>

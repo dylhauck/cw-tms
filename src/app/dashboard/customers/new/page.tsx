@@ -1,3 +1,4 @@
+import CustomerNotesField from "@/components/operations/CustomerNotesField";
 import { createCustomer } from "../actions";
 
 export default function NewCustomerPage() {
@@ -65,6 +66,8 @@ export default function NewCustomerPage() {
               placeholder="https://customer.com"
             />
           </div>
+
+          <CustomerNotesField />
 
           <div className="border-t border-[#D8DCD8] pt-6">
             <h2 className="text-xl font-bold text-[#111111]">

@@ -1,3 +1,5 @@
+import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
+import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import {roadMileage} from "@/lib/road-mileage";
 import QuotedShipmentView from "@/components/operations/QuotedShipmentView";
 import FreightItemFields from "@/components/operations/FreightItemFields";
@@ -35,7 +37,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const { id } = await params;
   const shipment = await prisma.shipment.findFirst({
     where: { OR: [{ id }, { quoteId: id }] },
-    include: { customer: true, requestedBy: true, carrier: true, quote: { include: { requestedBy: true } }, assignedTo: true, createdBy: true,
+    include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, carrier: true, quote: { include: { requestedBy: true } }, assignedTo: true, createdBy: true,
       trackingEvents: { orderBy: { eventTime: "desc" } }, documents: true, activityLogs: { orderBy: { createdAt: "desc" } } },
   });
   if (!shipment) return <QuotedShipmentView id={id}/>;
@@ -75,6 +77,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const rateChanged = freightChanged || (!!rating && (Number(shipment.lengthIn) !== rating.input.lengthIn || Number(shipment.widthIn) !== rating.input.widthIn || Number(shipment.heightIn) !== rating.input.heightIn || JSON.stringify([...(selectedAccessorials || [])].sort()) !== JSON.stringify([...rating.input.accessorials].sort()) || shipmentDateInput(shipment.pickupDate) !== rating.input.pickupDate || shipment.customerId !== rating.input.customerId));
   const quoteNumber = effectiveCarrierReference(shipment.carrierQuoteNumberOverride ?? shipment.quote?.carrierQuoteNumberOverride, rating?.rate.quoteNumber);
   const expiration = effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate);
+  const customerNotes = storedCustomerNotes(shipment.customer.activityLogs);
   const content = <>
     {editing && <input type="hidden" name="version" value={shipment.updatedAt.toISOString()} />}
     <RecordHeader kind="Shipment" number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
@@ -116,7 +119,8 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
         </>}
       </Panel></div>
     </div>
-    <Panel title="Customer Notes" icon="notes">{editing ? <label className="cw-edit-notes">Notes<textarea name="notes" rows={3} maxLength={10000} defaultValue={shipment.notes||""}/></label> : <p className="cw-preline">{shipment.notes || "No notes added."}</p>}</Panel>
+    <CustomerNotesPanel notes={customerNotes} />
+    {(editing || (shipment.notes && shipment.notes!==customerNotes)) && <Panel title="Shipment Notes" icon="notes">{editing ? <label className="cw-edit-notes">Notes<textarea name="notes" rows={3} maxLength={10000} defaultValue={shipment.notes||""}/></label> : <p className="cw-preline">{shipment.notes}</p>}</Panel>}
     <div className="cw-grid-two">
       {editing ? <><StopFields title="First Pickup" prefix="origin" stop={origin} details={stopDetails}/><StopFields title="Last Drop" prefix="destination" stop={destination} details={stopDetails}/></> : <>
         <StopAddressEditor title="First Pickup" kind="origin" details={stopDetails} {...origin} saveAction={canEdit ? updateShipmentStop.bind(null,shipment.id,"origin") : undefined}/>

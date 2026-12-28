@@ -1,3 +1,5 @@
+import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
+import {customerNotesHistory,storedCustomerNotes,suggestedCustomerNotes} from "@/lib/customer-notes";
 import { notFound } from "next/navigation";
 import {
   Building2,
@@ -93,6 +95,7 @@ export default async function CustomerDetailPage({
     notFound();
   }
 
+  const notes = storedCustomerNotes(await prisma.activityLog.findMany({ ...customerNotesHistory, where: { ...customerNotesHistory.where, customerId: customer.id } }));
   const physicalAddress = formatAddress({
     address: customer.physicalAddress,
     address2: customer.physicalAddress2,
@@ -173,6 +176,8 @@ export default async function CustomerDetailPage({
           </p>
         </div>
       </div>
+
+      <div className="mt-5"><CustomerNotesPanel notes={notes} suggested={notes===null?suggestedCustomerNotes(customer.shipments):""} customerId={customer.id} editable /></div>
 
       <div className="mt-8 grid gap-5 xl:grid-cols-2">
         <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">

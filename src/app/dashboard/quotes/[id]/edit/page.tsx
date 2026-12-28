@@ -1,3 +1,4 @@
+import {customerNotesHistory,storedCustomerNotes} from "@/lib/customer-notes";
 import { storedLocationNotes, storedLocationAccessorials, storedQuoteAccessorials } from "@/lib/location-defaults";
 import { quoteSchedule } from "@/lib/stop-schedule";
 import { storedAdditionalReferences } from "@/lib/shipment-references";
@@ -28,6 +29,7 @@ export default async function EditQuotePage({
   const customersFromDb = await prisma.customer.findMany({
     orderBy: { name: "asc" },
     include: {
+      activityLogs: customerNotesHistory,
       users: {
         where: {
           userType: "CUSTOMER",
@@ -55,6 +57,7 @@ export default async function EditQuotePage({
   const customers = customersFromDb.map((customer) => ({
     id: customer.id,
     name: customer.name,
+    customerNotes: storedCustomerNotes(customer.activityLogs),
     users: customer.users.map((user) => ({
       id: user.id,
       firstName: user.firstName,

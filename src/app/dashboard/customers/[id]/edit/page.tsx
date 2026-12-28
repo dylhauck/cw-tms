@@ -1,3 +1,5 @@
+import CustomerNotesField from "@/components/operations/CustomerNotesField";
+import {customerNotesHistory,storedCustomerNotes,suggestedCustomerNotes} from "@/lib/customer-notes";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { updateCustomer } from "../../actions";
@@ -11,12 +13,15 @@ export default async function EditCustomerPage({
 
   const customer = await prisma.customer.findUnique({
     where: { id },
+    include: { activityLogs: customerNotesHistory },
   });
 
   if (!customer) {
     notFound();
   }
 
+  const notes = storedCustomerNotes(customer.activityLogs);
+  const legacy = notes===null ? suggestedCustomerNotes(await prisma.shipment.findMany({where:{customerId:id,notes:{not:null}},orderBy:{updatedAt:"desc"},select:{notes:true,updatedAt:true}})) : "";
   const updateCustomerWithId = updateCustomer.bind(null, customer.id);
 
   return (
@@ -82,6 +87,8 @@ export default async function EditCustomerPage({
               className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3 outline-none focus:border-[#0F6B31]"
             />
           </div>
+
+          <CustomerNotesField notes={notes??legacy} suggested={notes===null&&!!legacy}/>
 
           <div className="border-t border-[#D8DCD8] pt-6">
             <h2 className="text-xl font-bold text-[#111111]">
