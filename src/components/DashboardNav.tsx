@@ -8,11 +8,9 @@ import { reportLinks } from "@/lib/report-navigation";
 import { tariffLinks } from "@/lib/tariff-navigation";
 import {
   BadgeDollarSign,
-  BarChart3,
   Building2,
   Calculator,
   ChevronDown,
-  ClipboardList,
   LayoutDashboard,
   Truck,
   TrendingUp,
@@ -32,7 +30,7 @@ type NavItem = { name: string; icon: LucideIcon } & ({ href: string; children?: 
 
 const navigation: NavItem[] = [
   { name: "Command Center", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Shipments", icon: Truck, children: [
+  { name: "Shipment Center", icon: Truck, children: [
     { name: "Create Shipment", href: "/dashboard/shipments/new" },
     { name: "Shipment Search", href: "/dashboard/shipments" },
     ...[
@@ -51,30 +49,30 @@ const navigation: NavItem[] = [
     { name: "Create Ocean Shipment", href: "/dashboard/shipments/new?mode=ocean" },
     { name: "Search International Shipments", href: "/dashboard/shipments?mode=international" },
   ] },
-  { name: "Accounting", icon: Calculator, children: accountingGroups.flatMap(group =>
+  { name: "Accounting Center", icon: Calculator, children: accountingGroups.flatMap(group =>
     group.links.map((link, index) => ({
       name: link.name,
       href: "/dashboard/accounting/" + link.slug,
       ...(index === 0 ? { heading: group.heading } : {}),
     }))
   ) },
-  { name: "Customers", icon: Building2, children: [
+  { name: "Customer Center", icon: Building2, children: [
     { name: "Companies", href: "/dashboard/customers" },
     { name: "Create New Company", href: "/dashboard/customers/new" },
     { name: "Staff", href: "/dashboard/customers/staff" },
   ] },
-  { name: "LSP", icon: BadgeDollarSign, children: [
-    { name: "Organizations", href: "/dashboard/lsp/organizations" },
+  { name: "Business Center", icon: BadgeDollarSign, children: [
+    { name: "Organizations", href: "/dashboard/lsp/organizations", heading: "Business Center" },
     { name: "Factoring Companies", href: "/dashboard/lsp/factoring-companies" },
     { name: "Staff", href: "/dashboard/lsp/staff" },
     { name: "Content Templates", href: "/dashboard/lsp/content-templates" },
     { name: "Carriers", href: "/dashboard/carriers" },
     { name: "Workflow Automation", href: "/dashboard/lsp/workflow-automation" },
+    ...reportLinks.map(({ name, href }, index) => ({ name, href, ...(index === 0 ? { heading: "Report Center" } : {}) })),
   ] },
-  { name: "Reports", icon: BarChart3, children: reportLinks.map(({ name, href }) => ({ name, href })) },
-  { name: "Tariffs", icon: ClipboardList, children: tariffLinks.map(({ name, href }) => ({ name, href })) },
-  { name: "Sales", icon: TrendingUp, children: [
-    { name: "Sales Dashboard", href: "/dashboard/sales" },
+  { name: "Pricing and Sales", icon: TrendingUp, children: [
+    ...tariffLinks.map(({ name, href }, index) => ({ name, href, ...(index === 0 ? { heading: "Pricing Center" } : {}) })),
+    { name: "Sales Dashboard", href: "/dashboard/sales", heading: "Sales Center" },
     { name: "Commissions", href: "/dashboard/sales/commissions" },
   ] },
 ];
@@ -110,7 +108,7 @@ export default function DashboardNav() {
     }}>
       {navigation.map(item => {
         const Icon = item.icon;
-        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipments" && active("/dashboard/quotes")) || (item.name === "Reports" && active("/dashboard/reports")) : active(item.href);
+        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipment Center" && active("/dashboard/quotes")) || (item.name === "Business Center" && (active("/dashboard/lsp") || active("/dashboard/reports"))) || (item.name === "Accounting Center" && active("/dashboard/accounting")) : active(item.href);
         const className = "cw-nav-link" + (isActive ? " is-active" : "");
         if (!item.children) {
           return <Link key={item.name} href={item.href} className={className} aria-current={isActive ? "page" : undefined} onClick={() => setOpen(null)}>
@@ -118,12 +116,12 @@ export default function DashboardNav() {
           </Link>;
         }
         const expanded = open === item.name;
-        const id = "cw-nav-" + item.name.toLowerCase();
+        const id = "cw-nav-" + item.name.toLowerCase().replace(/\s+/g, "-");
         return <div className="cw-nav-dropdown" key={item.name}>
           <button type="button" ref={expanded ? triggerRef : undefined} className={className + " cw-nav-trigger"} aria-expanded={expanded} aria-controls={id} onClick={() => setOpen(expanded ? null : item.name)}>
             <Icon size={15} aria-hidden="true" />{item.name}<ChevronDown size={13} aria-hidden="true" />
           </button>
-          <div id={id} className={"cw-nav-dropdown-menu" + (item.name === "Shipments" || item.name === "Accounting" ? " cw-grouped-dropdown-menu" : "")} hidden={!expanded}>
+          <div id={id} className={"cw-nav-dropdown-menu" + (item.children.some(child => child.heading) ? " cw-grouped-dropdown-menu" : "")} hidden={!expanded}>
             {groupDestinations(item.children).map(group => <div key={group.heading || "general"} className="cw-nav-group">{group.heading && <div className="cw-nav-group-heading">{group.heading}</div>}{group.links.map(child => <Link key={child.href} href={child.href} onClick={() => setOpen(null)}>{child.name}</Link>)}</div>)}
           </div>
         </div>;
