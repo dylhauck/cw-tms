@@ -957,7 +957,7 @@ export default function QuoteForm({
 
       </EntrySection>
       <EntrySection enabled={workspace} title="Carrier & Pricing" description="Review available rates, tariff information and shipment pricing." Icon={CircleDollarSign}>
-      {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
+      {(workspace || serviceType === "LTL") && <LtlRatingPanel workspaceActions={workspace} serviceType={serviceType} revision={JSON.stringify([serviceType, ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
       <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">
         <h2 className="text-xl font-bold text-[#111111]">Pricing</h2>
