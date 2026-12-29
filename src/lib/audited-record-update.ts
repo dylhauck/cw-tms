@@ -20,7 +20,7 @@ export async function auditedShipmentUpdate(userId:string,args:Prisma.ShipmentUp
   const people=ids.length?await tx.user.findMany({where:{id:{in:ids}},select:{id:true,firstName:true,lastName:true}}):[];
   const names=(record:typeof before)=>assignmentIds(record).map(id=>{const person=people.find(p=>p.id===id);return person?[person.firstName,person.lastName].filter(Boolean).join(" "):"Unavailable staff ("+id+")";});
   const changes=recordActivityChanges({...before,assignedNames:names(before)},{...after,assignedNames:names(after)});
-  if(note&&changes.length)changes.push(note);
+  if(note&&(changes.length||args.data.trackingEvents))changes.push(note);
   if(changes.length)await tx.activityLog.create({data:{action:before.status!==after.status?"STATUS_CHANGED":"UPDATED",message:changes.join("\n"),userId,customerId:after.customerId,shipmentId:id}});
   return after;
  });

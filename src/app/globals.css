@@ -1006,3 +1006,27 @@ button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer
 .cw-record-selection-remove:hover { background:#fce5e5; }
 .cw-record-selection-dialog button:disabled { opacity:.55; cursor:not-allowed; }
 .cw-record-selection-dialog .cw-record-activity-footer { align-items:center; justify-content:space-between; }
+
+/* Shipment tracking and documents dialogs share the CW activity modal design. */
+.cw-tracking-dialog,.cw-shipment-documents-dialog { width:min(1100px,94vw); }
+.cw-tracking-form { display:grid; gap:12px; min-width:0; }
+.cw-tracking-stops { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.cw-tracking-stop { min-width:0; padding:12px; border:1px solid #d8e0db; border-radius:9px; background:#f4f7f5; }
+.cw-tracking-stop h3,.cw-tracking-history h3 { display:flex; align-items:center; gap:7px; font-size:14px; font-weight:700; margin-bottom:9px; }
+.cw-tracking-stop h3 svg { color:#0f6b31; }
+.cw-tracking-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; }
+.cw-tracking-fields label { min-width:0; display:grid; gap:4px; color:#53616d; font-size:12px; font-weight:600; }
+.cw-tracking-fields input,.cw-tracking-fields textarea,.cw-tracking-fields select { width:100%; min-width:0; padding:7px 9px; min-height:34px; border:1px solid #cfd8d1; border-radius:6px; background:#fff; color:#29333c; font-size:13px; font-weight:400; }
+.cw-tracking-fields input:focus,.cw-tracking-fields textarea:focus,.cw-tracking-fields select:focus { outline:2px solid #b9d7c0; outline-offset:1px; }
+.cw-tracking-fields input:disabled,.cw-tracking-fields textarea:disabled,.cw-tracking-fields input.cw-tracking-last-location { background:#edf0ef; color:#63706a; }
+.cw-tracking-fields .cw-tracking-wide { grid-column:1/-1; }
+.cw-tracking-stop > .cw-muted { margin-top:8px; font-size:11px; }
+.cw-tracking-references { border:1px solid #d8e0db; border-radius:9px; padding:12px; }
+.cw-tracking-history { min-width:0; border-top:1px solid #e0e6e2; padding-top:12px; }
+.cw-tracking-history .cw-record-activity-scroll { max-height:250px; }
+.cw-tracking-form .cw-record-activity-footer { gap:8px; }
+.cw-document-upload-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.cw-document-success { color:#0f6b31; font-size:12px; }
+.cw-shipment-documents-dialog .cw-record-activity-table td:first-child,.cw-shipment-documents-dialog .cw-record-activity-table td:nth-child(2) { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:750px) { .cw-tracking-stops { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:480px) { .cw-tracking-fields { grid-template-columns:minmax(0,1fr); } }

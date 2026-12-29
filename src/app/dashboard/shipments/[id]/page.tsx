@@ -1,3 +1,7 @@
+import TrackingUpdatesDialog from "@/components/operations/TrackingUpdatesDialog";
+import ShipmentDocumentsDialog from "@/components/operations/ShipmentDocumentsDialog";
+import {saveTrackingUpdate} from "@/app/dashboard/shipments/tracking-actions";
+import {loadShipmentDocuments} from "@/lib/shipment-documents";
 import RecordSelectionDialog from "@/components/operations/RecordSelectionDialog";
 import {loadAssignmentOptions} from "@/lib/record-assignment-directory";
 import {changeRecordSelection} from "@/app/dashboard/shipments/selection-actions";
@@ -46,7 +50,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const shipment = await prisma.shipment.findFirst({
     where: { OR: [{ id }, { quoteId: id }] },
     include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, carrier: true, quote: { include: { requestedBy: true } }, assignedTo: true, createdBy: true,
-      trackingEvents: { orderBy: { eventTime: "desc" } }, documents: true },
+      trackingEvents: { orderBy: [{ eventTime: "desc" }, {createdAt:"desc"}] } },
   });
   if (!shipment) return <QuotedShipmentView id={id}/>;
   const href = "/dashboard/shipments/" + (shipment.quoteId || shipment.id);
@@ -88,13 +92,13 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const quoteNumber = effectiveCarrierReference(shipment.carrierQuoteNumberOverride ?? shipment.quote?.carrierQuoteNumberOverride, rating?.rate.quoteNumber);
   const expiration = effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate);
   const customerNotes = storedCustomerNotes(shipment.customer.activityLogs);
-  const activityEntries=await loadRecordActivity({shipmentId:shipment.id,quoteId:shipment.quoteId});
+  const [activityEntries,shipmentDocuments]=await Promise.all([loadRecordActivity({shipmentId:shipment.id,quoteId:shipment.quoteId}),loadShipmentDocuments(shipment.id)]);
   const content = <>
     {editing && <input type="hidden" name="version" value={shipment.updatedAt.toISOString()} />}
     <ShipmentWorkspaceHeader editing={editing} number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <ShipmentWorkspaceNav><RecordActivityDialog number={shipment.shipmentNumber} entries={activityEntries}/><RecordSelectionDialog number={shipment.shipmentNumber} category="assignment" selected={assignments.selected} options={assignments.options} readOnly={!canEdit||editing} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"assignment")}/><RecordSelectionDialog number={shipment.shipmentNumber} category="alert" selected={flags.map(id=>({id,label:operationFlags[id]}))} options={operationFlagKeys.map(id=>({id,label:operationFlags[id]}))} readOnly={!canEdit||editing} readOnlyItems={[...(selectedAccessorials?.includes("hazmat")?["Hazardous Material"]:[]),...(shipment.status==="CANCELLED"?["Shipment cancelled"]:[])]} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"alert")}/><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceNav><RecordActivityDialog number={shipment.shipmentNumber} entries={activityEntries}/><RecordSelectionDialog number={shipment.shipmentNumber} category="assignment" selected={assignments.selected} options={assignments.options} readOnly={!canEdit||editing} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"assignment")}/><RecordSelectionDialog number={shipment.shipmentNumber} category="alert" selected={flags.map(id=>({id,label:operationFlags[id]}))} options={operationFlagKeys.map(id=>({id,label:operationFlags[id]}))} readOnly={!canEdit||editing} readOnlyItems={[...(selectedAccessorials?.includes("hazmat")?["Hazardous Material"]:[]),...(shipment.status==="CANCELLED"?["Shipment cancelled"]:[])]} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"alert")}/><TrackingUpdatesDialog number={shipment.shipmentNumber} details={shipmentSchedule(shipment)} pro={shipment.proNumber||""} pickup={shipment.linehaulPickupNumber||""} events={shipment.trackingEvents.map(event=>({id:event.id,status:event.status,location:event.location,description:event.description,eventTime:event.eventTime.toISOString()}))} version={shipment.updatedAt.toISOString()} readOnly={!canEdit||editing} saveAction={saveTrackingUpdate.bind(null,shipment.id)}/><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<ShipmentDocumentsDialog id={shipment.id} number={shipment.shipmentNumber} documents={shipmentDocuments} readOnly={!canEdit||editing||!!user?.staffPermissions.some(p=>p.key==="MANAGE_DOCUMENTS"&&!p.enabled)}/></ShipmentWorkspaceNav>
     <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
     <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">
