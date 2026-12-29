@@ -1,6 +1,7 @@
 "use client";
 import {useState,useRef,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
+import FilePicker from "./FilePicker";
 import {attachmentTypes,attachmentAccept,attachmentFileName,MAX_ATTACHMENT_BYTES} from "@/lib/attachment-types";
 export default function CarrierDocumentUpload({carrierId}:{carrierId:string}){
  const router=useRouter(),formRef=useRef<HTMLFormElement>(null);
@@ -23,7 +24,7 @@ export default function CarrierDocumentUpload({carrierId}:{carrierId:string}){
  return <form ref={formRef} onSubmit={submit} className="mb-4 rounded-xl border border-[#D8DCD8] bg-[#F6F8F6] p-4">
   <fieldset disabled={pending} className="grid gap-3 md:grid-cols-2">
    <label className="grid min-w-0 gap-1.5 text-sm font-semibold">Attachment Type<select name="type" defaultValue="Document" className={input}>{attachmentTypes.map(t=><option key={t}>{t}</option>)}</select></label>
-   <label className="grid min-w-0 gap-1.5 text-sm font-semibold">Choose File<input name="file" type="file" accept={attachmentAccept} required className={input}/></label>
+   <FilePicker accept={attachmentAccept} disabled={pending}/>
    <label className="grid gap-1.5 text-sm font-semibold md:col-span-2">Notes (optional)<input name="notes" maxLength={1000} className={input}/></label>
    <div className="flex flex-wrap items-center gap-3 md:col-span-2"><button type="submit" className="cw-primary" disabled={pending}>{pending?"Uploading...":"Upload Document"}</button><span className="text-xs text-[#5F6B66]">PDF, images, Word, Excel and text files · 3 MB maximum per file</span></div>
   </fieldset>

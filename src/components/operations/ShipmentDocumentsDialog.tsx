@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from "react";
 import {useRouter} from "next/navigation";
-import {FileText,Upload,Download,X,ChevronDown,Check,Paperclip} from "lucide-react";
+import {FileText,Upload,Download,X,ChevronDown,Check} from "lucide-react";
+import FilePicker from "./FilePicker";
 import {attachmentTypes,attachmentAccept,attachmentFileName,attachmentSize,MAX_ATTACHMENT_BYTES,type AttachmentType} from "@/lib/attachment-types";
 import {generatedShipmentDocuments,type GeneratedDocumentKind} from "@/lib/generated-document-types";
 type Doc={id:string;type:string;fileName:string;href:string;notes:string;size:number|null;uploadedAt:string;uploadedBy:string};
@@ -10,8 +11,8 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
  const ref=useRef<HTMLDialogElement>(null),heading=useId(),router=useRouter(),formRef=useRef<HTMLFormElement>(null);
  const [downloading,setDownloading]=useState<GeneratedDocumentKind|null>(null),[downloadError,setDownloadError]=useState("");
  const [pending,setPending]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
- const [attachmentType,setAttachmentType]=useState<AttachmentType>("Document"),[typeOpen,setTypeOpen]=useState(false),[fileName,setFileName]=useState("");
- const typeId=useId(),typeMenu=useRef<HTMLDivElement>(null),typeButton=useRef<HTMLButtonElement>(null),fileInput=useRef<HTMLInputElement>(null);
+ const [attachmentType,setAttachmentType]=useState<AttachmentType>("Document"),[typeOpen,setTypeOpen]=useState(false);
+ const typeId=useId(),typeMenu=useRef<HTMLDivElement>(null),typeButton=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   if(!typeOpen)return;
   const list=typeMenu.current?.querySelector('[role="listbox"]');
@@ -53,7 +54,7 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
    if(response.status===413)throw new Error("Files must be 3 MB or smaller.");
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||"Upload failed.");
-   formRef.current?.reset();setAttachmentType("Document");setFileName("");setTypeOpen(false);setSuccess("Document uploaded.");router.refresh();
+   formRef.current?.reset();setAttachmentType("Document");setTypeOpen(false);setSuccess("Document uploaded.");router.refresh();
   }catch(err){setError(err instanceof Error?err.message:"Upload failed.");}finally{setPending(false);}
  }
  return <>
@@ -80,11 +81,7 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
        {typeOpen&&<div id={typeId+"-options"} className="cw-attachment-options" role="listbox" aria-labelledby={typeId+"-label"}>{attachmentTypes.map(type=><button key={type} type="button" role="option" aria-selected={type===attachmentType} onClick={()=>selectType(type)}>{type}{type===attachmentType&&<Check size={14} aria-hidden="true"/>}</button>)}</div>}
       </div>
      </div>
-     <div className="cw-attachment-field">
-      <span className="cw-attachment-label">Choose File</span>
-      <input ref={fileInput} name="file" type="file" accept={attachmentAccept} disabled={pending} hidden onChange={event=>setFileName(event.currentTarget.files?.[0]?.name??"")}/>
-      <div className="cw-attachment-file"><button type="button" className="cw-secondary cw-attachment-file-button" disabled={pending} onClick={()=>fileInput.current?.click()}><Paperclip size={15} aria-hidden="true"/>Choose File</button><span className="cw-attachment-filename" aria-live="polite" title={fileName||undefined}>{fileName}</span></div>
-     </div>
+     <FilePicker accept={attachmentAccept} disabled={pending}/>
      <label className="cw-tracking-wide">Notes (optional)<input name="notes" maxLength={1000} disabled={pending}/></label>
      <div className="cw-tracking-wide cw-document-upload-actions"><button type="submit" className="cw-primary" disabled={pending}><Upload size={15} aria-hidden="true"/>{pending?"Uploading...":"Upload Document"}</button><span className="cw-muted">PDF, images, Word, Excel and text · 3 MB maximum</span></div>
      {error&&<p className="cw-alert cw-tracking-wide" role="alert">{error}</p>}{success&&<p className="cw-tracking-wide cw-document-success" role="status">{success}</p>}

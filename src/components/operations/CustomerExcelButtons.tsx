@@ -1,6 +1,7 @@
 "use client";
 import {useState,useRef,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
+import FilePicker from "./FilePicker";
 import type {ExcelKind} from "@/lib/customer-excel";
 export default function CustomerExcelButtons({kind,customerId}:{kind:ExcelKind;customerId?:string}){
  const router=useRouter(),dialog=useRef<HTMLDialogElement>(null),form=useRef<HTMLFormElement>(null);
@@ -28,7 +29,7 @@ export default function CustomerExcelButtons({kind,customerId}:{kind:ExcelKind;c
    <p className="mt-3 text-sm text-[#5F6B66]">Download the template, fill in the rows and upload your .xlsx file. Existing matching records are skipped, not overwritten. Maximum 250 rows and 2 MB per import.</p>
    <a className="cw-text-link my-4 inline-block" href={template}>Download Excel Template</a>
    <form ref={form} onSubmit={submit} className="grid gap-4">
-    <label className="grid gap-2 text-sm font-semibold">Excel File<input type="file" name="file" accept=".xlsx" required disabled={busy} className="rounded-lg border border-[#D8DCD8] p-3"/></label>
+    <FilePicker label="Excel File" accept=".xlsx" disabled={busy}/>
     {message&&<p role={failed?"alert":"status"} className={failed?"text-red-700":"text-[#0F6B31]"}>{message}</p>}
     {errors.length>0&&<ul className="max-h-48 list-disc overflow-auto pl-5 text-sm text-red-700">{errors.map((error,i)=><li key={i}>{error}</li>)}</ul>}
     <div className="flex justify-end gap-3"><button type="button" disabled={busy} className="cw-secondary" onClick={()=>dialog.current?.close()}>Close</button><button type="submit" disabled={busy} className="cw-primary">{busy?"Importing...":"Import Records"}</button></div>
