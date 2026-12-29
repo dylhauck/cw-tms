@@ -3,7 +3,7 @@ import { DirectoryFilters, DirectoryPagination } from "@/components/operations/D
 import { directoryQuery, directoryPage, commodityDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Package, Plus } from "lucide-react";
+import { Package, Plus, Search, ArrowLeft, Pencil } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 
@@ -33,141 +33,40 @@ export default async function CustomerCommoditiesPage({
   const commodities = await prisma.commodity.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ name: "asc" }, { id: "asc" }] });
   const href = `/dashboard/customers/${id}/commodities`;
 
-  return (
-    <div>
-      <div className="mb-8 flex items-center justify-between gap-6">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
-            Saved Commodities
-          </p>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
-            {customer.name}
-          </h1>
-          <p className="mt-3 text-lg text-[#5F6B66]">
-            Manage this customer&apos;s saved commodities for faster quoting.
-          </p>
-        </div>
-
-        <Link
-          href={`/dashboard/customers/${customer.id}/commodities/new`}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
-        >
-          <Plus size={18} />
-          Add Commodity
-        </Link>
-      </div>
-
-      <CustomerExcelActions kind="commodities" customerId={customer.id}/>
+  return <div className="cw-command cw-account-workspace cw-customer-directory">
+    <header className="cw-command-heading">
+      <h1>{customer.name}</h1>
+      <span>Saved Commodities · Manage reusable freight information for faster quoting.</span>
+    </header>
+    <div className="cw-account-navigation"><Link href={`/dashboard/customers/${customer.id}`} className="cw-secondary"><ArrowLeft size={15} aria-hidden="true"/>Return to Profile</Link></div>
+    <section className="cw-command-section cw-directory-search">
+      <header className="cw-command-section-heading">
+        <div><h2><Search size={19} aria-hidden="true"/>Search &amp; Filters</h2><p>Find saved freight by commodity description or NMFC number.</p></div>
+        <div className="cw-directory-actions"><Link href={href+"/new"} className="cw-primary"><Plus size={16} aria-hidden="true"/>Add Commodity</Link></div>
+      </header>
       <DirectoryFilters href={href} fields={[{name:"description",label:"Commodity Description",value:description,placeholder:"Type commodity description"},{name:"nmfc",label:"NMFC #",value:nmfc,placeholder:"Type NMFC number"}]} />
-      <div className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
-          <h2 className="text-xl font-bold text-[#111111]">
-            All Commodities
-          </h2>
-          <p className="text-sm font-semibold text-[#5F6B66]">
-            {total} total
-          </p>
-        </div>
-
-        {commodities.length ? (
-          <div className="space-y-3 p-3">
-            {commodities.map((commodity) => (
-              <div
-                key={commodity.id}
-                className="rounded-xl border border-[#D8DCD8] bg-white p-5"
-              >
-                <div className="flex items-start justify-between gap-6">
-                  <div className="flex items-start gap-3">
-                    <div className="rounded-full bg-[#EEF7F1] p-3">
-                      <Package size={20} color="#0F6B31" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-lg font-bold text-[#111111]">
-                        {commodity.name}
-                      </h3>
-
-                      <div className="mt-4 grid gap-3 text-sm text-[#5F6B66] md:grid-cols-2">
-                        <p>
-                          <span className="font-bold text-[#111111]">
-                            Class:
-                          </span>{" "}
-                          {commodity.freightClass || "Not set"}
-                        </p>
-
-                        <p>
-                          <span className="font-bold text-[#111111]">
-                            NMFC:
-                          </span>{" "}
-                          {commodity.nmfc || "Not set"}
-                        </p>
-
-                        <p>
-                          <span className="font-bold text-[#111111]">
-                            Piece Type:
-                          </span>{" "}
-                          {formatPieceType(commodity.pieceType)}
-                        </p>
-
-                        <p>
-                          <span className="font-bold text-[#111111]">
-                            Weight:
-                          </span>{" "}
-                          {commodity.weightLbs
-                            ? `${commodity.weightLbs.toString()} lbs`
-                            : "Not set"}
-                        </p>
-
-                        <p className="md:col-span-2">
-                          <span className="font-bold text-[#111111]">
-                            Dimensions:
-                          </span>{" "}
-                          {formatValue(commodity.lengthIn)} x{" "}
-                          {formatValue(commodity.widthIn)} x{" "}
-                          {formatValue(commodity.heightIn)} in
-                        </p>
-
-                        {commodity.description && commodity.description !== commodity.name ? (
-                          <p className="md:col-span-2">
-                            <span className="font-bold text-[#111111]">
-                              Description:
-                            </span>{" "}
-                            {commodity.description}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 self-start">
-  <Link
-    href={`/dashboard/customers/${customer.id}/commodities/${commodity.id}/edit`}
-    className="rounded-lg border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#0F6B31] transition hover:bg-[#EEF7F1]"
-  >
-    Edit
-  </Link>
-</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex min-h-80 flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="rounded-full bg-[#EEF7F1] p-5">
-              <Package size={42} color="#0F6B31" />
-            </div>
-
-            <h3 className="mt-6 text-xl font-bold text-[#111111]">
-              {description || nmfc ? "No matching commodities" : "No saved commodities yet"}
-            </h3>
-
-            <p className="mt-3 max-w-md text-sm leading-6 text-[#5F6B66]">
-              {description || nmfc ? "Try a different search or clear the filters." : "Saved commodities will appear here once they are added to this customer profile."}
-            </p>
-          </div>
-        )}
-        <DirectoryPagination href={href} filters={{description,nmfc}} {...pagination}/>
+    </section>
+    <section className="cw-command-section cw-directory-results">
+      <header className="cw-directory-results-toolbar">
+        <div><h2><Package size={19} aria-hidden="true"/>Saved Commodities</h2><p>{total.toLocaleString("en-US")} matching {total===1?"commodity":"commodities"}</p></div>
+        <CustomerExcelActions kind="commodities" customerId={customer.id}/>
+      </header>
+      <div className="cw-table-scroll" tabIndex={0} aria-label="Saved commodity results">
+        <table className="cw-table cw-record-list-table cw-directory-table">
+          <thead><tr>{["Commodity Description","Freight Class","NMFC #","Piece Type","Weight (lbs)","Dimensions (in)","Actions"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+          <tbody>{commodities.map(commodity=><tr key={commodity.id}>
+            <td><span className="cw-directory-name">{commodity.description||commodity.name}</span>{commodity.description&&commodity.name!==commodity.description&&<div className="cw-directory-meta">{commodity.name}</div>}</td>
+            <td>{commodity.freightClass||"Not set"}</td>
+            <td>{commodity.nmfc||"Not set"}</td>
+            <td>{formatPieceType(commodity.pieceType)}</td>
+            <td>{formatValue(commodity.weightLbs)}</td>
+            <td>{[commodity.lengthIn,commodity.widthIn,commodity.heightIn].every(value=>value==null)?"Not set":[commodity.lengthIn,commodity.widthIn,commodity.heightIn].map(formatValue).join(" × ")}</td>
+            <td><Link href={href+"/"+commodity.id+"/edit"} className="cw-secondary" aria-label={"Edit "+(commodity.description||commodity.name)}><Pencil size={14} aria-hidden="true"/>Edit</Link></td>
+          </tr>)}</tbody>
+        </table>
       </div>
-    </div>
-  );
+      {!commodities.length&&<div className="cw-directory-empty"><Package size={28} aria-hidden="true"/><h3>{description||nmfc?"No matching commodities":"No saved commodities yet"}</h3><p>{description||nmfc?"Try a different search or clear the filters.":"Saved commodities will appear here once they are added to this customer profile."}</p>{!description&&!nmfc&&<Link href={href+"/new"} className="cw-primary"><Plus size={16} aria-hidden="true"/>Add First Commodity</Link>}</div>}
+      <DirectoryPagination href={href} filters={{description,nmfc}} {...pagination}/>
+    </section>
+  </div>;
 }

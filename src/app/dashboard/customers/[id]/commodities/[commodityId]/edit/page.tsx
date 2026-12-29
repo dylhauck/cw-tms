@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowLeft, Package, Ruler } from "lucide-react";
 import {commodityHazmatWhere,storedCommodityHazmat} from "@/lib/commodity-hazmat";
 import CommodityHazmatFields from "@/components/operations/CommodityHazmatFields";
 import { notFound } from "next/navigation";
@@ -25,121 +27,34 @@ export default async function EditCustomerCommodityPage({
   const updateCommodity = updateCustomerCommodity.bind(null, customer.id, commodity.id);
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
-          Edit Saved Commodity
-        </h1>
-        <p className="mt-3 text-lg text-[#5F6B66]">
-          Update reusable freight information for {customer.name}.
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-        <form action={updateCommodity} className="grid gap-6">
-          <textarea
-            name="description"
-            defaultValue={commodity.description || commodity.name}
-            required
-            aria-label="Commodity Description"
-            rows={3}
-            placeholder="Commodity Description"
-            className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-          />
-
+    <div className="cw-command cw-account-workspace">
+      <header className="cw-command-heading"><h1>Edit Saved Commodity</h1><span>{customer.name} · Update reusable freight information for faster quoting.</span></header>
+      <div className="cw-account-navigation"><Link href={`/dashboard/customers/${customer.id}/commodities`} className="cw-secondary"><ArrowLeft size={15} aria-hidden="true"/>Return to Commodities</Link></div>
+      <form action={updateCommodity} className="cw-account-form">
+        <section className="cw-command-section cw-account-form-section">
+          <header className="cw-command-section-heading"><div><h2><Package size={19} aria-hidden="true"/>Commodity Information</h2><p>Description, freight classification and packaging details.</p></div></header>
+          <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Commodity Description<textarea name="description" defaultValue={commodity.description || commodity.name} required rows={3} placeholder="Commodity Description" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
           <div className="grid gap-6 md:grid-cols-3">
-            <input
-              name="freightClass"
-              aria-label="Freight Class"
-              defaultValue={commodity.freightClass ?? ""}
-              placeholder="Freight Class"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
-
-            <input
-              name="nmfc"
-              aria-label="NMFC Number"
-              defaultValue={commodity.nmfc ?? ""}
-              placeholder="NMFC #"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
-
-            <select
-              name="pieceType"
-              aria-label="Piece Type"
-              defaultValue={commodity.pieceType ?? ""}
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            >
-              <option value="">Piece Type</option>
-              {pieceTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type.replaceAll("_", " ")}
-                </option>
-              ))}
-            </select>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Freight Class<input name="freightClass" defaultValue={commodity.freightClass ?? ""}  placeholder="Freight Class" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">NMFC #<input name="nmfc" defaultValue={commodity.nmfc ?? ""}  placeholder="NMFC #" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Piece Type<select name="pieceType" defaultValue={commodity.pieceType ?? ""} className="w-full rounded-lg border border-[#D8DCD8] bg-white px-4 py-3 text-sm font-normal"><option value="">Select Piece Type</option>{pieceTypes.map(type=><option key={type} value={type}>{type.replaceAll("_"," ")}</option>)}</select></label>
           </div>
-
+        </section>
+        <section className="cw-command-section cw-account-form-section">
+          <header className="cw-command-section-heading"><div><h2><Ruler size={19} aria-hidden="true"/>Weight &amp; Dimensions</h2><p>Saved freight measurements in pounds and inches.</p></div></header>
           <div className="grid gap-6 md:grid-cols-4">
-            <input
-              name="weightLbs"
-              aria-label="Weight (lbs)"
-              defaultValue={commodity.weightLbs?.toString() ?? ""}
-              type="number"
-              step="0.01"
-              placeholder="Weight lbs"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
-
-            <input
-              name="lengthIn"
-              aria-label="Length (in)"
-              defaultValue={commodity.lengthIn?.toString() ?? ""}
-              type="number"
-              step="0.01"
-              placeholder="Length in"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
-
-            <input
-              name="widthIn"
-              aria-label="Width (in)"
-              defaultValue={commodity.widthIn?.toString() ?? ""}
-              type="number"
-              step="0.01"
-              placeholder="Width in"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
-
-            <input
-              name="heightIn"
-              aria-label="Height (in)"
-              defaultValue={commodity.heightIn?.toString() ?? ""}
-              type="number"
-              step="0.01"
-              placeholder="Height in"
-              className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-            />
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Weight (lbs)<input name="weightLbs" defaultValue={commodity.weightLbs?.toString() ?? ""} type="number" step="0.01" placeholder="Weight lbs" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Length (in)<input name="lengthIn" defaultValue={commodity.lengthIn?.toString() ?? ""} type="number" step="0.01" placeholder="Length in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Width (in)<input name="widthIn" defaultValue={commodity.widthIn?.toString() ?? ""} type="number" step="0.01" placeholder="Width in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Height (in)<input name="heightIn" defaultValue={commodity.heightIn?.toString() ?? ""} type="number" step="0.01" placeholder="Height in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
           </div>
-
-          <CommodityHazmatFields initial={hazmat}/>
-
-          <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
-            <a
-              href={`/dashboard/customers/${customer.id}/commodities`}
-              className="rounded-xl border border-[#D8DCD8] px-5 py-3 text-sm font-bold"
-            >
-              Cancel
-            </a>
-
-            <button
-              type="submit"
-              className="rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
-      </div>
+        </section>
+        <section className="cw-command-section cw-account-form-section"><CommodityHazmatFields initial={hazmat}/></section>
+        <div className="cw-command-section cw-account-form-footer">
+          <Link href={`/dashboard/customers/${customer.id}/commodities`} className="cw-secondary">Cancel</Link>
+          <button type="submit" className="cw-primary">Save Changes</button>
+        </div>
+      </form>
     </div>
   );
 }
