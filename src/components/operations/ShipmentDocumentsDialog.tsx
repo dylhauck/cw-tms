@@ -3,10 +3,12 @@ import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from 
 import {useRouter} from "next/navigation";
 import {FileText,Upload,Download,X,ChevronDown,Check,Paperclip} from "lucide-react";
 import {attachmentTypes,attachmentAccept,attachmentFileName,attachmentSize,MAX_ATTACHMENT_BYTES,type AttachmentType} from "@/lib/attachment-types";
+import {generatedShipmentDocuments,type GeneratedDocumentKind} from "@/lib/generated-document-types";
 type Doc={id:string;type:string;fileName:string;href:string;notes:string;size:number|null;uploadedAt:string;uploadedBy:string};
 const dateFormat=new Intl.DateTimeFormat("en-US",{dateStyle:"short",timeStyle:"short",timeZone:"America/Chicago"});
 export default function ShipmentDocumentsDialog({id,number,documents,readOnly=false}:{id:string;number:string;documents:Doc[];readOnly?:boolean}){
  const ref=useRef<HTMLDialogElement>(null),heading=useId(),router=useRouter(),formRef=useRef<HTMLFormElement>(null);
+ const [downloading,setDownloading]=useState<GeneratedDocumentKind|null>(null),[downloadError,setDownloadError]=useState("");
  const [pending,setPending]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const [attachmentType,setAttachmentType]=useState<AttachmentType>("Document"),[typeOpen,setTypeOpen]=useState(false),[fileName,setFileName]=useState("");
  const typeId=useId(),typeMenu=useRef<HTMLDivElement>(null),typeButton=useRef<HTMLButtonElement>(null),fileInput=useRef<HTMLInputElement>(null);
@@ -29,6 +31,17 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
   const next=event.key==="Home"?0:event.key==="End"?options.length-1:event.key==="ArrowDown"?Math.min(index+1,options.length-1):Math.max(index-1,0);
   options[next]?.focus();
  }
+ async function downloadDocument(kind:GeneratedDocumentKind){
+  if(downloading)return;
+  setDownloading(kind);setDownloadError("");
+  try{
+   const response=await fetch("/api/shipments/"+encodeURIComponent(id)+"/generated-documents/"+kind);
+   if(!response.ok){const result=await response.json();throw new Error(result.error||"Unable to download document.");}
+   const blob=await response.blob(),url=URL.createObjectURL(blob),anchor=document.createElement("a");
+   anchor.href=url;anchor.download=number.replace(/[^a-zA-Z0-9_-]/g,"_")+"-"+kind+".pdf";anchor.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){setDownloadError(error instanceof Error?error.message:"Unable to download document.");}finally{setDownloading(null);}
+ }
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(pending||readOnly)return;
   const data=new FormData(event.currentTarget),file=data.get("file");
@@ -47,7 +60,17 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
   <button type="button" className="cw-workspace-activity-button" aria-haspopup="dialog" onClick={()=>{setError("");setSuccess("");if(ref.current&&!ref.current.open)ref.current.showModal();}}>Documents</button>
   <dialog ref={ref} aria-labelledby={heading} className="cw-record-activity-dialog cw-shipment-documents-dialog" onClick={event=>{if(event.target===event.currentTarget&&!pending)ref.current?.close();}} onClose={()=>setTypeOpen(false)} onCancel={event=>{if(pending)event.preventDefault();}}>
    <div className="cw-record-activity-content">
-    <header className="cw-record-activity-header"><div><h2 id={heading}><FileText size={20} aria-hidden="true"/>Documents — {number}</h2><p>Manage attachments for this shipment.</p></div><button type="button" className="cw-secondary cw-record-activity-close" aria-label="Close documents" disabled={pending} onClick={()=>ref.current?.close()}><X size={18}/></button></header>
+    <header className="cw-record-activity-header"><div><h2 id={heading}><FileText size={20} aria-hidden="true"/>Documents — {number}</h2><p>Download shipment paperwork or manage existing attachments.</p></div><button type="button" className="cw-secondary cw-record-activity-close" aria-label="Close documents" disabled={pending} onClick={()=>ref.current?.close()}><X size={18}/></button></header>
+    <section className="cw-generated-documents">
+     <h3>Downloadable Documents</h3>
+     <p className="cw-muted">PDFs generated from saved shipment information. Review before sending.</p>
+     <div className="cw-generated-document-grid">{generatedShipmentDocuments.map(doc=><div key={doc.id} className="cw-generated-document-card">
+      <div><h4><FileText size={16} aria-hidden="true"/>{doc.title}</h4><p>{doc.description}</p></div>
+      <button type="button" className="cw-secondary" disabled={!!downloading} onClick={()=>downloadDocument(doc.id)}><Download size={14} aria-hidden="true"/>{downloading===doc.id?"Generating…":"Download PDF"}</button>
+     </div>)}</div>
+     {downloadError&&<p className="cw-alert" role="alert">{downloadError}</p>}
+    </section>
+    <h3 className="cw-attachment-heading">Upload Documents</h3>
     {!readOnly?<form ref={formRef} onSubmit={submit} className="cw-tracking-stop cw-tracking-fields">
      <div className="cw-attachment-field">
       <span id={typeId+"-label"} className="cw-attachment-label">Attachment Type</span>
