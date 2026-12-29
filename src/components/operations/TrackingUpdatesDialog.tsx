@@ -5,10 +5,11 @@ import {Truck,X,MapPin} from "lucide-react";
 import {scheduleWholeNumber,type ScheduleDetails} from "@/lib/stop-schedule";
 import {formatStopAddress,type StopAddress} from "@/lib/stop-address";
 
+type StopContact={name?:string|null;phone?:string|null;email?:string|null};
 type Event={id:string;status:string;location:string|null;description:string|null;eventTime:string};
 const timeFormat=new Intl.DateTimeFormat("en-US",{dateStyle:"short",timeStyle:"short",timeZone:"America/Chicago"});
 const statusText=(status:string)=>status.toLowerCase().replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
-export default function TrackingUpdatesDialog({number,details,origin,destination,pro,pickup,events,version,readOnly=false,saveAction}:{number:string;details:ScheduleDetails;origin:StopAddress;destination:StopAddress;pro:string;pickup:string;events:Event[];version:string;readOnly?:boolean;saveAction:(form:FormData)=>Promise<void>}){
+export default function TrackingUpdatesDialog({number,details,origin,destination,originContact,destinationContact,pro,pickup,events,version,readOnly=false,saveAction}:{number:string;details:ScheduleDetails;origin:StopAddress;destination:StopAddress;originContact:StopContact;destinationContact:StopContact;pro:string;pickup:string;events:Event[];version:string;readOnly?:boolean;saveAction:(form:FormData)=>Promise<void>}){
  const ref=useRef<HTMLDialogElement>(null),heading=useId(),router=useRouter();
  const [open,setOpen]=useState(false),[pending,startTransition]=useTransition(),[error,setError]=useState("");
  const latest=events.find(event=>event.location?.trim());
@@ -30,32 +31,43 @@ export default function TrackingUpdatesDialog({number,details,origin,destination
    {field(endTime,actual?"Departure Time":"To Time","time")}
   </div>
  </fieldset>;
- const locationCard=(stop:StopAddress)=><div className="cw-tracking-stop-address">{formatStopAddress(stop)||"Location not entered."}</div>;
+ const locationCard=(stop:StopAddress,contact:StopContact)=><div className="cw-tracking-stop-address">
+  <div className="cw-tracking-address-lines">{formatStopAddress(stop)||"Location not entered."}</div>
+  <dl className="cw-tracking-contact">
+   <div><dt>Contact</dt><dd>{contact.name||"—"}</dd></div>
+   <div><dt>Phone</dt><dd>{contact.phone||"—"}</dd></div>
+   <div><dt>Email</dt><dd>{contact.email||"—"}</dd></div>
+  </dl>
+ </div>;
  const fields=<>
   <div className="cw-tracking-stops">
    <section className="cw-tracking-stop">
     <h3><MapPin size={16} aria-hidden="true"/>Pickup</h3>
-    {locationCard(origin)}
+    {locationCard(origin,originContact)}
     <div className="cw-tracking-fields cw-tracking-stop-grid">
      {range("Pickup Date & Time","pickupDate","pickupReadyTime","pickupCloseDate","pickupCloseTime")}
      {range("Pickup Appointment Date & Time","pickupAppointmentDate","pickupAppointmentStartTime","pickupAppointmentCloseDate","pickupAppointmentEndTime")}
      {range("Actual Pickup Date & Time","actualPickup","pickupArrivalTime","pickupDepartureDate","pickupDepartureTime",true)}
-     <div className="cw-tracking-stop-detail">{field("estimatedTransitDays","Estimated Transit Days","number")}</div>
-     {field("carrierPickupWeight","Carrier Pickup Weight (lbs)","number")}
-     {field("carrierPickupPieces","Pieces Picked Up","number")}
+     <div className="cw-tracking-stop-detail">
+      {field("estimatedTransitDays","Estimated Transit Days","number")}
+      {field("carrierPickupWeight","Carrier Pickup Weight (lbs)","number")}
+      {field("carrierPickupPieces","Pieces Picked Up","number")}
+     </div>
     </div>
     <p className="cw-muted">Times are local to the pickup location.</p>
    </section>
    <section className="cw-tracking-stop">
     <h3><MapPin size={16} aria-hidden="true"/>Delivery</h3>
-    {locationCard(destination)}
+    {locationCard(destination,destinationContact)}
     <div className="cw-tracking-fields cw-tracking-stop-grid">
      {range("Delivery Date & Time","deliveryDate","deliveryReadyTime","deliveryCloseDate","deliveryCloseTime")}
      {range("Delivery Appointment Date & Time","deliveryAppointmentDate","deliveryAppointmentStartTime","deliveryAppointmentCloseDate","deliveryAppointmentEndTime")}
      {range("Actual Delivery Date & Time","actualDelivery","deliveryArrivalTime","deliveryDepartureDate","deliveryDepartureTime",true)}
-     <div className="cw-tracking-stop-detail">{field("deliverySignedBy","Signed By (POD)","text")}</div>
-     {field("carrierDeliveryWeight","Carrier Delivery Weight (lbs)","number")}
-     {field("carrierDeliveryPieces","Pieces Delivered","number")}
+     <div className="cw-tracking-stop-detail">
+      {field("deliverySignedBy","Signed By (POD)","text")}
+      {field("carrierDeliveryWeight","Carrier Delivery Weight (lbs)","number")}
+      {field("carrierDeliveryPieces","Pieces Delivered","number")}
+     </div>
     </div>
     <p className="cw-muted">Times are local to the delivery location.</p>
    </section>
