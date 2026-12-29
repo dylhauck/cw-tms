@@ -1,6 +1,7 @@
 import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
 import { directoryQuery, directoryPage, staffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
 import Link from "next/link";
+import {Building2, Search, Plus, Users, ArrowUpRight} from "lucide-react";
 import { prisma } from "@/lib/prisma";
 
 export default async function CustomerStaffPage({ searchParams }: { searchParams: Promise<DirectoryParams> }) {
@@ -20,36 +21,39 @@ export default async function CustomerStaffPage({ searchParams }: { searchParams
     },
   });
 
-  return <div>
-    <div className="mb-8">
-      <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">Customers</p>
-      <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">Staff</h1>
-      <p className="mt-3 text-lg text-[#5F6B66]">Customer staff and contacts across all companies.</p>
-    </div>
-    <div className="mb-8 flex flex-wrap items-center gap-4">
-      <Link href="/dashboard/customers" className="cw-secondary">Companies</Link>
-      <Link href="/dashboard/customers/staff/new" className="cw-primary">Create New Staff</Link>
-    </div>
-    <DirectoryFilters href={href} fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, company, title, email, or phone"}]} />
-    <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
-        <h2 className="text-xl font-bold">Customer Staff</h2>
-        <span className="text-sm text-[#5F6B66]">{total} total</span>
-      </div>
-      <div className="cw-table-scroll">
-        <table className="cw-table cw-record-list-table">
-          <thead><tr>{["Name","Company","Title","Email","Office Phone","Mobile Phone","Status",""].map(label=><th key={label}>{label}</th>)}</tr></thead>
+  return <div className="cw-command cw-customer-directory">
+    <header className="cw-command-heading">
+      <h1>CW Customer Staff</h1>
+      <span>Manage customer staff and contacts across all companies.</span>
+    </header>
+    <section className="cw-command-section cw-directory-search">
+      <header className="cw-command-section-heading">
+        <div><h2><Search size={19} aria-hidden="true"/>Search &amp; Filters</h2><p>Find a staff member by name, company, title or contact information.</p></div>
+        <div className="cw-directory-actions">
+          <Link href="/dashboard/customers" className="cw-secondary"><Building2 size={15} aria-hidden="true"/>Companies</Link>
+          <Link href="/dashboard/customers/staff/new" className="cw-primary"><Plus size={16} aria-hidden="true"/>Create New Staff</Link>
+        </div>
+      </header>
+      <DirectoryFilters href={href} fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, company, title, email, or phone"}]}/>
+    </section>
+    <section className="cw-command-section cw-directory-results">
+      <header className="cw-directory-results-toolbar">
+        <div><h2><Users size={19} aria-hidden="true"/>Customer Staff</h2><p>{total.toLocaleString("en-US")} matching {total===1?"staff member":"staff members"}</p></div>
+      </header>
+      <div className="cw-table-scroll" tabIndex={0} aria-label="Customer staff results">
+        <table className="cw-table cw-record-list-table cw-directory-table cw-staff-table">
+          <thead><tr>{["Name","Company","Title","Email","Office Phone","Mobile Phone","Status","Actions"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{staff.map(person=><tr key={person.id}>
-            <td>{person.firstName} {person.lastName}</td>
-            <td>{person.customer ? <Link className="cw-text-link" href={"/dashboard/customers/"+person.customer.id}>{person.customer.name}</Link> : "—"}</td>
-            <td>{person.title || "—"}</td><td>{person.email}</td>
-            <td>{person.officePhone || "—"}</td><td>{person.mobilePhone || "—"}</td>
-            <td>{person.isActive ? "Active" : "Inactive"}</td>
-            <td>{person.customer && <Link className="cw-primary" href={"/dashboard/customers/"+person.customer.id+"/users"}>View Staff</Link>}</td>
+            <td><strong>{person.firstName} {person.lastName}</strong></td>
+            <td>{person.customer ? <Link className="cw-directory-name" href={"/dashboard/customers/"+person.customer.id}>{person.customer.name}</Link> : "—"}</td>
+            <td>{person.title||"—"}</td><td>{person.email}</td>
+            <td>{person.officePhone||"—"}</td><td>{person.mobilePhone||"—"}</td>
+            <td><span className={"cw-directory-status"+(person.isActive?" is-active":"")}>{person.isActive?"Active":"Inactive"}</span></td>
+            <td>{person.customer&&<Link className="cw-secondary" href={"/dashboard/customers/"+person.customer.id+"/users"}>View Staff <ArrowUpRight size={13} aria-hidden="true"/></Link>}</td>
           </tr>)}</tbody>
         </table>
       </div>
-      {!staff.length && <p className="p-8 text-center text-[#5F6B66]">{q ? "No matching staff. Try a different search or clear the filters." : "No customer staff found."}</p>}
+      {!staff.length&&<div className="cw-directory-empty"><Users size={28} aria-hidden="true"/><h3>{q?"No matching staff":"No customer staff found"}</h3><p>{q?"Try a different search or clear the filters.":"Create a staff member to add them to the directory."}</p>{!q&&<Link href="/dashboard/customers/staff/new" className="cw-primary"><Plus size={16} aria-hidden="true"/>Create New Staff</Link>}</div>}
       <DirectoryPagination href={href} filters={{q}} {...pagination}/>
     </section>
   </div>;
