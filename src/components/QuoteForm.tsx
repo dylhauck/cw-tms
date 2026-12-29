@@ -4,6 +4,7 @@ import { additionalReferenceFields, type AdditionalReferences } from "@/lib/ship
 
 import { useMemo, useState, type ReactNode } from "react";
 import {Users, MapPin, Package, ListChecks, CircleDollarSign, type LucideIcon} from "lucide-react";
+import ShipmentSelect from "./operations/ShipmentSelect";
 import SavedCommodityPicker from "./operations/SavedCommodityPicker";
 import FreightHazmatFields from "./operations/FreightHazmatFields";
 import {catalogFreight,type CatalogCommodity,type CommodityHazmat} from "@/lib/commodity-hazmat";
@@ -523,56 +524,21 @@ export default function QuoteForm({
           <label className="block text-sm font-bold text-[#111111]">
             Customer
           </label>
-          <select
-            name="customerId"
-            required
-            value={customerId}
-            onChange={(event) => setCustomerId(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
-          >
-            <option value="">Select Customer</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}
-              </option>
-            ))}
-          </select>
+          <ShipmentSelect name="customerId" label="Customer" required value={customerId} onValueChange={setCustomerId} className="mt-2" options={[{value:"",label:"Select Customer"},...customers.map(customer=>({value:customer.id,label:customer.name}))]}/>
         </div>
 
         <div>
           <label className="block text-sm font-bold text-[#111111]">
             Customer Contact
           </label>
-          <select
-  name="requestedById"
-  defaultValue={quote?.requestedById || ""}
-  className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
->
-            <option value="">Select Contact</option>
-            {selectedCustomer?.users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.firstName} {user.lastName}
-              </option>
-            ))}
-          </select>
+          <ShipmentSelect key={customerId} name="requestedById" label="Customer Contact" defaultValue={quote?.requestedById||""} className="mt-2" options={[{value:"",label:"Select Contact"},...(selectedCustomer?.users??[]).map(user=>({value:user.id,label:user.firstName+" "+user.lastName}))]}/>
         </div>
 
         <div>
           <label className="block text-sm font-bold text-[#111111]">
             Assigned CW Employee
           </label>
-          <select
-  name="assignedToId"
-  defaultValue={quote?.assignedToId || ""}
-  className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
->
-            <option value="">Unassigned</option>
-            {staffUsers.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.firstName} {user.lastName}
-              </option>
-            ))}
-          </select>
+          <ShipmentSelect name="assignedToId" label="Assigned CW Employee" defaultValue={quote?.assignedToId||""} className="mt-2" options={[{value:"",label:"Unassigned"},...staffUsers.map(user=>({value:user.id,label:user.firstName+" "+user.lastName}))]}/>
         </div>
       </div>
 
@@ -580,20 +546,7 @@ export default function QuoteForm({
         <label className="block text-sm font-bold text-[#111111]">
           Service Type
         </label>
-        <select
-  name="serviceType"
-  required
-  value={serviceType}
-  onChange={(event) => setServiceType(event.target.value)}
-  className="mt-2 w-full rounded-xl border border-[#D8DCD8] px-4 py-3"
->
-          <option value="">Select Service Type</option>
-          {serviceTypes.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
-            </option>
-          ))}
-        </select>
+        <ShipmentSelect name="serviceType" label="Service Type" required value={serviceType} onValueChange={setServiceType} className="mt-2" options={[{value:"",label:"Select Service Type"},...serviceTypes]}/>
       </div>
 
       {selectedCustomer && <CustomerNotesPanel notes={selectedCustomer.customerNotes??null}/>}
@@ -669,19 +622,7 @@ export default function QuoteForm({
               />
             </div>
 
-            <select
-              name="originCountry"
-              required
-              value={origin.country}
-              onChange={(event) => handleOriginCountryChange(event.target.value)}
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            >
-              {countries.map((country) => (
-                <option key={country.value} value={country.value}>
-                  {country.label}
-                </option>
-              ))}
-            </select>
+            <ShipmentSelect name="originCountry" label="Origin Country" required value={origin.country} onValueChange={handleOriginCountryChange} options={countries}/>
           </div>
           <StopContactInformation key={contactRevision.origin} kind="origin" details={contacts} editing/>
         </div>
@@ -760,21 +701,7 @@ export default function QuoteForm({
               />
             </div>
 
-            <select
-              name="destinationCountry"
-              required
-              value={destination.country}
-              onChange={(event) =>
-                handleDestinationCountryChange(event.target.value)
-              }
-              className="rounded-xl border border-[#D8DCD8] bg-white px-4 py-3"
-            >
-              {countries.map((country) => (
-                <option key={country.value} value={country.value}>
-                  {country.label}
-                </option>
-              ))}
-            </select>
+            <ShipmentSelect name="destinationCountry" label="Destination Country" required value={destination.country} onValueChange={handleDestinationCountryChange} options={countries}/>
           </div>
           <StopContactInformation key={contactRevision.destination} kind="destination" details={contacts} editing/>
         </div>
@@ -833,21 +760,7 @@ export default function QuoteForm({
   className="rounded-xl border border-[#D8DCD8] px-4 py-3"
 />
 
-        <select
-          name="pieceType"
-          value={freight.pieceType}
-          onChange={(event) =>
-            updateFreightField("pieceType", event.target.value)
-          }
-          className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-        >
-          <option value="">Piece Type</option>
-          {pieceTypes.map((type) => (
-            <option key={type} value={type}>
-              {formatEnumLabel(type)}
-            </option>
-          ))}
-        </select>
+        <ShipmentSelect name="pieceType" label="Piece Type" value={freight.pieceType} onValueChange={value=>updateFreightField("pieceType",value)} options={[{value:"",label:"Piece Type"},...pieceTypes.map(type=>({value:type,label:formatEnumLabel(type)}))]}/>
       </div>
 
       <div
@@ -926,23 +839,7 @@ export default function QuoteForm({
       >
         <SavedCommodityPicker name="description" value={freight.commodity} items={selectedCustomer?.commodities??[]} onChange={value=>{updateFreightField("commodity",value);invalidateRating();}} onSelect={applyCommodity}/>
 
-        <select
-          name="freightClass"
-          value={freight.freightClass}
-          onChange={(event) =>
-            updateFreightField("freightClass", event.target.value)
-          }
-          className="rounded-xl border border-[#D8DCD8] px-4 py-3"
-        >
-          <option value="">Class</option>
-
-          {freight.freightClass && !freightClasses.includes(freight.freightClass) && <option value={freight.freightClass}>{freight.freightClass}</option>}
-          {freightClasses.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+        <ShipmentSelect name="freightClass" label="Freight Class" value={freight.freightClass} onValueChange={value=>updateFreightField("freightClass",value)} options={[{value:"",label:"Class"},...(freight.freightClass&&!freightClasses.includes(freight.freightClass)?[{value:freight.freightClass,label:freight.freightClass}]:[]),...freightClasses.map(item=>({value:item,label:item}))]}/>
 
         <input
           name="nmfc"
