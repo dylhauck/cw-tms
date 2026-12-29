@@ -15,9 +15,14 @@ export function formatStopAddress(stop: StopAddress) {
   return [stop.name, stop.address, stop.address2, place].filter(Boolean).join("\n");
 }
 
-export function stopMapUrl(stop: StopAddress) {
-  const query = [stop.address, stop.address2, stop.city, stop.state, stop.zip, normalizeCountry(stop.country)].filter(Boolean).join(", ");
+export function stopMapAddress(stop: StopAddress) {
   if (!stop.address && !stop.city && !stop.zip) return "";
+  return [stop.address, stop.address2, stop.city, stop.state, stop.zip, normalizeCountry(stop.country)].filter(Boolean).join(", ");
+}
+
+export function stopMapUrl(stop: StopAddress) {
+  const query=stopMapAddress(stop);
+  if(!query)return "";
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query);
 }
 

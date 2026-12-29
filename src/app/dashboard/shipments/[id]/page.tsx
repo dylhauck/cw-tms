@@ -1,3 +1,5 @@
+import RecordActivityDialog from "@/components/operations/RecordActivityDialog";
+import {loadRecordActivity} from "@/lib/record-activity";
 import {ShipmentWorkspaceHeader,ShipmentWorkspaceNav,ShipmentWorkspaceSection,ShipmentRoute} from "@/components/operations/ShipmentWorkspace";
 import {savedCommodityCatalog} from "@/lib/saved-commodity-catalog";
 import {recordHazmat,itemHazmat} from "@/lib/commodity-hazmat";
@@ -41,7 +43,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const shipment = await prisma.shipment.findFirst({
     where: { OR: [{ id }, { quoteId: id }] },
     include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, carrier: true, quote: { include: { requestedBy: true } }, assignedTo: true, createdBy: true,
-      trackingEvents: { orderBy: { eventTime: "desc" } }, documents: true, activityLogs: { orderBy: { createdAt: "desc" } } },
+      trackingEvents: { orderBy: { eventTime: "desc" } }, documents: true },
   });
   if (!shipment) return <QuotedShipmentView id={id}/>;
   const href = "/dashboard/shipments/" + (shipment.quoteId || shipment.id);
@@ -82,12 +84,13 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const quoteNumber = effectiveCarrierReference(shipment.carrierQuoteNumberOverride ?? shipment.quote?.carrierQuoteNumberOverride, rating?.rate.quoteNumber);
   const expiration = effectiveCarrierReference(shipment.carrierQuoteExpirationOverride ?? shipment.quote?.carrierQuoteExpirationOverride, rating?.rate.expirationDate);
   const customerNotes = storedCustomerNotes(shipment.customer.activityLogs);
+  const activityEntries=await loadRecordActivity({shipmentId:shipment.id,quoteId:shipment.quoteId});
   const content = <>
     {editing && <input type="hidden" name="version" value={shipment.updatedAt.toISOString()} />}
     <ShipmentWorkspaceHeader editing={editing} number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <ShipmentWorkspaceNav><button type="button" className="cw-tool-disabled" disabled title="Activity log panel coming later">Activity Log</button><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceNav><RecordActivityDialog number={shipment.shipmentNumber} entries={activityEntries}/><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
     <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
     <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">

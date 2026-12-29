@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type {ReactNode} from "react";
-import {ArrowLeft,Check,MapPin,Package,CircleDollarSign,ClipboardList,Clock,Truck,ArrowRight} from "lucide-react";
+import {ArrowLeft,Check,MapPin,Package,CircleDollarSign,ClipboardList,Clock,Truck} from "lucide-react";
 import {statusLabel} from "./RecordView";
 
 const stages=["QUOTED","BOOKED","DISPATCHED","IN_TRANSIT","OUT_FOR_DELIVERY","DELIVERED","COMPLETED"];
@@ -30,5 +30,5 @@ export function ShipmentWorkspaceSection({id,title,description,icon,children}:{i
  return <section id={id} className="cw-workspace-section"><header className="cw-workspace-section-heading"><Icon size={19} aria-hidden="true"/><div><h2>{title}</h2>{description&&<p>{description}</p>}</div></header><div className="cw-workspace-section-content">{children}</div></section>;
 }
 export function ShipmentRoute({pickup,delivery}:{pickup:ReactNode;delivery:ReactNode}){
- return <div className="cw-workspace-route"><div className="cw-workspace-route-column"><div className="cw-workspace-route-heading"><MapPin size={16} aria-hidden="true"/><h3>Origin / Pickup</h3><ArrowRight size={16} className="cw-workspace-route-arrow" aria-hidden="true"/></div>{pickup}</div><div className="cw-workspace-route-column"><div className="cw-workspace-route-heading"><MapPin size={16} aria-hidden="true"/><h3>Destination / Delivery</h3></div>{delivery}</div></div>;
+ return <div className="cw-workspace-route"><div className="cw-workspace-route-column"><div className="cw-workspace-route-heading"><MapPin size={16} aria-hidden="true"/><h3>Origin / Pickup</h3></div>{pickup}</div><div className="cw-workspace-route-column"><div className="cw-workspace-route-heading"><MapPin size={16} aria-hidden="true"/><h3>Destination / Delivery</h3></div>{delivery}</div></div>;
 }

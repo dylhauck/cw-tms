@@ -1,3 +1,5 @@
+import RecordActivityDialog from "@/components/operations/RecordActivityDialog";
+import {loadRecordActivity} from "@/lib/record-activity";
 import {ShipmentWorkspaceHeader,ShipmentWorkspaceNav,ShipmentWorkspaceSection,ShipmentRoute} from "@/components/operations/ShipmentWorkspace";
 import {recordHazmat} from "@/lib/commodity-hazmat";
 import CustomerNotesPanel from "@/components/operations/CustomerNotesPanel";
@@ -16,16 +18,17 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { savedRatingSchema } from "@/lib/rating/types";
 import QuoteStatusForm from "@/components/QuoteStatusForm";
-import { AccessorialPanels, ActivityList, CustomerCard, display, FreightTable, Panel, PricingPanel, RecordFooter,  } from "@/components/operations/RecordView";
+import { AccessorialPanels, CustomerCard, display, FreightTable, Panel, PricingPanel, RecordFooter,  } from "@/components/operations/RecordView";
 import { updateQuoteStatus, updateQuoteReferences, updateQuoteStop, updateQuoteStopDetails, updateQuoteSchedule } from "@/app/dashboard/quotes/actions";
 
 export default async function QuotedShipmentView({ id }: { id: string }) {
   const quote = await prisma.quote.findUnique({
     where: { id },
-    include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, assignedTo: true, createdBy: true, carrier: true, shipment: { include: { carrier: true } }, activityLogs: { orderBy: { createdAt: "desc" } } },
+    include: { customer: {include:{activityLogs:customerNotesHistory}}, requestedBy: true, assignedTo: true, createdBy: true, carrier: true, shipment: { include: { carrier: true } } },
   });
   if (!quote) notFound();
   const customerNotes = storedCustomerNotes(quote.customer.activityLogs);
+  const activityEntries=await loadRecordActivity({quoteId:quote.id,shipmentId:quote.shipment?.id});
   const parsed = savedRatingSchema.safeParse(quote.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
   const selectedAccessorials=storedQuoteAccessorials(quote.scheduleDetails)??rating?.input.accessorials??null;
@@ -43,7 +46,7 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
       quote.shipment ? <Link className="cw-primary" href={"/dashboard/shipments/" + quote.shipment.id}>View Shipment</Link> :
       editable ? <Link className="cw-primary" href={editHref}>Edit Shipment</Link> : null
     } />
-    <ShipmentWorkspaceNav><a href="#activity">Activity Log <span>{quote.activityLogs.length}</span></a><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceNav><RecordActivityDialog number={quote.quoteNumber} entries={activityEntries}/><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></ShipmentWorkspaceNav>
     <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
     <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
       <div id="assignments"><CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} /></div>
@@ -86,7 +89,6 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
     </ShipmentWorkspaceSection>
     <ShipmentWorkspaceSection id="pricing" icon="pricing" title="Carrier & Pricing" description="Carrier rating and shipment margins."><div><PricingPanel addressChanged={addressChanged} freightChanged={carrierChanged} carrier={carrierName} tariff={shipmentTariff(quote.shipment??quote)} rating={rating} buy={quote.buyRate} sell={quote.sellRate} action={editable ? <Link className="cw-text-link" href={editHref + "#rating-pricing"}>Edit Pricing</Link> : null} /></div>
     </ShipmentWorkspaceSection>
-    <ShipmentWorkspaceSection id="activity" icon="activity" title="Record Activity"><Panel title="Activity Log" icon="activity"><ActivityList logs={quote.activityLogs} /></Panel></ShipmentWorkspaceSection>
     <RecordFooter createdAt={quote.createdAt} updatedAt={quote.updatedAt} />
   </div>;
 }

@@ -851,7 +851,6 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-workspace-route-column { display:grid; gap:10px; min-width:0; border:1px solid #d8e0db; background:#f4f7f5; border-radius:10px; padding:10px; }
 .cw-workspace-route-heading { display:flex; align-items:center; gap:7px; color:#0f6b31; padding:4px 5px; }
 .cw-workspace-route-heading h3 { font-size:14px; font-weight:700; }
-.cw-workspace-route-arrow { margin-left:auto; }
 .cw-shipment-workspace .cw-panel { border-color:#d8e0db; border-radius:9px; background:#fff; }
 .cw-shipment-workspace .cw-panel-header { background:#f2f7f3; border-bottom-color:#d8e0db; border-radius:8px 8px 0 0; padding:9px 12px; }
 .cw-shipment-workspace .cw-panel-header h2 { color:#29333c; font-size:14px; font-weight:700; }
@@ -868,7 +867,7 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-shipment-workspace .cw-primary,.cw-shipment-workspace .cw-secondary,.cw-shipment-workspace .cw-add-freight-item,.cw-shipment-workspace .cw-freight-delete { border-radius:7px; }
 .cw-shipment-workspace .cw-record-footer { padding:4px 6px; }
 @media(max-width:1050px) { .cw-workspace-overview { grid-template-columns:minmax(220px,1fr) minmax(0,1.5fr); } .cw-workspace-banner { grid-template-columns:auto minmax(0,1fr); } .cw-workspace-title { text-align:left; } .cw-workspace-actions { grid-column:1/-1; } }
-@media(max-width:720px) { .cw-workspace-overview,.cw-workspace-route { grid-template-columns:minmax(0,1fr); } .cw-workspace-banner { grid-template-columns:minmax(0,1fr); padding:14px; } .cw-workspace-title { text-align:center; } .cw-workspace-actions { justify-content:center; } .cw-workspace-section { padding:12px; } .cw-workspace-route-arrow { display:none; } }
+@media(max-width:720px) { .cw-workspace-overview,.cw-workspace-route { grid-template-columns:minmax(0,1fr); } .cw-workspace-banner { grid-template-columns:minmax(0,1fr); padding:14px; } .cw-workspace-title { text-align:center; } .cw-workspace-actions { justify-content:center; } .cw-workspace-section { padding:12px; } }
 
 /* CW customer directory — shared Command Center design, scoped to Companies and Staff. */
 .cw-customer-directory .cw-primary,.cw-customer-directory .cw-secondary { border-radius:7px; gap:6px; }
@@ -955,3 +954,25 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-entry-form .cw-shipment-quote-buttons > button { min-width:126px; min-height:36px; border-radius:7px; font-size:13px; font-weight:600; }
 .cw-entry-form .cw-shipment-quote-buttons > .cw-primary,.cw-entry-form .cw-shipment-quote-buttons > .cw-secondary { padding:7px 12px; }
 .cw-entry-form .cw-shipment-quote-buttons > .cw-add-freight-item { padding:8px 12px; }
+
+/* Shipment activity and stop maps stay within the current record. */
+.cw-workspace-tools .cw-workspace-activity-button { color:#29333c; border:1px solid #d8e0db; background:white; cursor:pointer; }
+.cw-workspace-tools .cw-workspace-activity-button:hover { background:#deeee2; color:#0f6b31; }
+button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer; }
+.cw-record-activity-dialog { position:fixed; inset:0; margin:auto; padding:0; width:min(1100px,92vw); max-height:90vh; border:1px solid #d8e0db; border-radius:12px; background:#fff; color:#29333c; box-shadow:0 16px 55px #0003; overflow:auto; }
+.cw-record-activity-dialog::backdrop { background:#0006; }
+.cw-record-activity-content { display:grid; gap:14px; padding:18px; }
+.cw-record-activity-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.cw-record-activity-header h2 { display:flex; align-items:center; gap:8px; font-size:18px; font-weight:700; }
+.cw-record-activity-header h2 svg { flex-shrink:0; color:#0f6b31; }
+.cw-record-activity-header p { font-size:12px; color:#63706a; margin-top:4px; }
+.cw-record-activity-close { min-width:34px; padding:6px; }
+.cw-record-activity-scroll { overflow:auto; max-height:60vh; border:1px solid #d8e0db; border-radius:8px; }
+.cw-record-activity-table { width:100%; min-width:650px; text-align:left; }
+.cw-record-activity-table th { position:sticky; top:0; background:#29333c; color:#fff; border-bottom:2px solid #0f6b31; z-index:1; }
+.cw-record-activity-table th,.cw-record-activity-table td { text-align:left; vertical-align:top; padding:10px 12px; }
+.cw-record-activity-table td:first-child { white-space:nowrap; }
+.cw-record-activity-table td:last-child { white-space:pre-wrap; overflow-wrap:anywhere; }
+.cw-record-activity-table tbody tr:nth-child(even) { background:#f5f7f6; }
+.cw-record-activity-empty { padding:24px; text-align:center; color:#63706a; }
+.cw-record-activity-footer { display:flex; justify-content:flex-end; }

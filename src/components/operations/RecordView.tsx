@@ -6,7 +6,8 @@ import Link from "next/link";
 import { ArrowLeft, MapPin, Building2, FileText, Truck, Package, CalendarDays, Clock, CircleDollarSign, ClipboardList, Pencil, Phone, User, Mail } from "lucide-react";
 import type { SavedRating } from "@/lib/rating/types";
 import { shipmentAccessorialCatalog, shipmentAccessorialGroups, shipmentAccessorialColumns, type ShipmentAccessorial } from "@/lib/shipment-accessorials";
-import { formatStopAddress, stopMapUrl, type StopAddress } from "@/lib/stop-address";
+import SavedLocationMap from "./SavedLocationMap";
+import { formatStopAddress, stopMapAddress, type StopAddress } from "@/lib/stop-address";
 
 export function display(value: unknown) {
   return value === null || value === undefined || value === "" ? "—" : String(value);
@@ -117,8 +118,8 @@ export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
   </Panel>;
 }
 export function StopMapLink({ stop }: { stop: StopAddress }) {
-  const url = stopMapUrl(stop);
-  return url ? <a className="cw-text-link cw-stop-map" href={url} target="_blank" rel="noreferrer">View map ↗</a> : null;
+  const mapAddress=stopMapAddress(stop);
+  return mapAddress ? <SavedLocationMap title={stop.name||"Shipment stop"} address={formatStopAddress(stop)} mapAddress={mapAddress} compact/> : null;
 }
 export function StopCard({ title, action, children, ...stop }: StopAddress & { title: string; action?: ReactNode; children?: ReactNode }) {
   return <Panel title={title} icon="stop" titleAside={<StopMapLink stop={stop} />} action={action}>

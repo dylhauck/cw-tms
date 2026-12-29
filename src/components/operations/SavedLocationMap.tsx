@@ -3,8 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { MapPin, X } from "lucide-react";
 
-export default function SavedLocationMap({ title, address, mapAddress }: {
-  title: string; address: string; mapAddress: string;
+export default function SavedLocationMap({ title, address, mapAddress, compact=false }: {
+  title: string; address: string; mapAddress: string; compact?:boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
@@ -18,9 +18,9 @@ export default function SavedLocationMap({ title, address, mapAddress }: {
   }
 
   return <>
-    <button type="button" onClick={showMap}
-      className="inline-flex items-center gap-2 rounded-lg border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#0F6B31] transition hover:bg-[#EEF7F1]">
-      <MapPin size={16} aria-hidden="true"/> Map View
+    <button type="button" onClick={showMap} aria-haspopup="dialog"
+      className={compact?"cw-text-link cw-stop-map":"inline-flex items-center gap-2 rounded-lg border border-[#D8DCD8] bg-white px-4 py-2 text-sm font-bold text-[#0F6B31] transition hover:bg-[#EEF7F1]"}>
+      {compact?"View map":<><MapPin size={16} aria-hidden="true"/> Map View</>}
     </button>
     <dialog ref={dialog} aria-labelledby={headingId} onClose={()=>setOpen(false)}
       onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}
