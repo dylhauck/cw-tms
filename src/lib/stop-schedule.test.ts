@@ -3,8 +3,8 @@ import {test} from "node:test";
 import {readSchedule,validateSchedule,quoteSchedule,shipmentSchedule,shipmentScheduleDates,scheduleFields,populatedScheduleFields} from "./stop-schedule";
 
 test("pickup and delivery have all requested fields; side-specific edits do not change the other stop",()=>{
-  assert.equal(scheduleFields.pickup.length,14);
-  assert.equal(scheduleFields.delivery.length,13);
+  assert.equal(scheduleFields.pickup.length,15);
+  assert.equal(scheduleFields.delivery.length,15);
   const f=new FormData();
   f.set("pickupDate","2026-12-23");
   f.set("pickupReadyTime","13:00");
@@ -44,8 +44,8 @@ test("read-only schedules omit blank fields while retaining order, midnight and 
   assert.deepEqual(populatedScheduleFields("delivery",details).map(field=>field.key),["deliveryDate"]);
   assert.deepEqual(populatedScheduleFields("delivery",{...details,actualDelivery:"2026-12-24",deliverySignedBy:"Receiving"}).map(field=>field.key),["deliveryDate","actualDelivery","deliverySignedBy"]);
   assert.deepEqual(populatedScheduleFields("pickup",{}),[]);
-  assert.equal(scheduleFields.pickup.length,14);
-  assert.equal(scheduleFields.delivery.length,13);
+  assert.equal(scheduleFields.pickup.length,15);
+  assert.equal(scheduleFields.delivery.length,15);
 });
 
 test("shipment result schedule uses saved local appointment or ready time without inventing a time",async()=>{
@@ -54,4 +54,18 @@ test("shipment result schedule uses saved local appointment or ready time withou
   assert.deepEqual(stopListSchedule({deliveryDate:"2026-12-24",deliveryAppointmentDate:"2026-12-25",deliveryAppointmentStartTime:"13:00"},"delivery"),{date:"12/25/2026",time:"1:00 PM",appointment:true});
   assert.deepEqual(stopListSchedule({deliveryDate:"2026-12-24"},"delivery"),{date:"12/24/2026",time:"",appointment:false});
   assert.deepEqual(stopListSchedule({},"pickup"),{date:"",time:"",appointment:false});
+});
+
+test("carrier actual weight and piece counts persist for both stops and counts must be whole numbers",()=>{
+ const form=new FormData();
+ form.set("carrierPickupWeight","1042.5");form.set("carrierPickupPieces","4");
+ form.set("carrierDeliveryWeight","1040");form.set("carrierDeliveryPieces","3");form.set("deliverySignedBy","Receiving");
+ const pickup=readSchedule(form,"pickup"),delivery=readSchedule(form,"delivery");
+ assert.deepEqual(pickup,{carrierPickupWeight:"1042.5",carrierPickupPieces:"4"});
+ assert.deepEqual(delivery,{carrierDeliveryWeight:"1040",carrierDeliveryPieces:"3",deliverySignedBy:"Receiving"});
+ assert.deepEqual(quoteSchedule({...pickup,...delivery}),{...pickup,...delivery});
+ const saved=shipmentSchedule({pickupDate:null,deliveryDate:null,actualPickup:null,actualDelivery:null,scheduleDetails:{...pickup,...delivery}});
+ assert.equal(saved.carrierDeliveryPieces,"3");assert.equal(saved.carrierPickupWeight,"1042.5");
+ form.set("carrierPickupPieces","1.5");assert.throws(()=>readSchedule(form),/Invalid Pieces Picked Up/);
+ form.set("carrierPickupPieces","0");form.set("carrierDeliveryPieces","-1");assert.throws(()=>readSchedule(form),/Invalid Pieces Delivered/);
 });

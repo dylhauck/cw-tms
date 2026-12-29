@@ -2,12 +2,13 @@
 import {useId,useRef,useState,useTransition,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {Truck,X,MapPin} from "lucide-react";
-import {scheduleFields,type ScheduleDetails} from "@/lib/stop-schedule";
+import {scheduleWholeNumber,type ScheduleDetails} from "@/lib/stop-schedule";
+import {formatStopAddress,type StopAddress} from "@/lib/stop-address";
 
 type Event={id:string;status:string;location:string|null;description:string|null;eventTime:string};
 const timeFormat=new Intl.DateTimeFormat("en-US",{dateStyle:"short",timeStyle:"short",timeZone:"America/Chicago"});
 const statusText=(status:string)=>status.toLowerCase().replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
-export default function TrackingUpdatesDialog({number,details,pro,pickup,events,version,readOnly=false,saveAction}:{number:string;details:ScheduleDetails;pro:string;pickup:string;events:Event[];version:string;readOnly?:boolean;saveAction:(form:FormData)=>Promise<void>}){
+export default function TrackingUpdatesDialog({number,details,origin,destination,pro,pickup,events,version,readOnly=false,saveAction}:{number:string;details:ScheduleDetails;origin:StopAddress;destination:StopAddress;pro:string;pickup:string;events:Event[];version:string;readOnly?:boolean;saveAction:(form:FormData)=>Promise<void>}){
  const ref=useRef<HTMLDialogElement>(null),heading=useId(),router=useRouter();
  const [open,setOpen]=useState(false),[pending,startTransition]=useTransition(),[error,setError]=useState("");
  const latest=events.find(event=>event.location?.trim());
@@ -18,12 +19,47 @@ export default function TrackingUpdatesDialog({number,details,pro,pickup,events,
   const data=new FormData(event.currentTarget);
   setError("");startTransition(async()=>{try{await saveAction(data);ref.current?.close();router.refresh();}catch{setError("Unable to save. Check the dates, times and references, or reopen the popup if the shipment changed.");}});
  }
+ type ScheduleKey=keyof ScheduleDetails;
+ const field=(key:ScheduleKey,label:string,type:"date"|"time"|"number"|"text")=><label>{label}<input name={readOnly?undefined:key} type={type} defaultValue={details[key]??""} disabled={readOnly||pending} maxLength={type==="text"?150:undefined} min={type==="number"?0:undefined} max={type==="number"?999999999:undefined} step={type==="number"?(scheduleWholeNumber(key)?1:0.001):undefined}/></label>;
+ const range=(title:string,startDate:ScheduleKey,startTime:ScheduleKey,endDate:ScheduleKey,endTime:ScheduleKey,actual=false)=><fieldset className="cw-tracking-range">
+  <legend>{title}</legend>
+  <div className="cw-tracking-range-grid">
+   {field(startDate,actual?"Arrival Date":"From Date","date")}
+   {field(startTime,actual?"Arrival Time":"From Time","time")}
+   {field(endDate,actual?"Departure Date":"To Date","date")}
+   {field(endTime,actual?"Departure Time":"To Time","time")}
+  </div>
+ </fieldset>;
+ const locationCard=(stop:StopAddress)=><div className="cw-tracking-stop-address">{formatStopAddress(stop)||"Location not entered."}</div>;
  const fields=<>
-  <div className="cw-tracking-stops">{(["pickup","delivery"] as const).map(side=><section className="cw-tracking-stop" key={side}>
-   <h3><MapPin size={16} aria-hidden="true"/>{side==="pickup"?"Pickup":"Delivery"}</h3>
-   <div className="cw-tracking-fields">{scheduleFields[side].map(field=><label key={field.key}>{field.label}<input name={readOnly?undefined:field.key} type={field.type} defaultValue={details[field.key]??""} disabled={readOnly||pending} maxLength={field.type==="text"?150:undefined} min={field.type==="number"?0:undefined} max={field.type==="number"?999999999:undefined} step={field.type==="number"?(field.key==="estimatedTransitDays"?1:0.001):undefined}/></label>)}</div>
-   <p className="cw-muted">Times are local to this stop.</p>
-  </section>)}</div>
+  <div className="cw-tracking-stops">
+   <section className="cw-tracking-stop">
+    <h3><MapPin size={16} aria-hidden="true"/>Pickup</h3>
+    {locationCard(origin)}
+    <div className="cw-tracking-fields cw-tracking-stop-grid">
+     {range("Pickup Date & Time","pickupDate","pickupReadyTime","pickupCloseDate","pickupCloseTime")}
+     {range("Pickup Appointment Date & Time","pickupAppointmentDate","pickupAppointmentStartTime","pickupAppointmentCloseDate","pickupAppointmentEndTime")}
+     {range("Actual Pickup Date & Time","actualPickup","pickupArrivalTime","pickupDepartureDate","pickupDepartureTime",true)}
+     <div className="cw-tracking-stop-detail">{field("estimatedTransitDays","Estimated Transit Days","number")}</div>
+     {field("carrierPickupWeight","Carrier Pickup Weight (lbs)","number")}
+     {field("carrierPickupPieces","Pieces Picked Up","number")}
+    </div>
+    <p className="cw-muted">Times are local to the pickup location.</p>
+   </section>
+   <section className="cw-tracking-stop">
+    <h3><MapPin size={16} aria-hidden="true"/>Delivery</h3>
+    {locationCard(destination)}
+    <div className="cw-tracking-fields cw-tracking-stop-grid">
+     {range("Delivery Date & Time","deliveryDate","deliveryReadyTime","deliveryCloseDate","deliveryCloseTime")}
+     {range("Delivery Appointment Date & Time","deliveryAppointmentDate","deliveryAppointmentStartTime","deliveryAppointmentCloseDate","deliveryAppointmentEndTime")}
+     {range("Actual Delivery Date & Time","actualDelivery","deliveryArrivalTime","deliveryDepartureDate","deliveryDepartureTime",true)}
+     <div className="cw-tracking-stop-detail">{field("deliverySignedBy","Signed By (POD)","text")}</div>
+     {field("carrierDeliveryWeight","Carrier Delivery Weight (lbs)","number")}
+     {field("carrierDeliveryPieces","Pieces Delivered","number")}
+    </div>
+    <p className="cw-muted">Times are local to the delivery location.</p>
+   </section>
+  </div>
   <section className="cw-tracking-fields cw-tracking-references">
    <label>PRO Number<input name={readOnly?undefined:"proNumber"} defaultValue={pro} maxLength={150} disabled={readOnly||pending}/></label>
    <label>Carrier Pickup Number<input name={readOnly?undefined:"linehaulPickupNumber"} defaultValue={pickup} maxLength={150} disabled={readOnly||pending}/></label>

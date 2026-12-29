@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 import { Panel, Fields, display } from "./RecordView";
-import { scheduleFields, populatedScheduleFields, type ScheduleDetails, type ScheduleSide } from "@/lib/stop-schedule";
+import { scheduleFields, populatedScheduleFields, scheduleWholeNumber, type ScheduleDetails, type ScheduleSide } from "@/lib/stop-schedule";
 
 type SaveAction = (side:ScheduleSide,form:FormData)=>Promise<void>;
 
@@ -26,7 +26,7 @@ function SchedulePanel({side,details,fullEdit,saveAction}:{side:ScheduleSide;det
   }
   const pencil=!fullEdit&&saveAction?<button type="button" className="cw-customer-edit cw-reference-pencil" aria-label={(editing?"Cancel editing ":"Edit ")+title} title={(editing?"Cancel editing ":"Edit ")+title} aria-expanded={editing} disabled={pending} onClick={()=>{setError("");setEditing(v=>!v);}}><Pencil size={15} aria-hidden="true"/></button>:null;
   const inputs=<div className="cw-reference-inputs cw-schedule-inputs">
-    {fields.map(field=><label key={field.key}>{field.label}<input name={field.key} type={field.type} defaultValue={details[field.key]||""} maxLength={field.type==="text"?150:undefined} min={field.type==="number"?0:undefined} max={field.type==="number"?999999999:undefined} step={field.type==="number"?(field.key==="estimatedTransitDays"?1:0.001):undefined}/></label>)}
+    {fields.map(field=><label key={field.key}>{field.label}<input name={field.key} type={field.type} defaultValue={details[field.key]||""} maxLength={field.type==="text"?150:undefined} min={field.type==="number"?0:undefined} max={field.type==="number"?999999999:undefined} step={field.type==="number"?(scheduleWholeNumber(field.key)?1:0.001):undefined}/></label>)}
   </div>;
   return <Panel title={title} icon="dates" action={pencil} className="cw-schedule-panel">
     {fullEdit?inputs:editing?<form className="cw-reference-inline-form" onSubmit={submit}><fieldset disabled={pending}>

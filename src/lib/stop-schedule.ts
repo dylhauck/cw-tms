@@ -18,6 +18,7 @@ export const scheduleFields = {
     {key:"pickupDepartureTime",label:"Departure",type:"time"},
     {key:"estimatedTransitDays",label:"Estimated Transit Days",type:"number"},
     {key:"carrierPickupWeight",label:"Carrier Pickup Weight (lb)",type:"number"},
+    {key:"carrierPickupPieces",label:"Pieces Picked Up",type:"number"},
   ],
   delivery: [
     {key:"deliveryDate",label:"Delivery Estimated Date",type:"date"},
@@ -32,6 +33,8 @@ export const scheduleFields = {
     {key:"deliveryArrivalTime",label:"Arrival",type:"time"},
     {key:"deliveryDepartureDate",label:"Actual Departure Date",type:"date"},
     {key:"deliveryDepartureTime",label:"Departure",type:"time"},
+    {key:"carrierDeliveryWeight",label:"Carrier Delivery Weight (lb)",type:"number"},
+    {key:"carrierDeliveryPieces",label:"Pieces Delivered",type:"number"},
     {key:"deliverySignedBy",label:"Signed By",type:"text"},
   ],
 } as const satisfies Record<string, readonly Field[]>;
@@ -48,6 +51,10 @@ export function populatedScheduleFields(side: ScheduleSide, details: ScheduleDet
   });
 }
 
+export function scheduleWholeNumber(key:string) {
+  return key==="estimatedTransitDays"||key==="carrierPickupPieces"||key==="carrierDeliveryPieces";
+}
+
 function validValue(field: Field, value: string) {
   if (value === "") return true;
   if (field.type === "date") {
@@ -56,7 +63,7 @@ function validValue(field: Field, value: string) {
     return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10) === value;
   }
   if (field.type === "time") return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
-  if (field.type === "number") return /^\d{1,9}(?:\.\d{1,3})?$/.test(value) && (field.key !== "estimatedTransitDays" || /^\d+$/.test(value));
+  if (field.type === "number") return /^\d{1,9}(?:\.\d{1,3})?$/.test(value) && (!scheduleWholeNumber(field.key) || /^\d+$/.test(value));
   return value.length <= 150;
 }
 
