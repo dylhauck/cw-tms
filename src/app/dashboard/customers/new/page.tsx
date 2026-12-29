@@ -1,24 +1,16 @@
+import { Building2, MapPin, Receipt, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import CustomerNotesField from "@/components/operations/CustomerNotesField";
 import { createCustomer } from "../actions";
 
 export default function NewCustomerPage() {
   return (
-    <div>
-      <div className="mb-8">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">
-          Customers
-        </p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">
-          Add Customer
-        </h1>
-        <p className="mt-3 text-lg text-[#5F6B66]">
-          Create a new customer account and store their physical and billing
-          address information.
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-        <form action={createCustomer} className="grid gap-6">
+    <div className="cw-command cw-account-workspace">
+      <header className="cw-command-heading"><h1>Create New Company</h1><span>Create a new customer account and record their contact and address information.</span></header>
+      <div className="cw-account-navigation"><Link className="cw-secondary" href="/dashboard/customers"><ArrowLeft size={15} aria-hidden="true"/>Return to Companies</Link></div>
+      <form action={createCustomer} className="cw-account-form">
+        <section className="cw-command-section cw-account-form-section">
+          <header className="cw-command-section-heading"><div><h2><Building2 size={19} aria-hidden="true"/>Company Information</h2><p>Customer contact details and internal account notes.</p></div></header>
           <div>
             <label className="block text-sm font-bold text-[#111111]">
               Customer Name
@@ -69,16 +61,9 @@ export default function NewCustomerPage() {
 
           <CustomerNotesField />
 
-          <div className="border-t border-[#D8DCD8] pt-6">
-            <h2 className="text-xl font-bold text-[#111111]">
-              Physical Address
-            </h2>
-            <p className="mt-1 text-sm text-[#5F6B66]">
-              Main customer location used for mapping, lanes, reporting, and
-              shipment setup.
-            </p>
-          </div>
-
+        </section>
+        <section className="cw-command-section cw-account-form-section">
+          <header className="cw-command-section-heading"><div><h2><MapPin size={19} aria-hidden="true"/>Physical Address</h2><p>Main customer location for shipment setup and reporting.</p></div></header>
           <div>
             <label className="block text-sm font-bold text-[#111111]">
               Street Address
@@ -135,15 +120,9 @@ export default function NewCustomerPage() {
             </p>
           </div>
 
-          <div className="border-t border-[#D8DCD8] pt-6">
-            <h2 className="text-xl font-bold text-[#111111]">
-              Billing Information
-            </h2>
-            <p className="mt-1 text-sm text-[#5F6B66]">
-              Billing address can be different from the physical location.
-            </p>
-          </div>
-
+        </section>
+        <section className="cw-command-section cw-account-form-section">
+          <header className="cw-command-section-heading"><div><h2><Receipt size={19} aria-hidden="true"/>Billing Information</h2><p>Accounts payable contact and billing address.</p></div></header>
           <div>
             <label className="block text-sm font-bold text-[#111111]">
               Billing Name
@@ -224,23 +203,23 @@ export default function NewCustomerPage() {
             </p>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
+        </section>
+        <div className="cw-command-section cw-account-form-footer">
             <a
               href="/dashboard/customers"
-              className="rounded-xl border border-[#D8DCD8] px-5 py-3 text-sm font-bold text-[#111111] transition hover:bg-[#F6F8F6]"
+              className="cw-secondary"
             >
               Cancel
             </a>
 
             <button
               type="submit"
-              className="rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
+              className="cw-primary"
             >
               Create Customer
             </button>
           </div>
-        </form>
-      </div>
+      </form>
     </div>
   );
 }

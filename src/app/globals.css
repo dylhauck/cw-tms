@@ -895,3 +895,25 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-directory-empty h3 { font-size:16px; font-weight:700; }
 .cw-directory-empty p { font-size:12px; color:#63706a; }
 .cw-customer-directory nav[aria-label="Results pagination"] { padding:13px 16px; font-size:12px; }
+
+/* CW account workspace — company profiles and customer/internal staff forms. */
+.cw-account-workspace .cw-primary,.cw-account-workspace .cw-secondary { border-radius:7px; gap:6px; }
+.cw-account-navigation { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:10px; }
+.cw-account-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.cw-account-profile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.cw-account-card-title { display:flex; align-items:center; gap:8px; font-size:18px; font-weight:700; }
+.cw-account-card-title svg { color:#0f6b31; flex-shrink:0; }
+.cw-account-notes > section { border-radius:12px; border-color:#d8e0db; box-shadow:none; padding:17px; }
+.cw-account-notes h2 { font-size:18px; color:#29333c; }
+.cw-account-notes a { border-radius:7px; }
+.cw-account-form { display:grid; gap:16px; min-width:0; }
+.cw-account-form-section { display:grid; gap:18px; }
+.cw-account-form-section .cw-command-section-heading { margin-bottom:0; padding-bottom:12px; border-bottom:1px solid #e0e6e2; }
+.cw-account-form-section input:not([type=hidden]):not([type=checkbox]),.cw-account-form-section textarea { border-radius:7px; font-size:13px; background:#fff; }
+.cw-account-form-section input:focus,.cw-account-form-section textarea:focus { outline:2px solid #b9d7c0; outline-offset:1px; }
+.cw-account-form-section .cw-panel { border-radius:9px; border-color:#d8e0db; }
+.cw-account-form-section .cw-panel-header { background:#f2f7f3; border-bottom-color:#d8e0db; border-radius:8px 8px 0 0; }
+.cw-account-form-section .cw-panel-header h2 svg { color:#0f6b31; }
+.cw-account-form-footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+@media(max-width:850px) { .cw-account-profile-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:650px) { .cw-account-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }

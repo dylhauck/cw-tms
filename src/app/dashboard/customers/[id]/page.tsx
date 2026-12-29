@@ -8,6 +8,9 @@ import {
   Package,
   Plus,
   Users,
+  ArrowLeft,
+  Pencil,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -115,75 +118,25 @@ export default async function CustomerDetailPage({
   });
 
   return (
-    <div>
-      <div className="mb-8 flex items-center justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
-            {customer.name}
-          </h1>
-          <p className="mt-3 text-lg text-[#5F6B66]">
-            Customer profile, addresses, saved locations, saved commodities,
-            users, quotes, shipments, documents, and activity.
-          </p>
-        </div>
-
-        <Link
-          href={`/dashboard/customers/${customer.id}/edit`}
-          className="shrink-0 rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
-        >
-          Edit Customer
-        </Link>
+    <div className="cw-command cw-account-workspace">
+      <header className="cw-command-heading"><h1>{customer.name}</h1><span>Customer profile · Account information and operational activity</span></header>
+      <div className="cw-account-navigation">
+        <Link className="cw-secondary" href="/dashboard/customers"><ArrowLeft size={15} aria-hidden="true"/>Return to Companies</Link>
+        <Link className="cw-primary" href={`/dashboard/customers/${customer.id}/edit`}><Pencil size={15} aria-hidden="true"/>Edit Customer</Link>
       </div>
-
-      <div className="grid gap-5 xl:grid-cols-4">
-        <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-[#5F6B66]">Users</p>
-            <Users size={22} color="#0F6B31" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#0F6B31]">
-            {customer.users.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-[#5F6B66]">Quotes</p>
-            <FileText size={22} color="#0F6B31" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#0F6B31]">
-            {customer.quotes.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-[#5F6B66]">Shipments</p>
-            <Package size={22} color="#0F6B31" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#0F6B31]">
-            {customer.shipments.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-[#5F6B66]">Documents</p>
-            <Building2 size={22} color="#0F6B31" />
-          </div>
-          <p className="mt-3 text-4xl font-bold text-[#0F6B31]">
-            {customer.documents.length}
-          </p>
-        </div>
+      <div className="cw-account-metrics">
+        {[
+          {label:"Users",count:customer.users.length,Icon:Users},
+          {label:"Quotes",count:customer.quotes.length,Icon:FileText},
+          {label:"Shipments",count:customer.shipments.length,Icon:Package},
+          {label:"Documents",count:customer.documents.length,Icon:Building2},
+        ].map(({label,count,Icon})=><section key={label} className="cw-command-metric"><div className="cw-command-metric-top"><h2><Icon size={17} aria-hidden="true"/>{label}</h2></div><strong>{count.toLocaleString("en-US")}</strong></section>)}
       </div>
+      <div className="cw-account-notes"><CustomerNotesPanel notes={notes} suggested={notes===null?suggestedCustomerNotes(customer.shipments):""} customerId={customer.id} editable /></div>
 
-      <div className="mt-5"><CustomerNotesPanel notes={notes} suggested={notes===null?suggestedCustomerNotes(customer.shipments):""} customerId={customer.id} editable /></div>
-
-      <div className="mt-8 grid gap-5 xl:grid-cols-2">
-        <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-[#111111]">
-            Customer Details
-          </h2>
+      <div className="cw-account-profile-grid">
+        <div className="cw-command-section cw-account-profile-card">
+          <h2 className="cw-account-card-title"><Building2 size={19} aria-hidden="true"/>Customer Details</h2>
 
           <div className="mt-5 space-y-3 text-sm text-[#5F6B66]">
             <p>
@@ -222,21 +175,19 @@ export default async function CustomerDetailPage({
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
+          <div className="cw-command-section cw-account-profile-card">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-xl font-bold text-[#111111]">
-                Saved Locations
-              </h2>
+              <h2 className="cw-account-card-title"><MapPin size={19} aria-hidden="true"/>Saved Locations</h2>
 
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <Link
                 href={`/dashboard/customers/${customer.id}/locations`}
-                className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
+                className="cw-primary"
               >
                 View Locations
               </Link>
                 <Link href={`/dashboard/customers/${customer.id}/locations/new`}
-                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  className="cw-primary">
                   Add Location
                 </Link>
               </div>
@@ -252,21 +203,19 @@ export default async function CustomerDetailPage({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
+          <div className="cw-command-section cw-account-profile-card">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-xl font-bold text-[#111111]">
-                Saved Commodities
-              </h2>
+              <h2 className="cw-account-card-title"><Package size={19} aria-hidden="true"/>Saved Commodities</h2>
 
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <Link
                 href={`/dashboard/customers/${customer.id}/commodities`}
-                className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
+                className="cw-primary"
               >
                 View Commodities
               </Link>
                 <Link href={`/dashboard/customers/${customer.id}/commodities/new`}
-                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  className="cw-primary">
                   Add Commodity
                 </Link>
               </div>
@@ -282,21 +231,19 @@ export default async function CustomerDetailPage({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
+          <div className="cw-command-section cw-account-profile-card">
   <div className="flex flex-wrap items-center justify-between gap-4">
-    <h2 className="text-xl font-bold text-[#111111]">
-      Customer Staff
-    </h2>
+    <h2 className="cw-account-card-title"><Users size={19} aria-hidden="true"/>Customer Staff</h2>
 
     <div className="flex flex-wrap items-center justify-end gap-2">
                 <Link
       href={`/dashboard/customers/${customer.id}/users`}
-      className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]"
+      className="cw-primary"
     >
       View Staff
     </Link>
                 <Link href={`/dashboard/customers/${customer.id}/users/new`}
-                  className="rounded-xl bg-[#0F6B31] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0B5527]">
+                  className="cw-primary">
                   Add Staff
                 </Link>
               </div>
@@ -313,10 +260,8 @@ export default async function CustomerDetailPage({
   </div>
 </div>
 
-          <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-[#111111]">
-              Recent Activity
-            </h2>
+          <div className="cw-command-section cw-account-profile-card">
+            <h2 className="cw-account-card-title"><Clock size={19} aria-hidden="true"/>Recent Activity</h2>
 
             <div className="mt-5 space-y-3">
               {customer.activityLogs.length ? (

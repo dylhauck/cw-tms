@@ -10,8 +10,8 @@ export default async function EditInternalStaffPage({params}:{params:Promise<{id
   if(!self&&!actor.canManage)redirect("/dashboard/lsp/staff");
   const person=await prisma.user.findFirst({where:{id,userType:"STAFF"},select:{firstName:true,lastName:true,email:true,title:true,mobilePhone:true,officePhone:true,isActive:true}});
   if(!person)notFound();
-  return <div>
-    <div className="mb-8"><h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">{self?"Edit My Profile":"Edit Staff Member"}</h1><p className="mt-3 text-lg text-[#5F6B66]">{person.firstName} {person.lastName}</p></div>
+  return <div className="cw-command cw-account-workspace">
+    <header className="cw-command-heading"><h1>{self?"Edit My Profile":"Edit Staff Member"}</h1><span>{person.firstName} {person.lastName}</span></header>
     <InternalStaffForm action={updateInternalStaff.bind(null,id)} person={person} self={self}/>
   </div>;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {Search, Users, Plus, Pencil} from "lucide-react";
 import { getStaffEditor } from "@/lib/staff-management";
 import { DirectoryFilters, DirectoryPagination } from "@/components/operations/DirectorySearch";
 import { directoryQuery, directoryPage, internalStaffDirectoryWhere, type DirectoryParams } from "@/lib/directory-search";
@@ -29,33 +30,38 @@ export default async function LspSectionPage({ params, searchParams }: { params:
     select: { id: true, firstName: true, lastName: true, title: true, email: true, officePhone: true, mobilePhone: true, isActive: true },
   }) : null;
 
+  if(staff) return <div className="cw-command cw-customer-directory">
+    <header className="cw-command-heading"><h1>CW Internal Staff</h1><span>Manage CW Worldwide employee profiles and internal staff accounts.</span></header>
+    <section className="cw-command-section cw-directory-search">
+      <header className="cw-command-section-heading"><div><h2><Search size={19} aria-hidden="true"/>Search &amp; Filters</h2><p>Find internal staff by name, title, email or phone.</p></div>
+        {editor&&<div className="cw-directory-actions"><Link className="cw-secondary" href={`/dashboard/lsp/staff/${editor.id}/edit`}><Pencil size={15} aria-hidden="true"/>Edit My Profile</Link>{editor.canManage&&<Link className="cw-primary" href="/dashboard/lsp/staff/new"><Plus size={16} aria-hidden="true"/>Create New Staff</Link>}</div>}
+      </header>
+      <DirectoryFilters href="/dashboard/lsp/staff" fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, title, email, or phone"}]}/>
+    </section>
+    <section className="cw-command-section cw-directory-results">
+      <header className="cw-directory-results-toolbar"><div><h2><Users size={19} aria-hidden="true"/>Internal Staff</h2><p>{total.toLocaleString("en-US")} matching {total===1?"staff member":"staff members"}</p></div></header>
+      <div className="cw-table-scroll" tabIndex={0} aria-label="Internal staff results">
+        <table className="cw-table cw-record-list-table cw-directory-table cw-staff-table">
+          <thead><tr>{["Name","Title","Email","Office Phone","Mobile Phone","Status","Actions"].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+          <tbody>{staff.map(person=><tr key={person.id}>
+            <td><strong>{person.firstName} {person.lastName}</strong></td><td>{person.title||"—"}</td><td>{person.email}</td><td>{person.officePhone||"—"}</td><td>{person.mobilePhone||"—"}</td>
+            <td><span className={"cw-directory-status"+(person.isActive?" is-active":"")}>{person.isActive?"Active":"Inactive"}</span></td>
+            <td>{editor&&(editor.canManage||editor.id===person.id)&&<Link className="cw-secondary" href={`/dashboard/lsp/staff/${person.id}/edit`}><Pencil size={13} aria-hidden="true"/>Edit</Link>}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!staff.length&&<div className="cw-directory-empty"><Users size={28} aria-hidden="true"/><h3>{q?"No matching staff":"No staff found"}</h3><p>{q?"Try a different search or clear the filters.":"No internal staff accounts found."}</p></div>}
+      <DirectoryPagination href="/dashboard/lsp/staff" filters={{q}} {...pagination}/>
+    </section>
+  </div>;
   return <div>
     <div className="mb-8">
       <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#1D6A33]">LSP</p>
       <h1 className="mt-4 text-4xl font-bold tracking-tight text-[#111111]">{title}</h1>
-      {staff && <p className="mt-3 text-lg text-[#5F6B66]">Internal CW staff directory.</p>}
     </div>
-    {editor && <div className="mb-5 flex flex-wrap justify-end gap-3"><Link className="cw-secondary" href={`/dashboard/lsp/staff/${editor.id}/edit`}>Edit My Profile</Link>{editor.canManage && <Link className="cw-primary" href="/dashboard/lsp/staff/new">Create New Staff</Link>}</div>}
-    {staff && <DirectoryFilters href="/dashboard/lsp/staff" fields={[{name:"q",label:"Search Staff",value:q,placeholder:"Name, title, email, or phone"}]}/>}
     <section className="rounded-2xl border border-[#D8DCD8] bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5">
-        <h2 className="text-xl font-bold">{title}</h2>
-        {staff && <span className="text-sm text-[#5F6B66]">{total} total</span>}
-      </div>
-      {staff ? <>
-        <div className="cw-table-scroll">
-          <table className="cw-table cw-record-list-table">
-            <thead><tr>{["Name","Title","Email","Office Phone","Mobile Phone","Status","Actions"].map(label => <th key={label}>{label}</th>)}</tr></thead>
-            <tbody>{staff.map(person => <tr key={person.id}>
-              <td>{person.firstName} {person.lastName}</td><td>{person.title || "—"}</td><td>{person.email}</td>
-              <td>{person.officePhone || "—"}</td><td>{person.mobilePhone || "—"}</td><td>{person.isActive ? "Active" : "Inactive"}</td>
-              <td>{editor && (editor.canManage || editor.id===person.id) && <Link className="cw-secondary" href={`/dashboard/lsp/staff/${person.id}/edit`}>Edit</Link>}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>
-        {!staff.length && <p className="p-8 text-center text-[#5F6B66]">No staff found.</p>}
-        <DirectoryPagination href="/dashboard/lsp/staff" filters={{q}} {...pagination}/>
-      </> : <div className="p-6 text-sm text-[#5F6B66]">No records available.</div>}
+      <div className="flex items-center justify-between border-b border-[#D8DCD8] px-6 py-5"><h2 className="text-xl font-bold">{title}</h2></div>
+      <div className="p-6 text-sm text-[#5F6B66]">No records available.</div>
     </section>
   </div>;
 }
