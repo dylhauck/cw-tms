@@ -9,7 +9,10 @@ export default function RecordSelectionDialog({number,category,selected,options,
  const router=useRouter();
  const [query,setQuery]=useState(""),[error,setError]=useState(""),[pending,startTransition]=useTransition();
  const isAssignment=category==="assignment",title=isAssignment?"Assignments":"Alerts",Icon=isAssignment?Users:Bell;
- const choices=options.filter(option=>!selected.some(item=>item.id===option.id)&&option.label.toLowerCase().includes(query.trim().toLowerCase()));
+ const search=query.trim().toLowerCase();
+ const automaticItems=readOnlyItems.filter(label=>!selected.some(item=>item.label.toLowerCase()===label.toLowerCase()));
+ const matches=search?options.filter(option=>!selected.some(item=>item.id===option.id)&&option.label.toLowerCase().includes(search)&&!automaticItems.some(label=>label.toLowerCase()===option.label.toLowerCase())).sort((a,b)=>a.label.localeCompare(b.label)):[];
+ const choices=matches.slice(0,6);
  function change(operation:"add"|"remove",id:string){
   if(readOnly||pending)return;
   setError("");
@@ -26,15 +29,16 @@ export default function RecordSelectionDialog({number,category,selected,options,
     {!readOnly?<div className="cw-record-selection-search">
      <label htmlFor={inputId}>{isAssignment?"Add staff member":"Add alert"}</label>
      <div className="cw-record-selection-input"><Search size={16} aria-hidden="true"/><input id={inputId} type="search" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();if(choices.length===1)change("add",choices[0].id);}}} placeholder={isAssignment?"Type a name or Myself…":"Type an alert…"} disabled={pending} autoComplete="off"/></div>
-     <div className="cw-record-selection-options" aria-label={"Available "+title.toLowerCase()}>
+     {search&&<div className="cw-record-selection-options" aria-label={"Matching "+title.toLowerCase()}>
       {choices.map(option=><button key={option.id} type="button" disabled={pending} onClick={()=>change("add",option.id)}><span>{option.label}</span><Plus size={15} aria-hidden="true"/></button>)}
       {!choices.length&&<p>No available matches.</p>}
-     </div>
+      {matches.length>choices.length&&<p>Keep typing to narrow {matches.length} matches.</p>}
+     </div>}
     </div>:<p className="cw-muted">Read only. Save or cancel any open shipment edits before changing selections.</p>}
-    <section className="cw-record-selection-active"><h3>{isAssignment?"Active Assignments":"Attached Alerts"} <span>{selected.length+readOnlyItems.length}</span></h3>
-     {!selected.length&&!readOnlyItems.length&&<p className="cw-muted">{isAssignment?"No staff assigned.":"No recorded alerts."}</p>}
+    <section className="cw-record-selection-active"><h3>{isAssignment?"Active Assignments":"Attached Alerts"} <span>{selected.length+automaticItems.length}</span></h3>
+     {!selected.length&&!automaticItems.length&&<p className="cw-muted">{isAssignment?"No staff assigned.":"No recorded alerts."}</p>}
      {selected.map(item=><div className="cw-record-selection-row" key={item.id}><span><Icon size={15} aria-hidden="true"/>{item.label}</span>{!readOnly&&<button type="button" className="cw-record-selection-remove" aria-label={"Remove "+item.label} title={"Remove "+item.label} disabled={pending} onClick={()=>change("remove",item.id)}><Trash2 size={15}/></button>}</div>)}
-     {readOnlyItems.map(item=><div className="cw-record-selection-row" key={item}><span><Icon size={15} aria-hidden="true"/>{item}</span><small>Automatic</small></div>)}
+     {automaticItems.map(item=><div className="cw-record-selection-row" key={item}><span><Icon size={15} aria-hidden="true"/>{item}</span><small>Automatic</small></div>)}
     </section>
     {error&&<p role="alert" className="cw-alert">{error}</p>}
     <footer className="cw-record-activity-footer"><span role="status">{pending?"Saving…":""}</span><button type="button" className="cw-secondary" disabled={pending} onClick={()=>ref.current?.close()}>Close</button></footer>

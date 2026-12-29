@@ -61,3 +61,13 @@ test("out-for-delivery exposes all eight delivery queues with separate stage bou
  assert.equal(outForDeliveryQueueKey("no-carrier"),null);
  assert.equal(new Set(operationQueues.map(q=>q.key)).size,operationQueues.length);
 });
+
+test("expanded alert catalog accepts new alerts and retains legacy flags",()=>{
+ const form=new FormData();form.set("operationsFlagsPresent","1");
+ for(const key of ["appointmentRequested","claimFiled","delayedWeather","readyForInvoicing","hazardousMaterial"])form.append("operationFlag",key);
+ assert.deepEqual(readOperationFlags(form,{}),["appointmentRequested","claimFiled","delayedWeather","readyForInvoicing","hazardousMaterial"]);
+ assert.equal(matches("delayed",{status:"IN_TRANSIT",scheduleDetails:{operationsFlags:["delayedWeather"]}}),true);
+ assert.equal(matches("ofd-delayed",{status:"OUT_FOR_DELIVERY",scheduleDetails:{operationsFlags:["delayedWeather"]}}),true);
+ assert.equal(matches("no-pro",{status:"IN_TRANSIT",proNumber:"123",scheduleDetails:{operationsFlags:["noProNumber"]}}),true);
+ assert.equal(matches("no-pod",{status:"DELIVERED",documents:[{id:"pod"}],scheduleDetails:{operationsFlags:["missingPod"]}}),true);
+});

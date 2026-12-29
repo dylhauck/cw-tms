@@ -2,6 +2,7 @@ import {matchesAssignment} from "./record-assignments";
 import { serviceLevelCatalog } from "./service-levels";
 import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference, shipmentTariff } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags, operationQueue, outForDeliveryQueueKey } from "./operations-queues";
+import {storedQuoteAccessorials} from "./location-defaults";
 import { savedRatingSchema } from "./rating/types";
 import { storedAccessorials } from "./shipment-edit";
 import { scheduleDateInput, shipmentSchedule, quoteSchedule } from "./stop-schedule";
@@ -11,8 +12,11 @@ export type FilterOption = { value: string; label: string };
 export const missingValue = "__none__";
 const keys = ["advanced", "q", "mode", "assignment", "carrier", "customer", "serviceLevel", "shipmentIds", "dateType", "dateRange", "dateFrom", "dateTo", "stopCompany", "stopZip", "originCompany", "originZip", "destinationCompany", "destinationZip", "referenceType", "reference", "pro", "po", "shipperRef", "tariff", "guaranteedOnly", "volumeOnly", "noPodOnly"] as const;
 const normalize = (value: string) => value.trim().toLowerCase();
+// Keep old alert search links working while presenting one option per alert.
+const alertAliases:Record<string,string>={hazmat:"flag:hazardousMaterial","queue:pickup-past":"flag:pickupDatePassed","queue:delivery-past":"flag:deliveryDatePassed","queue:no-pro":"flag:noProNumber","queue:no-pod":"flag:missingPod"};
+const canonicalAlert=(value:string)=>Object.hasOwn(alertAliases,value)?alertAliases[value]:value;
 export function alertSelections(filters: SearchFilters) {
-  return [...new Set((Array.isArray(filters.alert) ? filters.alert : filters.alert ? [filters.alert] : []).filter(Boolean))];
+  return [...new Set((Array.isArray(filters.alert) ? filters.alert : filters.alert ? [filters.alert] : []).filter(Boolean).map(canonicalAlert))];
 }
 export function recordFilterHref(path: string, filters: SearchFilters, base: Record<string,string> = {}) {
   const query = new URLSearchParams();
@@ -48,17 +52,18 @@ const serviceValue = (record:SearchRecord) => normalize(serviceLevel(record)) ||
 const flagOptions = Object.entries(operationFlags).map(([value,label])=>({value:"flag:"+value,label}));
 const automaticQueues = operationQueues.filter(q=>q.tone==="alert" && q.stage!=="out-for-delivery" && !["unassigned","pickup-second","pickup-third","delayed","refused","osd"].includes(q.key));
 export function alertOptions(shipments:boolean):FilterOption[] {
-  return [{value:"hazmat",label:"Hazardous Material"},...flagOptions,...(shipments ? [...automaticQueues.map(q=>({value:"queue:"+q.key,label:q.label})),{value:"cancelled",label:"Shipment Cancelled"}] : [])];
+  return [...flagOptions,...(shipments ? [...automaticQueues.filter(q=>!Object.hasOwn(alertAliases,"queue:"+q.key)).map(q=>({value:"queue:"+q.key,label:q.label})),{value:"cancelled",label:"Shipment Cancelled"}] : [])].sort((a,b)=>a.label.localeCompare(b.label));
 }
 export function recordAlerts(record:SearchRecord, shipment?:ShipmentRecord, today="") {
   const result = new Set<string>(storedOperationFlags(record.scheduleDetails).map(flag=>"flag:"+flag));
-  const accessorials = storedAccessorials(record.accessorials) ?? rating(record)?.input.accessorials ?? [];
-  if(accessorials.includes("hazmat")) result.add("hazmat");
+  const accessorials = storedAccessorials(record.accessorials) ?? storedQuoteAccessorials(record.scheduleDetails) ?? rating(record)?.input.accessorials ?? [];
+  if(accessorials.includes("hazmat")) result.add("flag:hazardousMaterial");
+  if(storedOperationFlags(record.scheduleDetails).some(flag=>flag.startsWith("delayed")))result.add("flag:delayed");
   if(shipment) {
     if(shipment.status==="CANCELLED") result.add("cancelled");
     for(const queue of automaticQueues) {
       const deliveryQueue=operationQueue(outForDeliveryQueueKey(queue.key));
-      if(matchesOperationQueue(queue,shipment,today)||(deliveryQueue&&matchesOperationQueue(deliveryQueue,shipment,today))) result.add("queue:"+queue.key);
+      if(matchesOperationQueue(queue,shipment,today)||(deliveryQueue&&matchesOperationQueue(deliveryQueue,shipment,today))) result.add(canonicalAlert("queue:"+queue.key));
     }
   }
   return result;

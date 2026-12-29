@@ -988,7 +988,7 @@ button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer
 .cw-record-selection-input svg { color:#0f6b31; flex-shrink:0; }
 .cw-record-selection-input input { flex:1; min-width:0; outline:none; font-size:13px; background:transparent; }
 .cw-record-selection-input:focus-within { outline:2px solid #b9d7c0; }
-.cw-record-selection-options { display:grid; max-height:180px; overflow:auto; border:1px solid #d8e0db; border-radius:7px; }
+.cw-record-selection-options { display:grid; border:1px solid #d8e0db; border-radius:7px; }
 .cw-record-selection-options button { display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; padding:9px 12px; font-size:13px; background:#fff; border-bottom:1px solid #e6ebe7; }
 .cw-record-selection-options button:last-child { border-bottom:0; }
 .cw-record-selection-options button:hover { background:#eef7ef; color:#0f6b31; }
