@@ -645,6 +645,10 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-command-metric-top { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
 .cw-command-metric-top h2 { display:flex; gap:7px; align-items:center; font-size:13px; font-weight:650; }
 .cw-command-metric-top svg { flex-shrink:0; color:#0f6b31; }
+/* Align dashboard metric titles, values and descriptions with the revenue selector. */
+.cw-command-metrics .cw-command-metric-top { min-height:29px; }
+.cw-command-metrics .cw-command-metric > strong { line-height:1.5; }
+
 .cw-command-metric strong { font-size:clamp(23px,2vw,32px); font-weight:750; color:#0f6b31; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .cw-command-metric p { color:#63706a; font-size:11px; line-height:1.45; margin:0; }
 .cw-command-section { background:white; border:1px solid #d8e0db; border-radius:12px; min-width:0; padding:17px; }
