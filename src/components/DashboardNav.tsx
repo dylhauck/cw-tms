@@ -61,7 +61,7 @@ const navigation: NavItem[] = [
     { name: "Create New Company", href: "/dashboard/customers/new" },
     { name: "Staff", href: "/dashboard/customers/staff" },
   ] },
-  { name: "Business Center", icon: BadgeDollarSign, children: [
+  { name: "Enterprise", icon: BadgeDollarSign, children: [
     { name: "Organizations", href: "/dashboard/lsp/organizations", heading: "Business Center" },
     { name: "Factoring Companies", href: "/dashboard/lsp/factoring-companies" },
     { name: "Staff", href: "/dashboard/lsp/staff" },
@@ -108,7 +108,7 @@ export default function DashboardNav() {
     }}>
       {navigation.map(item => {
         const Icon = item.icon;
-        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipment Center" && active("/dashboard/quotes")) || (item.name === "Business Center" && (active("/dashboard/lsp") || active("/dashboard/reports"))) || (item.name === "Accounting Center" && active("/dashboard/accounting")) : active(item.href);
+        const isActive = item.children ? item.children.some(child => active(child.href.split("?")[0])) || (item.name === "Shipment Center" && active("/dashboard/quotes")) || (item.name === "Enterprise" && (active("/dashboard/lsp") || active("/dashboard/reports"))) || (item.name === "Accounting Center" && active("/dashboard/accounting")) : active(item.href);
         const className = "cw-nav-link" + (isActive ? " is-active" : "");
         if (!item.children) {
           return <Link key={item.name} href={item.href} className={className} aria-current={isActive ? "page" : undefined} onClick={() => setOpen(null)}>
