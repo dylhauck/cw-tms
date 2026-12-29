@@ -1,13 +1,34 @@
 "use client";
-import {useId,useRef,useState,type FormEvent} from "react";
+import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from "react";
 import {useRouter} from "next/navigation";
-import {FileText,Upload,Download,X} from "lucide-react";
-import {attachmentTypes,attachmentAccept,attachmentFileName,attachmentSize,MAX_ATTACHMENT_BYTES} from "@/lib/attachment-types";
+import {FileText,Upload,Download,X,ChevronDown,Check,Paperclip} from "lucide-react";
+import {attachmentTypes,attachmentAccept,attachmentFileName,attachmentSize,MAX_ATTACHMENT_BYTES,type AttachmentType} from "@/lib/attachment-types";
 type Doc={id:string;type:string;fileName:string;href:string;notes:string;size:number|null;uploadedAt:string;uploadedBy:string};
 const dateFormat=new Intl.DateTimeFormat("en-US",{dateStyle:"short",timeStyle:"short",timeZone:"America/Chicago"});
 export default function ShipmentDocumentsDialog({id,number,documents,readOnly=false}:{id:string;number:string;documents:Doc[];readOnly?:boolean}){
  const ref=useRef<HTMLDialogElement>(null),heading=useId(),router=useRouter(),formRef=useRef<HTMLFormElement>(null);
  const [pending,setPending]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
+ const [attachmentType,setAttachmentType]=useState<AttachmentType>("Document"),[typeOpen,setTypeOpen]=useState(false),[fileName,setFileName]=useState("");
+ const typeId=useId(),typeMenu=useRef<HTMLDivElement>(null),typeButton=useRef<HTMLButtonElement>(null),fileInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{
+  if(!typeOpen)return;
+  const list=typeMenu.current?.querySelector('[role="listbox"]');
+  list?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+  const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!typeMenu.current?.contains(event.target))setTypeOpen(false);};
+  document.addEventListener("pointerdown",outside);
+  return ()=>document.removeEventListener("pointerdown",outside);
+ },[typeOpen]);
+ function selectType(value:AttachmentType){setAttachmentType(value);setTypeOpen(false);typeButton.current?.focus();}
+ function typeKeys(event:KeyboardEvent<HTMLDivElement>){
+  if(!typeOpen)return;
+  if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setTypeOpen(false);typeButton.current?.focus();return;}
+  if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+  event.preventDefault();
+  const options=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+  const index=options.indexOf(document.activeElement as HTMLButtonElement);
+  const next=event.key==="Home"?0:event.key==="End"?options.length-1:event.key==="ArrowDown"?Math.min(index+1,options.length-1):Math.max(index-1,0);
+  options[next]?.focus();
+ }
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(pending||readOnly)return;
   const data=new FormData(event.currentTarget),file=data.get("file");
@@ -19,17 +40,28 @@ export default function ShipmentDocumentsDialog({id,number,documents,readOnly=fa
    if(response.status===413)throw new Error("Files must be 3 MB or smaller.");
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||"Upload failed.");
-   formRef.current?.reset();setSuccess("Document uploaded.");router.refresh();
+   formRef.current?.reset();setAttachmentType("Document");setFileName("");setTypeOpen(false);setSuccess("Document uploaded.");router.refresh();
   }catch(err){setError(err instanceof Error?err.message:"Upload failed.");}finally{setPending(false);}
  }
  return <>
   <button type="button" className="cw-workspace-activity-button" aria-haspopup="dialog" onClick={()=>{setError("");setSuccess("");if(ref.current&&!ref.current.open)ref.current.showModal();}}>Documents</button>
-  <dialog ref={ref} aria-labelledby={heading} className="cw-record-activity-dialog cw-shipment-documents-dialog" onClick={event=>{if(event.target===event.currentTarget&&!pending)ref.current?.close();}} onCancel={event=>{if(pending)event.preventDefault();}}>
+  <dialog ref={ref} aria-labelledby={heading} className="cw-record-activity-dialog cw-shipment-documents-dialog" onClick={event=>{if(event.target===event.currentTarget&&!pending)ref.current?.close();}} onClose={()=>setTypeOpen(false)} onCancel={event=>{if(pending)event.preventDefault();}}>
    <div className="cw-record-activity-content">
     <header className="cw-record-activity-header"><div><h2 id={heading}><FileText size={20} aria-hidden="true"/>Documents — {number}</h2><p>Manage attachments for this shipment.</p></div><button type="button" className="cw-secondary cw-record-activity-close" aria-label="Close documents" disabled={pending} onClick={()=>ref.current?.close()}><X size={18}/></button></header>
     {!readOnly?<form ref={formRef} onSubmit={submit} className="cw-tracking-stop cw-tracking-fields">
-     <label>Attachment Type<select name="type" defaultValue="Document" disabled={pending}>{attachmentTypes.map(type=><option key={type}>{type}</option>)}</select></label>
-     <label>Choose File<input name="file" type="file" accept={attachmentAccept} required disabled={pending}/></label>
+     <div className="cw-attachment-field">
+      <span id={typeId+"-label"} className="cw-attachment-label">Attachment Type</span>
+      <div className="cw-attachment-select" ref={typeMenu} onKeyDown={typeKeys} onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget as Node))setTypeOpen(false);}}>
+       <input type="hidden" name="type" value={attachmentType}/>
+       <button ref={typeButton} type="button" className="cw-attachment-control" aria-labelledby={typeId+"-label "+typeId+"-value"} aria-haspopup="listbox" aria-expanded={typeOpen} aria-controls={typeOpen?typeId+"-options":undefined} disabled={pending} onClick={()=>setTypeOpen(v=>!v)} onKeyDown={event=>{if(!typeOpen&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();setTypeOpen(true);}}}><span id={typeId+"-value"}>{attachmentType}</span><ChevronDown size={15} aria-hidden="true"/></button>
+       {typeOpen&&<div id={typeId+"-options"} className="cw-attachment-options" role="listbox" aria-labelledby={typeId+"-label"}>{attachmentTypes.map(type=><button key={type} type="button" role="option" aria-selected={type===attachmentType} onClick={()=>selectType(type)}>{type}{type===attachmentType&&<Check size={14} aria-hidden="true"/>}</button>)}</div>}
+      </div>
+     </div>
+     <div className="cw-attachment-field">
+      <span className="cw-attachment-label">Choose File</span>
+      <input ref={fileInput} name="file" type="file" accept={attachmentAccept} disabled={pending} hidden onChange={event=>setFileName(event.currentTarget.files?.[0]?.name??"")}/>
+      <div className="cw-attachment-file"><button type="button" className="cw-secondary cw-attachment-file-button" disabled={pending} onClick={()=>fileInput.current?.click()}><Paperclip size={15} aria-hidden="true"/>Choose File</button><span className="cw-attachment-filename" aria-live="polite" title={fileName||undefined}>{fileName}</span></div>
+     </div>
      <label className="cw-tracking-wide">Notes (optional)<input name="notes" maxLength={1000} disabled={pending}/></label>
      <div className="cw-tracking-wide cw-document-upload-actions"><button type="submit" className="cw-primary" disabled={pending}><Upload size={15} aria-hidden="true"/>{pending?"Uploading...":"Upload Document"}</button><span className="cw-muted">PDF, images, Word, Excel and text · 3 MB maximum</span></div>
      {error&&<p className="cw-alert cw-tracking-wide" role="alert">{error}</p>}{success&&<p className="cw-tracking-wide cw-document-success" role="status">{success}</p>}
