@@ -802,11 +802,16 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-workspace-banner { display:grid; grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(150px,1fr); align-items:center; gap:12px; padding:18px; background:#29333c; color:#fff; border-radius:11px 11px 0 0; border-bottom:4px solid #0f6b31; }
 .cw-workspace-title { min-width:0; text-align:center; }
 .cw-workspace-title h1 { font-size:clamp(22px,2vw,30px); font-weight:750; letter-spacing:-.025em; }
-/* Feathered backlight for CW titles on charcoal banners; no visible box or text glow. */
-.cw-command-heading h1, .cw-workspace-title h1 { position:relative; isolation:isolate; display:inline-block; max-width:100%; box-sizing:border-box; padding:4px clamp(22px,3vw,42px); background:none; border:0; border-radius:0; box-shadow:none; color:#0f6b31; text-shadow:none; overflow-wrap:anywhere; }
-.cw-command-heading h1::before, .cw-workspace-title h1::before { content:""; position:absolute; z-index:-1; inset:-8px 0; pointer-events:none; background:radial-gradient(ellipse farthest-corner at center, rgba(228,241,231,.96) 45%, rgba(228,241,231,.82) 65%, rgba(228,241,231,.24) 85%, transparent 100%); }
-@supports (mask-composite: intersect) {
-  .cw-command-heading h1::before, .cw-workspace-title h1::before { background:rgba(228,241,231,.92); mask-image:linear-gradient(to right,transparent,#000 clamp(22px,3vw,42px),#000 calc(100% - clamp(22px,3vw,42px)),transparent),linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent); mask-composite:intersect; }
+/* A restrained ambient highlight in the banner itself, never a box behind the text. */
+.cw-command-heading, .cw-workspace-banner {
+  background: radial-gradient(ellipse 460px 115px at 50% 40%, rgba(187,220,195,.13) 0%, rgba(187,220,195,.06) 42%, transparent 100%), #29333c;
+}
+.cw-command-heading h1, .cw-workspace-title h1 {
+  color:#9bd9aa;
+  text-shadow:none;
+  background:none;
+  box-shadow:none;
+  overflow-wrap:anywhere;
 }
 .cw-workspace-title p { font-size:12px; color:#d6dfe2; margin-top:4px; }
 .cw-workspace-back { display:inline-flex; justify-self:start; align-items:center; gap:7px; border:1px solid #71808b; border-radius:7px; color:white; padding:8px 12px; font-weight:600; }
