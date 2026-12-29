@@ -976,3 +976,6 @@ button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer
 .cw-record-activity-table tbody tr:nth-child(even) { background:#f5f7f6; }
 .cw-record-activity-empty { padding:24px; text-align:center; color:#63706a; }
 .cw-record-activity-footer { display:flex; justify-content:flex-end; }
+
+.cw-record-activity-table th:nth-child(2),.cw-record-activity-table td:nth-child(2) { white-space:nowrap; }
+.cw-record-activity-table td:last-child { line-height:1.65; }

@@ -1,4 +1,5 @@
 "use server";
+import {auditedQuoteUpdate} from "@/lib/audited-record-update";
 
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -215,7 +216,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
   const margin =
     sellRate && buyRate ? String(Number(sellRate) - Number(buyRate)) : null;
 
-  const quote = await prisma.quote.update({
+  const quote = await auditedQuoteUpdate(session.user.id,{
     where: {
       id: quoteId, updatedAt:existingQuote.updatedAt,
     },
@@ -534,7 +535,7 @@ export async function updateQuoteStatus(quoteId: string, formData: FormData) {
   redirect(`/dashboard/shipments/${shipment.quoteId || shipment.id}`);
   }
 
-  await prisma.quote.update({
+  await auditedQuoteUpdate(session.user.id,{
     where: { id: quote.id },
     data: {
       status: status as "QUOTED" | "LOST" | "CANCELLED",
@@ -569,7 +570,7 @@ export async function updateQuoteReferences(quoteId: string, formData: FormData)
   const quote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { id: true, customerId: true, status: true, carrierId: true, scheduleDetails:true, updatedAt:true, shipment: { select: { id: true } } } });
   if (!quote || quote.shipment || quote.status === "CANCELLED" || quote.status === "CONVERTED") throw new Error("Quote references cannot be edited.");
   const carrierAssignment = await readCarrierAssignment(formData, quote.carrierId);
-  await prisma.quote.update({
+  await auditedQuoteUpdate(session.user.id,{
     where: { id: quote.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null }, updatedAt:quote.updatedAt },
     data: {
       scheduleDetails:withAdditionalReferences(quote.scheduleDetails,quote.scheduleDetails,formData),
@@ -593,7 +594,7 @@ export async function updateQuoteStop(recordId: string, kind: StopKind, formData
   if (!record || record.status === "CANCELLED" || record.status === "CONVERTED" || record.shipment) throw new Error("Address cannot be edited.");
   const stop = readStopAddress(formData);
   const laneChanged = stopLaneChanged(recordStop(record, kind), stop);
-  await prisma.quote.update({
+  await auditedQuoteUpdate(session.user.id,{
     where: { id: record.id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
     data: {
       ...stopUpdateData(kind, stop),
@@ -617,7 +618,7 @@ export async function updateQuoteStopDetails(id: string, kind: StopKind, section
   if (!Object.keys(details).length) throw new Error("No location details supplied.");
   const record = await prisma.quote.findUnique({ where: { id }, include: { shipment: { select: { id: true } } } });
   if (!record || record.status === "CANCELLED" || record.status === "CONVERTED" || record.shipment) throw new Error("Location details cannot be edited.");
-  await prisma.quote.update({
+  await auditedQuoteUpdate(session.user.id,{
     where: { id, status: { notIn: ["CANCELLED", "CONVERTED"] }, shipment: { is: null } },
     data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : section === "notes" ? "internal notes and instructions" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
   });
@@ -638,7 +639,7 @@ export async function updateQuoteSchedule(id:string,side:ScheduleSide,formData:F
   if(!Object.keys(patch).length) throw new Error("No schedule information supplied.");
   const schedule={...quoteScheduleDetails(quote),...patch};
   validateSchedule(schedule);
-  await prisma.quote.update({
+  await auditedQuoteUpdate(session.user.id,{
     where:{id,status:{notIn:["CONVERTED","CANCELLED"]},shipment:{is:null},updatedAt:quote.updatedAt},
     data:{scheduleDetails:withAdditionalReferences(schedule,quote.scheduleDetails),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:quote.customerId}}},
   });

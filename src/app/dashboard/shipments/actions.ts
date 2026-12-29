@@ -1,4 +1,5 @@
 "use server";
+import {auditedShipmentUpdate} from "@/lib/audited-record-update";
 import {itemHazmat,recordHazmat,withHazmatAccessorial} from "@/lib/commodity-hazmat";
 import {roadMileage} from "@/lib/road-mileage";
 
@@ -60,7 +61,7 @@ export async function cancelShipment(shipmentId: string, formData: FormData) {
     throw new Error("Shipment not found.");
   }
 
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where: {
       id: shipment.id,
     },
@@ -75,7 +76,7 @@ export async function cancelShipment(shipmentId: string, formData: FormData) {
         },
       },
     },
-  });
+  }, "Cancellation reason: "+cancellationReason);
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/shipments");
@@ -93,7 +94,7 @@ export async function updateShipmentReferences(shipmentId: string, formData: For
   const references = readCustomerReferences(formData);
   const proNumber = readReference(formData, "proNumber");
   const carrierAssignment = await readCarrierAssignment(formData, shipment.carrierId);
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where: { id: shipment.id, status: { not: "CANCELLED" }, updatedAt:shipment.updatedAt },
     data: {
       scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,formData),
@@ -118,7 +119,7 @@ export async function updateShipmentStop(recordId: string, kind: StopKind, formD
   const stop = readStopAddress(formData);
   const laneChanged = stopLaneChanged(recordStop(record, kind), stop);
   const calculatedMiles=await roadMileage(kind==='origin'?stop:recordStop(record,'origin'),kind==='destination'?stop:recordStop(record,'destination'));
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where: { id: record.id, status: { not: "CANCELLED" } },
     data: {
       ...stopUpdateData(kind, stop),
@@ -155,7 +156,7 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   const schedule = {...shipmentSchedule(shipment), ...readSchedule(formData), pickupDate, deliveryDate, actualPickup, actualDelivery};
   validateSchedule(schedule);
   const freight=readFreightItems(formData);
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
       ...data, ...freight, accessorials:withHazmatAccessorial(data.accessorials,freight.freightItems.some(row=>!!row.hazmat)), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
@@ -182,7 +183,7 @@ export async function updateShipmentStopDetails(id: string, kind: StopKind, sect
   if (!Object.keys(details).length) throw new Error("No location details supplied.");
   const record = await prisma.shipment.findUnique({ where: { id } });
   if (!record || record.status === "CANCELLED") throw new Error("Location details cannot be edited.");
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where: { id, status: { not: "CANCELLED" } },
     data: { ...details, activityLogs: { create: { action: "UPDATED", message: "Updated " + (kind === "origin" ? "pickup" : "delivery") + " location " + (section === "contact" ? "contact information" : section === "internal" ? "internal notes" : section === "notes" ? "internal notes and instructions" : "instructions") + ".", userId: session.user.id, customerId: record.customerId } } },
   });
@@ -202,7 +203,7 @@ export async function updateShipmentSchedule(id:string,side:ScheduleSide,formDat
   if(!Object.keys(patch).length) throw new Error("No schedule information supplied.");
   const schedule={...shipmentSchedule(shipment),...patch};
   validateSchedule(schedule);
-  await prisma.shipment.update({
+  await auditedShipmentUpdate(session.user.id,{
     where:{id,status:{not:"CANCELLED"},updatedAt:shipment.updatedAt},
     data:{scheduleDetails:withAdditionalReferences(withOperationFlags(schedule,storedOperationFlags(shipment.scheduleDetails)),shipment.scheduleDetails),...shipmentScheduleDates(schedule,shipment),activityLogs:{create:{action:"UPDATED",message:"Updated "+side+" information.",userId:session.user.id,customerId:shipment.customerId}}},
   });
@@ -223,7 +224,7 @@ export async function updateShipmentPricing(id:string,form:FormData){
  if(status==="COMPLETED"&&shipment.status!=="COMPLETED"&&process.env.CW_APPLY_COMPLETED_MIGRATION!=="true"&&process.env.CW_AUTO_MIGRATE!=="true")throw new Error("Completed status requires its database migration.");
  const nextStatus=shipment.status==="PICKED_UP"&&status==="IN_TRANSIT"?shipment.status:status;
  const carrierAssignment=await readCarrierAssignment(form,shipment.carrierId);
- await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{
+ await auditedShipmentUpdate(session.user.id,{where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{
   ...pricing,...carrierAssignment,status:nextStatus,...readLinehaulPickupReference(form),
   ...(form.has("proNumber")?{proNumber:readReference(form,"proNumber")}:{ }),
   scheduleDetails:withAdditionalReferences(shipment.scheduleDetails,shipment.scheduleDetails,form),
@@ -256,7 +257,7 @@ export async function updateShipmentSection(id:string,section:"freight"|"pickup"
   const previous=storedAccessorials(shipment.accessorials)??(parsed.success?parsed.data.input.accessorials:[]);
   data={accessorials:withHazmatAccessorial([...previous.filter(k=>shipmentAccessorialCatalog[k].group!==section),...selected],Array.isArray(shipment.freightItems)&&shipment.freightItems.length?shipment.freightItems.some(row=>!!itemHazmat(row)):!!recordHazmat(shipment.scheduleDetails))};
  }
- await prisma.shipment.update({where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...data,activityLogs:{create:{action:"UPDATED",message:"Updated "+(section==="freight"?"items to ship":section+" accessorials")+". Verify carrier pricing if applicable.",userId:session.user.id,customerId:shipment.customerId}}}});
+ await auditedShipmentUpdate(session.user.id,{where:{id,updatedAt:shipment.updatedAt,status:{not:"CANCELLED"}},data:{...data,activityLogs:{create:{action:"UPDATED",message:"Updated "+(section==="freight"?"items to ship":section+" accessorials")+". Verify carrier pricing if applicable.",userId:session.user.id,customerId:shipment.customerId}}}});
  revalidatePath("/dashboard");
   revalidatePath("/dashboard/shipments");revalidatePath("/dashboard/shipments/"+id);
 }
