@@ -151,7 +151,7 @@ type BolPanel={title:string;lines:string[]};
 function bolPanels(pdf:PrintPdf,panels:BolPanel[]){
  const gap=8,w=(bolWidth-gap*(panels.length-1))/panels.length;
  const lines=panels.map(panel=>panel.lines.flatMap(line=>bolWrap(line,w-14)));
- const height=22+Math.max(...lines.map(a=>a.length))*bolLeading;
+ const height=20+Math.max(...lines.map(a=>a.length))*bolLeading;
  if(height>640){
   for(const panel of panels){bolBand(pdf,panel.title);for(const line of panel.lines)bolParagraph(pdf,line);pdf.y-=6;}
   return;
@@ -159,19 +159,19 @@ function bolPanels(pdf:PrintPdf,panels:BolPanel[]){
  pdf.ensure(height+6);
  panels.forEach((panel,i)=>{
   const x=bolLeft+i*(w+gap),top=pdf.y;
-  pdf.rect(x,top-18,w,18,pale);bolStroke(pdf,x,top-height,w,height);
-  pdf.textAt(x+7,top-12,panel.title,9,true,green);
-  lines[i].forEach((line,j)=>pdf.textAt(x+7,top-26-j*bolLeading,line,bolFont));
+  pdf.rect(x,top-15,w,15,pale);bolStroke(pdf,x,top-height,w,height);
+  pdf.textAt(x+7,top-10.5,panel.title,9,true,green);
+  lines[i].forEach((line,j)=>pdf.textAt(x+7,top-23-j*bolLeading,line,bolFont));
  });
- pdf.y-=height+5;
+ pdf.y-=height+4;
 }
 function bolTable(pdf:PrintPdf,title:string,headers:string[],widths:number[],rows:string[][],totalRow=false){
  const heads=headers.map((s,i)=>bolWrap(s,widths[i]-8,8));
- const hh=8+Math.max(...heads.map(h=>h.length))*10;
+ const hh=6+Math.max(...heads.map(h=>h.length))*10;
  const drawHeader=()=>{
   bolBand(pdf,title);
   let x=bolLeft;
-  heads.forEach((lines,i)=>{const w=widths[i];pdf.rect(x,pdf.y-hh,w,hh,pale);bolStroke(pdf,x,pdf.y-hh,w,hh);lines.forEach((line,j)=>pdf.textAt(x+4,pdf.y-10-j*10,line,8,true,green));x+=w;});
+  heads.forEach((lines,i)=>{const w=widths[i];pdf.rect(x,pdf.y-hh,w,hh,pale);bolStroke(pdf,x,pdf.y-hh,w,hh);lines.forEach((line,j)=>pdf.textAt(x+4,pdf.y-9-j*10,line,8,true,green));x+=w;});
   pdf.y-=hh;
  };
  pdf.ensure(15+hh+22);drawHeader();
@@ -181,13 +181,13 @@ function bolTable(pdf:PrintPdf,title:string,headers:string[],widths:number[],row
   let offset=0;
   while(offset<n){
    if(pdf.y<66){pdf.newPage();drawHeader();}
-   const capacity=Math.max(1,Math.floor((pdf.y-48-8)/10));
-   const take=Math.min(n-offset,capacity),height=take*10+8;
+   const capacity=Math.max(1,Math.floor((pdf.y-48-6)/10));
+   const take=Math.min(n-offset,capacity),height=take*10+6;
    let x=bolLeft;
    lines.forEach((cell,i)=>{
     if(totalRow&&ri===rows.length-1)pdf.rect(x,pdf.y-height,widths[i],height,pale);
     bolStroke(pdf,x,pdf.y-height,widths[i],height);
-    cell.slice(offset,offset+take).forEach((line,j)=>pdf.textAt(x+4,pdf.y-11-j*10,line,8,totalRow&&ri===rows.length-1));x+=widths[i];
+    cell.slice(offset,offset+take).forEach((line,j)=>pdf.textAt(x+4,pdf.y-9-j*10,line,8,totalRow&&ri===rows.length-1));x+=widths[i];
    });
    pdf.y-=height;offset+=take;
    if(offset<n){pdf.newPage();drawHeader();}
@@ -211,9 +211,9 @@ function renderBol(load:Data,carrier:string,details:ReturnType<typeof quoteSched
  const hazmats=items.map(row=>row===load?recordHazmat(load.scheduleDetails):itemHazmat(row));
  const emergency=[...new Set(hazmats.flatMap(h=>h?[h.emergencyContactCompany+" "+h.emergencyContactNumber]:[]).filter(s=>s.trim()))].join("; ");
  const accessorials=(group:string)=>selected.filter(isShipmentAccessorial).filter(key=>shipmentAccessorialCatalog[key].group===group).map(key=>shipmentAccessorialCatalog[key].label).join(", ")||"None";
- const window=(side:"pickup"|"delivery")=>{const w=stopListSchedule(details,side);return [w.date,w.time].filter(Boolean).join(" ")||"Not entered";};
- bolPanels(pdf,[{title:"04  THIRD-PARTY BILL TO",lines:["CW Worldwide, Inc.","24560 S Kings Road","Crete, IL 60417","(708) 279-7625","[ ] Prepaid   [ ] Collect   [X] Third party","[ ] Master BOL (underlying bills attached)"]},{title:"05  PICKUP INSTRUCTIONS",lines:[bolField("Scheduled / appointment (local)",window("pickup")),bolField("Instructions",load.originInstructions),"Accessorials: "+accessorials("pickup")]},
- {title:"06  DELIVERY INSTRUCTIONS",lines:[bolField("Scheduled / appointment (local)",window("delivery")),bolField("Instructions",load.destinationInstructions),"Accessorials: "+accessorials("delivery")]}]);
+ const window=(side:"pickup"|"delivery")=>{const w=stopListSchedule(details,side);return [w.date,w.time].filter(Boolean).join(" ");};
+ bolPanels(pdf,[{title:"04  THIRD-PARTY BILL TO",lines:["CW Worldwide, Inc.","24560 S Kings Road","Crete, IL 60417 | (708) 279-7625","Freight charge terms:","[ ] Prepaid  [ ] Collect  [X] 3rd party","[ ] Master BOL + attached bills"]},{title:"05  PICKUP INSTRUCTIONS",lines:[...(window("pickup")?[bolField("Scheduled / appointment (local)",window("pickup"))]:[]),bolField("Instructions",load.originInstructions),"Accessorials: "+accessorials("pickup")]},
+ {title:"06  DELIVERY INSTRUCTIONS",lines:[...(window("delivery")?[bolField("Scheduled / appointment (local)",window("delivery"))]:[]),bolField("Instructions",load.destinationInstructions),"Accessorials: "+accessorials("delivery")]}]);
  bolParagraph(pdf,"Shipment accessorials: "+accessorials("shipment")+"  |  "+bolField("Emergency contact",emergency));
  bolParagraph(pdf,"Bill additional accessorials directly to CW Worldwide, Inc. at (708) 279-7625 at invoicing.",8,true);pdf.y-=6;
  bolTable(pdf,"07  CUSTOMER ORDER INFORMATION",["Customer PO number","# Packages","Weight (lb)","Pallet / slip","Additional shipper info"],[144,65,85,92,178],[[str(load.poNumber),str(load.pieces),str(load.weightLbs),"Pallet / Slip (circle)",""]]);
@@ -227,17 +227,17 @@ function renderBol(load:Data,carrier:string,details:ReturnType<typeof quoteSched
   return [str(row.pallets),"",str(row.pieces),str(row.pieceType).replaceAll("_"," "),str(row.weightLbs),h?"X":"",description,str(row.nmfc),str(row.freightClass)];
  });
  rows.push([str(load.pallets),"",str(load.pieces),"",str(load.weightLbs),"","TOTAL","",""]);
- bolTable(pdf,"08  CARRIER / FREIGHT INFORMATION",["HU Qty","HU Type","Pkg Qty","Pkg Type","Weight lb","H.M. (X)","Commodity description","NMFC #","Class #"],[39,47,39,47,58,34,186,68,46],rows,true);
+ bolTable(pdf,"08  CARRIER / FREIGHT INFORMATION",["HU Qty","HU Type","Pkg Qty","Pkg Type","Weight lb","H.M. (X)","Commodity description","LTL NMFC #","LTL Class #"],[39,47,39,47,58,34,186,68,46],rows,true);
  bolParagraph(pdf,"Mark and package commodities requiring special handling or stowage for safe transportation. See NMFC Item 360, Section 2(e).",8);pdf.y-=5;
  bolPanels(pdf,[{title:"09  DECLARED VALUE",lines:["Where rates depend on value, state the agreed or declared value in writing.",bolField("Declared value",load.declaredValue!=null?money(load.declaredValue):""),"Agreed value not exceeding __________ per __________."]},
  {title:"10  COD / PAYMENT ON DELIVERY",lines:["COD amount: $___________________","Fee terms:  [ ] Collect   [ ] Prepaid","[ ] Customer check acceptable"]}]);
  bolParagraph(pdf,"Liability limitations for loss or damage may apply. See 49 U.S.C. 14706(c)(1)(A) and (B).",8,true);
  bolParagraph(pdf,"Received subject to individually determined rates or written contracts, or otherwise applicable carrier rates, classifications and rules available to the shipper on request, and applicable state and federal regulations.",8);
  bolParagraph(pdf,"Shipper must verify this BOL before tendering freight. Applicable discounts may depend on use of this BOL.",8);pdf.y-=4;
- bolParagraph(pdf,"Non-recourse: carrier shall not deliver without payment of freight and all other lawful charges. Shipper signature: ______________________",8);pdf.y-=4;
+ bolParagraph(pdf,"Non-recourse: delivery requires payment of freight and all lawful charges. Shipper signature: ______________________",8);pdf.y-=4;
  bolPanels(pdf,[{title:"11  SHIPPER CERTIFICATION",lines:["The materials are properly classified, described, packaged, marked and labeled and in proper condition for transportation under applicable DOT regulations.","","Signature: __________________","Date: ______________________"]},
  {title:"12  LOADING / COUNT",lines:["Trailer loaded:","[ ] By shipper  [ ] By driver","Freight counted:","[ ] By shipper","[ ] By driver / pallets said to contain","[ ] By driver / pieces","Time in: ______________","Time out: _____________"]},
- {title:"13  CARRIER RECEIPT",lines:["Carrier acknowledges receipt of packages and required placards, and certifies emergency response information was made available or equivalent DOT response guidance is in the vehicle.","Freight received in good order except as noted: ______________","Signature: __________________","Pickup date: _______________"]}]);
+ {title:"13  CARRIER RECEIPT",lines:["Carrier acknowledges receipt of packages and required placards, and certifies emergency response information was made available or equivalent DOT response guidance is in the vehicle.","Freight received in good order except as noted: ______________","","Signature: __________________","Pickup date: _______________"]}]);
  return pdf.bytes();
 }
 

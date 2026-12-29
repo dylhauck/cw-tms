@@ -21,3 +21,11 @@ test("CW BOL includes branded logo, operational fields and unsigned certificatio
  for(const value of ["/CWLogo Do","/Subtype /Image","CW-BOL-1","REF-123","PO-456","REL-789","RATE-111","24560 S Kings Road","Pickup at dock","Call receiving","145100-01","COD amount","Trailer loaded","Freight counted","Time in","Time out","SHIPPER CERTIFICATION","CARRIER RECEIPT"])assert.ok(bol.includes(value),value);
  assert.ok(!bol.includes("Freight Watchers"));assert.ok(!bol.includes("PRIVATE NOTE"));
 });
+
+test("typical single-line freight BOL fits on one letter page and longer shipments paginate",()=>{
+ const standard={...shipment,shipmentNumber:"133459530",bolNumber:"133459530",shipperReference:"26-2509",poNumber:"26-2509",loadReleaseNumber:"26-2509",carrierQuoteNumberOverride:"V8P2S2N",originName:"Example shipper",originAddress:"5625 West 115 St",originCity:"ALSIP",originState:"IL",originZip:"60803",originContactName:"Shipping",originContactPhone:"(312) 555-0100 - (708) 555-0100",destinationName:"Example receiver",destinationAddress:"2200 Gateway Blvd",destinationCity:"HEBRON",destinationState:"KY",destinationZip:"41048",destinationContactName:"Receiving",destinationContactPhone:"(859) 555-0100 ext. 2107",destinationContactEmail:"Scheduling@example.com",originInstructions:"PU# 26-2509",destinationInstructions:"Email to schedule delivery appt",pallets:5,pieces:71,pieceType:"PCS",weightLbs:"1500",description:"Plastic or Rubber Articles",lengthIn:40,widthIn:48,heightIn:85,nmfc:"156600-03",freightClass:"250",carrier:{name:"ESTES EXPRESS LINES"},accessorials:["appointmentDelivery"]};
+ const bol=generateShipmentPdf("bill-of-lading",standard).toString("latin1");
+ assert.match(bol,/\/Count 1\b/);
+ const multi=generateShipmentPdf("bill-of-lading",{...standard,freightItems:Array.from({length:30},(_,i)=>({pallets:1,pieces:2,weightLbs:"100",description:"Freight item "+i,nmfc:"156600-03",freightClass:"250"}))}).toString("latin1");
+ assert.ok(!multi.includes("/Count 1 "));assert.ok(multi.includes("Freight item 29"));assert.ok(multi.includes("CARRIER RECEIPT"));
+});
