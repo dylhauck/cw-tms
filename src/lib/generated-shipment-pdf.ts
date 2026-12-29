@@ -44,7 +44,7 @@ class PrintPdf{
  textAt(x:number,y:number,value:string,size:number,bold=false,color=charcoal){
   this.cmd("BT "+color+" rg /"+(bold?"F2":"F1")+" "+size+" Tf "+x+" "+y+" Td "+literal(value)+" Tj ET");
  }
- ensure(height:number){if(this.y-height<42)this.newPage();}
+ ensure(height:number){if(this.y-height<42){if(this.width===288)throw new Error("Address or reference text is too long for a 4 x 6 label. Review the shipment details before printing.");this.newPage();}}
  line(value:string,size=11,bold=false,color=charcoal){
   const max=Math.max(12,Math.floor((this.width-48)/(size*.94)));
   for(const line of wrap(value,max)){this.ensure(size+4);this.textAt(24,this.y,line,size,bold,color);this.y-=size+4;}
@@ -77,7 +77,7 @@ type ShipmentDates=Parameters<typeof shipmentSchedule>[0];
 function writeStop(pdf:PrintPdf,record:Data,kind:"origin"|"destination",details:ReturnType<typeof quoteSchedule>,includeContact:boolean){
  const side=kind==="origin"?"pickup":"delivery";
  pdf.section(kind==="origin"?"Pickup / Shipper":"Delivery / Consignee");
- pdf.line(formatStopAddress(recordStop(record as StopRecord,kind))||"Location not entered");
+ pdf.line(formatStopAddress(recordStop(record as unknown as StopRecord,kind))||"Location not entered");
  if(includeContact){
   pdf.field("Contact",record[kind+"ContactName"]);pdf.field("Phone",record[kind+"ContactPhone"]);pdf.field("Email",record[kind+"ContactEmail"]);
   pdf.field("Instructions",record[kind+"Instructions"]);
@@ -105,18 +105,18 @@ export function generateShipmentPdf(kind:GeneratedDocumentKind,shipment:object){
  const title=generatedShipmentDocuments.find(doc=>doc.id===kind)!.title;
  const isQuote=kind==="freight-quote",isRate=kind==="rate-confirmation";
  const rating=savedRatingSchema.safeParse(record.carrierRateDetails??original.carrierRateDetails);
- const details=record===load?shipmentSchedule(load as ShipmentDates):quoteSchedule(record.scheduleDetails,rating.success?{pickupDate:rating.data.input.pickupDate,deliveryDate:rating.data.rate.deliveryDate,transit:rating.data.rate.transit}:undefined);
+ const details=record===load?shipmentSchedule(load as unknown as ShipmentDates):quoteSchedule(record.scheduleDetails,rating.success?{pickupDate:rating.data.input.pickupDate,deliveryDate:rating.data.rate.deliveryDate,transit:rating.data.rate.transit}:undefined);
  const carrier=carrierDisplayName({carrierNameOverride:record.carrierNameOverride as string|null,carrier:obj(record.carrier) as {name:string}});
  if(kind==="shipping-labels"){
   const count=Number(load.pallets);
   if(!Number.isSafeInteger(count)||count<1||count>500)throw new Error("Enter a valid handling unit count (1-500) before printing labels.");
   const pdf=new PrintPdf(288,432,title,number);
   for(let i=1;i<=count;i++){
-   pdf.newPage();pdf.line("HANDLING UNIT "+i+" OF "+count,14,true,green);
+   pdf.newPage();pdf.line("HANDLING UNIT "+i+" OF "+count,12,true,green);
    pdf.section("SHIP TO");
-   pdf.line(formatStopAddress(recordStop(load as StopRecord,"destination"))||"Destination not entered",12,true);
+   pdf.line(formatStopAddress(recordStop(load as unknown as StopRecord,"destination"))||"Destination not entered",12,true);
    pdf.section("SHIP FROM");
-   pdf.line(formatStopAddress(recordStop(load as StopRecord,"origin"))||"Origin not entered",10);
+   pdf.line(formatStopAddress(recordStop(load as unknown as StopRecord,"origin"))||"Origin not entered",10);
    pdf.field("PRO",load.proNumber);pdf.field("Carrier",carrier);
    pdf.field("Shipper reference",load.shipperReference);
   }

@@ -13,4 +13,5 @@ test("shipping labels use 4x6 inch pages and recorded handling unit count",()=>{
  const labels=generateShipmentPdf("shipping-labels",shipment).toString("latin1");
  assert.match(labels,/\/Count 2/);assert.match(labels,/\/MediaBox \[0 0 288 432\]/);assert.ok(labels.includes("HANDLING UNIT 2 OF 2"));
  assert.throws(()=>generateShipmentPdf("shipping-labels",{...shipment,pallets:null}),/handling unit count/);
+ assert.throws(()=>generateShipmentPdf("shipping-labels",{...shipment,originAddress:"Long address ".repeat(100)}),/too long/);
 });
