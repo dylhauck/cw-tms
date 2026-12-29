@@ -137,6 +137,8 @@ export default async function ShipmentsPage({
     ],
   }));
 
+  // These sibling components must have different React keys, including after a search.
+  // Reusing the same key can leave an old filter panel mounted during reconciliation.
   const filterKey=recordFilterHref("/dashboard/shipments",params,{status:statusFilter,stage:stageKey??"",queue:queue?.key??""})+"|"+selectedStatuses.join(",");
   return <div className="cw-command cw-shipment-center">
     <header className="cw-command-heading">
@@ -155,7 +157,7 @@ export default async function ShipmentsPage({
     {stageKey==="billing-candidates"&&<p className="text-sm text-[#5F6B66]">Delivered shipments with buy and sell rates recorded. Billing and invoice completion still require verification.</p>}
     {selected&&selected.services.length===0&&<p className="text-sm text-[#5F6B66]">This shipment type is not yet configured.</p>}
     {params.global==="1"&&typeof params.q==="string"&&params.q.trim()&&<GlobalDirectoryMatches query={params.q.trim().slice(0,200)}/>}
-    <RecordSearchFilters key={filterKey} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??"",...(params.global==="1"&&params.q?{global:"1"}:{})}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
-    <ShipmentResultsTable key={filterKey} rows={rows}/>
+    <RecordSearchFilters key={"filters:"+filterKey} pathname="/dashboard/shipments" filters={params} base={{status:statusFilter,stage:stageKey??"",queue:queue?.key??"",...(params.global==="1"&&params.q?{global:"1"}:{})}} modes={shipmentTypeOptions} options={filterOptions} selectedStatuses={selectedStatuses}/>
+    <ShipmentResultsTable key={"results:"+filterKey} rows={rows}/>
   </div>;
 }
