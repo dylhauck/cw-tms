@@ -80,14 +80,14 @@ export default function ShipmentResultsTable({rows}:{rows:ShipmentResultRow[]}) 
     <div className="cw-table-scroll" tabIndex={0} aria-label="Shipment results, scroll horizontally to view all columns">
       <table className="cw-table cw-record-list-table cw-shipment-results-table" style={{minWidth:Math.max(440,visibleColumns.length*78+130)}}>
         <thead><tr>
-          <th scope="col" className="cw-shipment-select"><input type="checkbox" aria-label="Select shipments on this page" checked={allSelected} aria-checked={!allSelected&&pageRows.some(row=>selected.includes(row.id))?"mixed":allSelected} disabled={!pageRows.length} onChange={togglePage}/></th>
+          <th scope="col" className="cw-shipment-row-checkbox"><input type="checkbox" aria-label="Select shipments on this page" checked={allSelected} aria-checked={!allSelected&&pageRows.some(row=>selected.includes(row.id))?"mixed":allSelected} disabled={!pageRows.length} onChange={togglePage}/></th>
           {visibleColumns.map(({label,index})=><th key={label} scope="col" aria-sort={sort?.index===index?(sort.direction===1?"ascending":"descending"):"none"} className={numericColumns.has(index)?"cw-shipment-list-number":undefined}>
             <button type="button" className="cw-shipment-sort" onClick={()=>{setSort(previous=>({index,direction:previous?.index===index&&previous.direction===1?-1:1}));setPage(1);}}><span>{label}</span><span aria-hidden="true" className="cw-shipment-sort-icon">{sort?.index===index?(sort.direction===1?"↑":"↓"):"↕"}</span></button>
           </th>)}
           <th scope="col">Actions</th>
         </tr></thead>
         <tbody>{pageRows.map(row=><tr key={row.id} className={selected.includes(row.id)?"cw-shipment-row-selected":undefined}>
-          <td className="cw-shipment-select"><input type="checkbox" aria-label={"Select shipment "+row.cells[1].text} checked={selected.includes(row.id)} onChange={()=>toggle(row.id)}/></td>
+          <td className="cw-shipment-row-checkbox"><input type="checkbox" aria-label={"Select shipment "+row.cells[1].text} checked={selected.includes(row.id)} onChange={()=>toggle(row.id)}/></td>
           {visibleColumns.map(({label,index})=>{const cell=row.cells[index];return <td key={label} title={cell.title} className={numericColumns.has(index)?"cw-shipment-list-number":undefined}>
             {index===1?<Link className="cw-shipment-id-link" href={row.href}>{cell.text}</Link>:index===12?<span className={statusClass(cell.text)}>{cell.text}</span>:index===18&&typeof cell.sort==="number"?<span className={cell.sort>0?"cw-margin-positive":cell.sort<0?"cw-margin-negative":""}>{cell.text}</span>:cell.text}
             {cell.detail&&<div className="cw-shipment-list-stop-time">{cell.detail}</div>}

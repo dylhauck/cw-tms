@@ -542,8 +542,9 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-shipment-list-stop-time { margin-top:2px; font-size:11px; color:#53616d; }
 .cw-shipment-sort { display:inline-flex; align-items:center; justify-content:center; gap:4px; text-align:center; color:inherit; font:inherit; cursor:pointer; }
 .cw-shipment-sort-icon { color:#bcc7cc; flex:none; }
-.cw-shipment-select { width:28px; text-align:center; }
-.cw-shipment-select input { accent-color:#0f6b31; cursor:pointer; }
+/* Keep the result checkbox column independent of shipment form dropdowns. */
+.cw-shipment-results-table .cw-shipment-row-checkbox { width:28px; min-width:28px; text-align:center; }
+.cw-shipment-row-checkbox input { accent-color:#0f6b31; cursor:pointer; }
 .cw-shipment-results-table tbody .cw-shipment-row-selected { background:#e8f4eb; }
 .cw-shipment-view { min-height:26px; padding:3px 7px; font-size:11px; }
 
