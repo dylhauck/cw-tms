@@ -801,7 +801,7 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-workspace-header { min-width:0; border:1px solid #d8e0db; border-radius:12px; background:#fff; }
 .cw-workspace-banner { display:grid; grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(150px,1fr); align-items:center; gap:12px; padding:18px; background:#29333c; color:#fff; border-radius:11px 11px 0 0; border-bottom:4px solid #0f6b31; }
 .cw-workspace-title { min-width:0; text-align:center; }
-.cw-workspace-title h1 { color:#8ed39f; text-shadow:0 0 12px rgba(220,255,230,.24); font-size:clamp(22px,2vw,30px); font-weight:750; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.cw-workspace-title h1 { display:inline-block; max-width:100%; padding:4px 22px; border-radius:10px; background:rgba(228,241,231,.92); box-shadow:0 0 18px 6px rgba(228,241,231,.16); color:#0f6b31; text-shadow:none; font-size:clamp(22px,2vw,30px); font-weight:750; letter-spacing:-.025em; overflow-wrap:anywhere; }
 .cw-workspace-title p { font-size:12px; color:#d6dfe2; margin-top:4px; }
 .cw-workspace-back { display:inline-flex; justify-self:start; align-items:center; gap:7px; border:1px solid #71808b; border-radius:7px; color:white; padding:8px 12px; font-weight:600; }
 .cw-workspace-back:hover { background:#40505b; }
