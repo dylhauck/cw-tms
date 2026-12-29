@@ -8,7 +8,7 @@ function run(command, args) {
 }
 run("npx", ["--no-install", "prisma", "generate"]);
 run("npm", ["run", "test:rating"]);
-run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts", "src/lib/stop-address.test.ts", "src/lib/shipment-edit.test.ts", "src/lib/stop-schedule.test.ts", "src/lib/revenue-period.test.ts", "src/lib/operations-queues.test.ts", "src/lib/sales-periods.test.ts", "src/lib/search-statuses.test.ts", "src/lib/location-defaults.test.ts", "src/lib/customer-notes.test.ts", "src/lib/directory-search.test.ts", "src/lib/commodity-hazmat.test.ts", "src/lib/carrier-profile.test.ts", "src/lib/attachment-types.test.ts", "src/lib/customer-excel.test.ts", "src/lib/record-activity-diff.test.ts"]);
+run("npx", ["--no-install", "tsx", "--test", "src/lib/shipment-references.test.ts", "src/lib/stop-address.test.ts", "src/lib/shipment-edit.test.ts", "src/lib/stop-schedule.test.ts", "src/lib/revenue-period.test.ts", "src/lib/operations-queues.test.ts", "src/lib/sales-periods.test.ts", "src/lib/search-statuses.test.ts", "src/lib/location-defaults.test.ts", "src/lib/customer-notes.test.ts", "src/lib/directory-search.test.ts", "src/lib/commodity-hazmat.test.ts", "src/lib/carrier-profile.test.ts", "src/lib/attachment-types.test.ts", "src/lib/customer-excel.test.ts", "src/lib/record-activity-diff.test.ts", "src/lib/record-assignments.test.ts"]);
 run("npm", ["run", "build"]);
 
 // Only the explicitly configured production environment may migrate its database.

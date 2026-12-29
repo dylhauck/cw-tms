@@ -1,4 +1,5 @@
 "use server";
+import {replacePrimaryAssignment} from "@/lib/record-assignments";
 import {auditedShipmentUpdate} from "@/lib/audited-record-update";
 import {itemHazmat,recordHazmat,withHazmatAccessorial} from "@/lib/commodity-hazmat";
 import {roadMileage} from "@/lib/road-mileage";
@@ -156,14 +157,15 @@ export async function updateShipment(shipmentId: string, formData: FormData) {
   const schedule = {...shipmentSchedule(shipment), ...readSchedule(formData), pickupDate, deliveryDate, actualPickup, actualDelivery};
   validateSchedule(schedule);
   const freight=readFreightItems(formData);
+  const assignment=replacePrimaryAssignment(shipment.scheduleDetails,assignedToId);
   await auditedShipmentUpdate(session.user.id,{
     where: { id: shipmentId, status: { not: "CANCELLED" }, updatedAt: shipment.updatedAt },
     data: {
-      ...data, ...freight, accessorials:withHazmatAccessorial(data.accessorials,freight.freightItems.some(row=>!!row.hazmat)), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId, customerId, requestedById,
+      ...data, ...freight, accessorials:withHazmatAccessorial(data.accessorials,freight.freightItems.some(row=>!!row.hazmat)), status: shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT" ? shipment.status : data.status, carrierId, ...carrierAssignment, assignedToId:assignment.assignedToId, customerId, requestedById,
       ...stopUpdateData("origin", origin), ...stopUpdateData("destination", destination),
       miles: await roadMileage(origin,destination),
       ...pricing, margin: buyRate !== null && sellRate !== null ? new Prisma.Decimal(sellRate).minus(buyRate) : null,
-      scheduleDetails: withAdditionalReferences(withOperationFlags(schedule, readOperationFlags(formData, shipment.scheduleDetails)),shipment.scheduleDetails,formData),
+      scheduleDetails: {...withAdditionalReferences(withOperationFlags(schedule, readOperationFlags(formData, shipment.scheduleDetails)),shipment.scheduleDetails,formData),additionalAssigneeIds:assignment.additionalAssigneeIds},
       ...shipmentScheduleDates(schedule, shipment),
       ...(data.status !== shipment.status && !(shipment.status === "PICKED_UP" && data.status === "IN_TRANSIT") ? { trackingEvents: { create: { status: data.status, description: "Manually updated shipment status." } } } : {}),
       activityLogs: { create: { action: "UPDATED", message: "Updated shipment details.", userId: session.user.id, customerId } },

@@ -1,3 +1,4 @@
+import {matchesAssignment} from "./record-assignments";
 import { serviceLevelCatalog } from "./service-levels";
 import { carrierDisplayName, additionalReferenceFields, storedAdditionalReferences, effectiveCarrierReference, shipmentTariff } from "./shipment-references";
 import { operationFlags, operationQueues, matchesOperationQueue, storedOperationFlags, operationQueue, outForDeliveryQueueKey } from "./operations-queues";
@@ -101,7 +102,7 @@ export function matchesRecordFilters(record:SearchRecord, filters:SearchFilters,
     }
     if((from&&date<from)||(to&&date>to)) return false;
   }
-  if(filters.assignment && (record.assignedToId ?? missingValue)!==filters.assignment) return false;
+  if(filters.assignment && !matchesAssignment(record,filters.assignment,missingValue)) return false;
   if(filters.customer && record.customerId!==filters.customer) return false;
   if(filters.carrier && carrierValue(record)!==filters.carrier) return false;
   if(filters.serviceLevel && serviceValue(record)!==filters.serviceLevel && !(filters.serviceLevel==="guaranteed" && storedOperationFlags(record.scheduleDetails).includes("guaranteed"))) return false;

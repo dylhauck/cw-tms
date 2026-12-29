@@ -1,3 +1,4 @@
+import {assignmentIds} from "./record-assignments";
 import {prisma} from "./prisma";
 import type {Prisma} from "@/generated/prisma/client";
 import {recordActivityChanges} from "./record-activity-diff";
@@ -15,7 +16,10 @@ export async function auditedShipmentUpdate(userId:string,args:Prisma.ShipmentUp
   const before=await tx.shipment.findUniqueOrThrow({where:{id},include:shipmentRelations});
   const {activityLogs:legacyLog,...data}=args.data;
   const after=await tx.shipment.update({where:{...args.where,updatedAt:args.where.updatedAt??before.updatedAt},data,include:shipmentRelations});
-  const changes=recordActivityChanges(before,after);
+  const ids=[...new Set([...assignmentIds(before),...assignmentIds(after)])];
+  const people=ids.length?await tx.user.findMany({where:{id:{in:ids}},select:{id:true,firstName:true,lastName:true}}):[];
+  const names=(record:typeof before)=>assignmentIds(record).map(id=>{const person=people.find(p=>p.id===id);return person?[person.firstName,person.lastName].filter(Boolean).join(" "):"Unavailable staff ("+id+")";});
+  const changes=recordActivityChanges({...before,assignedNames:names(before)},{...after,assignedNames:names(after)});
   if(note&&changes.length)changes.push(note);
   if(changes.length)await tx.activityLog.create({data:{action:before.status!==after.status?"STATUS_CHANGED":"UPDATED",message:changes.join("\n"),userId,customerId:after.customerId,shipmentId:id}});
   return after;
@@ -30,7 +34,10 @@ export async function auditedQuoteUpdate(userId:string,args:Prisma.QuoteUpdateAr
   const before=await tx.quote.findUniqueOrThrow({where:{id},include:relations});
   const {activityLogs:legacyLog,...data}=args.data;
   const after=await tx.quote.update({where:{...args.where,updatedAt:args.where.updatedAt??before.updatedAt},data,include:relations});
-  const changes=recordActivityChanges(before,after);
+  const ids=[...new Set([...assignmentIds(before),...assignmentIds(after)])];
+  const people=ids.length?await tx.user.findMany({where:{id:{in:ids}},select:{id:true,firstName:true,lastName:true}}):[];
+  const names=(record:typeof before)=>assignmentIds(record).map(id=>{const person=people.find(p=>p.id===id);return person?[person.firstName,person.lastName].filter(Boolean).join(" "):"Unavailable staff ("+id+")";});
+  const changes=recordActivityChanges({...before,assignedNames:names(before)},{...after,assignedNames:names(after)});
   if(changes.length)await tx.activityLog.create({data:{action:before.status!==after.status?"STATUS_CHANGED":"UPDATED",message:changes.join("\n"),userId,customerId:after.customerId,quoteId:id}});
   return after;
  });

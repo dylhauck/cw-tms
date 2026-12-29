@@ -1,3 +1,4 @@
+import {storedAdditionalAssignments} from "./record-assignments";
 import type { Prisma } from "@/generated/prisma/client";
 import {readCommodityHazmat,recordHazmat,withHazmatAccessorial} from "./commodity-hazmat";
 import { storedQuoteAccessorials, readSelectedAccessorials } from "./location-defaults";
@@ -39,7 +40,7 @@ export function withAdditionalReferences(base:unknown,prior:unknown=base,form?:F
   const submitted=form?readCommodityHazmat(form):undefined;
   const hazmat=submitted===undefined?recordHazmat(prior):submitted;
   const selected=form?.has("shipmentAccessorialsPresent")?readSelectedAccessorials(form):storedQuoteAccessorials(prior);
-  return {...jsonObject(base),referenceDetails:references,...(submitted!==undefined||hazmat?{commodityHazmat:hazmat?{...hazmat}:null}:{}),...(selected!==null||hazmat?{quoteAccessorials:withHazmatAccessorial(selected??[],!!hazmat)}:{})};
+  return {...(Array.isArray(jsonObject(prior).operationsFlags)?{operationsFlags:jsonObject(prior).operationsFlags}:{}),...(storedAdditionalAssignments(prior).length?{additionalAssigneeIds:storedAdditionalAssignments(prior)}:{}),...jsonObject(base),referenceDetails:references,...(submitted!==undefined||hazmat?{commodityHazmat:hazmat?{...hazmat}:null}:{}),...(selected!==null||hazmat?{quoteAccessorials:withHazmatAccessorial(selected??[],!!hazmat)}:{})};
 }
 
 const referenceKeys = ["shipperReference", "poNumber", "loadReleaseNumber"] as const;

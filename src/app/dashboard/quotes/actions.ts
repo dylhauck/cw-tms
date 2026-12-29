@@ -1,4 +1,5 @@
 "use server";
+import {replacePrimaryAssignment} from "@/lib/record-assignments";
 import {auditedQuoteUpdate} from "@/lib/audited-record-update";
 
 import { getServerSession } from "next-auth";
@@ -216,6 +217,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
   const margin =
     sellRate && buyRate ? String(Number(sellRate) - Number(buyRate)) : null;
 
+  const assignment=replacePrimaryAssignment(existingQuote.scheduleDetails,cleanValue(formData.get("assignedToId")));
   const quote = await auditedQuoteUpdate(session.user.id,{
     where: {
       id: quoteId, updatedAt:existingQuote.updatedAt,
@@ -224,7 +226,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
       customerId,
       serviceType,
       requestedById: cleanValue(formData.get("requestedById")),
-      assignedToId: cleanValue(formData.get("assignedToId")),
+      assignedToId: assignment.assignedToId,
 
       originName: cleanValue(formData.get("originName")),
       originAddress: cleanValue(formData.get("originAddress")),
@@ -261,7 +263,7 @@ export async function updateQuote(quoteId: string, formData: FormData) {
         : null,
       description: cleanValue(formData.get("description")),
 
-      scheduleDetails:editedQuoteSchedule(formData,existingQuote.scheduleDetails),
+      scheduleDetails:{...editedQuoteSchedule(formData,existingQuote.scheduleDetails),additionalAssigneeIds:assignment.additionalAssigneeIds},
       ...readCustomerReferences(formData),
       ...readStopDetails(formData),
       ...ratingData,

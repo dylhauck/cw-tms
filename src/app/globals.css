@@ -979,3 +979,30 @@ button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer
 
 .cw-record-activity-table th:nth-child(2),.cw-record-activity-table td:nth-child(2) { white-space:nowrap; }
 .cw-record-activity-table td:last-child { line-height:1.65; }
+
+/* Compact CW record selection dialogs: searchable staff and operational alerts. */
+.cw-record-selection-dialog { width:min(560px,92vw); }
+.cw-record-selection-search { display:grid; gap:6px; }
+.cw-record-selection-search label { font-size:12px; font-weight:650; color:#29333c; }
+.cw-record-selection-input { display:flex; align-items:center; gap:8px; border:1px solid #cfd8d1; border-radius:7px; padding:8px 10px; background:#fff; }
+.cw-record-selection-input svg { color:#0f6b31; flex-shrink:0; }
+.cw-record-selection-input input { flex:1; min-width:0; outline:none; font-size:13px; background:transparent; }
+.cw-record-selection-input:focus-within { outline:2px solid #b9d7c0; }
+.cw-record-selection-options { display:grid; max-height:180px; overflow:auto; border:1px solid #d8e0db; border-radius:7px; }
+.cw-record-selection-options button { display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; padding:9px 12px; font-size:13px; background:#fff; border-bottom:1px solid #e6ebe7; }
+.cw-record-selection-options button:last-child { border-bottom:0; }
+.cw-record-selection-options button:hover { background:#eef7ef; color:#0f6b31; }
+.cw-record-selection-options button svg { color:#0f6b31; flex-shrink:0; }
+.cw-record-selection-options p { padding:10px 12px; font-size:12px; color:#63706a; }
+.cw-record-selection-active { border:1px solid #d8e0db; border-radius:8px; overflow:hidden; }
+.cw-record-selection-active h3 { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#f2f7f3; font-size:13px; font-weight:700; }
+.cw-record-selection-active h3 span { color:#0f6b31; }
+.cw-record-selection-active > p { padding:12px; }
+.cw-record-selection-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; border-top:1px solid #e0e6e2; font-size:13px; }
+.cw-record-selection-row > span { display:flex; align-items:center; gap:8px; }
+.cw-record-selection-row > span svg { color:#0f6b31; flex-shrink:0; }
+.cw-record-selection-row small { color:#63706a; }
+.cw-record-selection-remove { color:#a52c32; padding:5px; border-radius:5px; }
+.cw-record-selection-remove:hover { background:#fce5e5; }
+.cw-record-selection-dialog button:disabled { opacity:.55; cursor:not-allowed; }
+.cw-record-selection-dialog .cw-record-activity-footer { align-items:center; justify-content:space-between; }

@@ -91,10 +91,11 @@ export function RecordHeader({ kind, number, serviceType, status, actions }: {
     <div className="cw-record-actions">{actions}</div>
   </div>;
 }
-export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
+export function CustomerCard({ customer, contact, assignedTo, createdBy, assignedNames }: {
   customer: { id: string; name: string; phone: string | null; email: string | null; physicalAddress: string | null; physicalAddress2: string | null; physicalCity: string | null; physicalState: string | null; physicalZip: string | null; physicalCountry: string | null };
   contact?: { firstName: string; lastName: string; email: string | null } | null;
   assignedTo?: { firstName: string; lastName: string } | null;
+  assignedNames?:string[];
   createdBy?: { firstName: string; lastName: string } | null;
 }) {
   const city = [customer.physicalCity, [customer.physicalState, customer.physicalZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -112,7 +113,7 @@ export function CustomerCard({ customer, contact, assignedTo, createdBy }: {
       {email && <div className="cw-customer-email"><Mail size={13} aria-hidden="true" /><a href={"mailto:" + email}>{email}</a></div>}
     </div>
     <div className="cw-customer-assignments">
-      <div><strong>Assigned to:</strong> <span>{nameOf(assignedTo)}</span></div>
+      <div><strong>Assigned to:</strong> <span>{assignedNames?assignedNames.join(", ")||"Unassigned":nameOf(assignedTo)}</span></div>
       <div><strong>Created by:</strong> <span>{nameOf(createdBy)}</span></div>
     </div>
   </Panel>;

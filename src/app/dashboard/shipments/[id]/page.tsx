@@ -1,3 +1,6 @@
+import RecordSelectionDialog from "@/components/operations/RecordSelectionDialog";
+import {loadAssignmentOptions} from "@/lib/record-assignment-directory";
+import {changeRecordSelection} from "@/app/dashboard/shipments/selection-actions";
 import RecordActivityDialog from "@/components/operations/RecordActivityDialog";
 import {loadRecordActivity} from "@/lib/record-activity";
 import {ShipmentWorkspaceHeader,ShipmentWorkspaceNav,ShipmentWorkspaceSection,ShipmentRoute} from "@/components/operations/ShipmentWorkspace";
@@ -68,6 +71,7 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
   const parsed = savedRatingSchema.safeParse(shipment.quote?.carrierRateDetails);
   const rating = parsed.success ? parsed.data : null;
   const flags = storedOperationFlags(shipment.scheduleDetails);
+  const assignments=await loadAssignmentOptions(shipment,session.user.id);
   const stopDetails = pickStopDetails(shipment);
   const origin = recordStop(shipment, "origin");
   const destination = recordStop(shipment, "destination");
@@ -90,17 +94,18 @@ export default async function ShipmentDetailPage({ params, searchParams }: { par
     <ShipmentWorkspaceHeader editing={editing} number={shipment.shipmentNumber} serviceType={shipment.serviceType} status={shipment.status} actions={<>
       {editing ? <><Link className="cw-secondary" href={href}>Cancel</Link><button className="cw-primary" type="submit">Save Shipment</button></> : <>{canEdit && <Link className="cw-primary" href={href + "?edit=1"}>Edit Shipment</Link>}{canEdit && <CancelShipmentForm action={cancelShipment.bind(null, shipment.id)} />}</>}
     </>} />
-    <ShipmentWorkspaceNav><RecordActivityDialog number={shipment.shipmentNumber} entries={activityEntries}/><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceNav><RecordActivityDialog number={shipment.shipmentNumber} entries={activityEntries}/><RecordSelectionDialog number={shipment.shipmentNumber} category="assignment" selected={assignments.selected} options={assignments.options} readOnly={!canEdit||editing} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"assignment")}/><RecordSelectionDialog number={shipment.shipmentNumber} category="alert" selected={flags.map(id=>({id,label:operationFlags[id]}))} options={operationFlagKeys.map(id=>({id,label:operationFlags[id]}))} readOnly={!canEdit||editing} readOnlyItems={[...(selectedAccessorials?.includes("hazmat")?["Hazardous material"]:[]),...(shipment.status==="CANCELLED"?["Shipment cancelled"]:[])]} changeAction={changeRecordSelection.bind(null,"shipment",shipment.id,"alert")}/><button type="button" className="cw-tool-disabled" disabled title="Tracking updates panel coming later">Tracking Updates</button><a href="#pricing">Accounting</a>{editing ? <span className="cw-tool-disabled" title="Save or cancel editing first">Duplicate</span> : <Link href={"/dashboard/quotes/new?duplicateShipment=" + encodeURIComponent(shipment.id)}>Duplicate</Link>}<button type="button" className="cw-tool-disabled" disabled title="Documents panel coming later">Documents</button></ShipmentWorkspaceNav>
     <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
     <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
       <div id="assignments">{editing ? <Panel title="Customer" icon="customer">
         <ShipmentCustomerFields customers={customers} contacts={contacts} customerId={shipment.customerId} requestedById={shipment.requestedById}/>
         <div className="cw-reference-inputs cw-stop-inputs cw-edit-gap">
-          <label className="cw-stop-wide">Assigned To<select name="assignedToId" defaultValue={shipment.assignedToId||""}><option value="">Unassigned</option>{staff.map(s=><option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</select></label>
+          <label className="cw-stop-wide">Primary Assignee<select name="assignedToId" defaultValue={shipment.assignedToId||""}><option value="">Unassigned</option>{staff.map(s=><option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</select></label>
+          {assignments.selected.length>1&&<p className="cw-muted cw-stop-wide">Additional staff: {assignments.selected.slice(1).map(p=>p.label).join(", ")}. Manage all assignments from the Assignments popup after saving.</p>}
           <label>Service Type<select name="serviceType" defaultValue={shipment.serviceType}>{Object.values(ServiceType).map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></label>
           <label>Status<LinehaulField field="status" statusOptions={linehaulStatusOptions}/></label>
         </div>
-      </Panel> : <CustomerCard customer={shipment.customer} contact={shipment.requestedBy} assignedTo={shipment.assignedTo} createdBy={shipment.createdBy}/>}</div>
+      </Panel> : <CustomerCard customer={shipment.customer} contact={shipment.requestedBy} assignedTo={shipment.assignedTo} assignedNames={assignments.selected.map(p=>p.label)} createdBy={shipment.createdBy}/>}</div>
       <div id="alerts">      <Panel title="Alerts">
         {selectedAccessorials?.includes("hazmat") && <p className="cw-alert">Hazardous material</p>}
         {shipment.status === "CANCELLED" && <p className="cw-alert">Shipment cancelled</p>}

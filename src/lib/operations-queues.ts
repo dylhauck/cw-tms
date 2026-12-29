@@ -1,3 +1,4 @@
+import {assignmentIds} from "./record-assignments";
 import { scheduleDateInput, shipmentSchedule, type ScheduleDetails } from "./stop-schedule";
 import { carrierDisplayName } from "./shipment-references";
 
@@ -66,8 +67,8 @@ const weightDiffers = ({ shipment, schedule }: QueueContext) => {
   return Number.isFinite(declared) && Number.isFinite(carrier) && declared !== carrier;
 };
 const baseOperationQueues: readonly OperationQueue[] = [
-  {key:"assigned",label:"Assigned Shipments",stage:"open",tone:"normal",match:({shipment})=>!!shipment.assignedToId},
-  {key:"unassigned",label:"Unassigned Shipments",stage:"open",tone:"alert",match:({shipment})=>!shipment.assignedToId},
+  {key:"assigned",label:"Assigned Shipments",stage:"open",tone:"normal",match:({shipment})=>assignmentIds(shipment).length>0},
+  {key:"unassigned",label:"Unassigned Shipments",stage:"open",tone:"alert",match:({shipment})=>assignmentIds(shipment).length===0},
   {key:"no-carrier",label:"No Carrier",stage:"booked",tone:"alert",match:({shipment})=>!carrierDisplayName(shipment).trim()},
   {key:"appointment-requested",label:"Appt Requested",stage:"booked",tone:"normal",match:has("appointmentRequested")},
   {key:"pickup-today",label:"Pickup Today",stage:"dispatched",tone:"normal",match:({schedule,today})=>pickup(schedule)===today&&!schedule.actualPickup},

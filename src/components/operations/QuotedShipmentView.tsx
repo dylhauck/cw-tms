@@ -1,3 +1,9 @@
+import RecordSelectionDialog from "@/components/operations/RecordSelectionDialog";
+import {loadAssignmentOptions} from "@/lib/record-assignment-directory";
+import {changeRecordSelection} from "@/app/dashboard/shipments/selection-actions";
+import {getServerSession} from "next-auth";
+import {authOptions} from "@/lib/auth";
+import {operationFlagKeys,operationFlags,storedOperationFlags} from "@/lib/operations-queues";
 import RecordActivityDialog from "@/components/operations/RecordActivityDialog";
 import {loadRecordActivity} from "@/lib/record-activity";
 import {ShipmentWorkspaceHeader,ShipmentWorkspaceNav,ShipmentWorkspaceSection,ShipmentRoute} from "@/components/operations/ShipmentWorkspace";
@@ -37,6 +43,11 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
   const destination = recordStop(quote, "destination");
   const addressChanged = !!rating && (!stopMatchesRatedAddress(origin, rating.input.origin) || !stopMatchesRatedAddress(destination, rating.input.destination));
   const editable = !quote.shipment && quote.status === "QUOTED";
+  const session=await getServerSession(authOptions);
+  const staff=session?.user?.userType==="STAFF"?await prisma.user.findUnique({where:{id:session.user.id},include:{staffPermissions:true}}):null;
+  const canSelect=editable&&!!staff?.isActive&&!staff.staffPermissions.some(p=>p.key==="MANAGE_QUOTES"&&!p.enabled);
+  const assignments=await loadAssignmentOptions(quote,session?.user?.id);
+  const flags=storedOperationFlags(quote.scheduleDetails);
   const carrierOptions = editable ? (await prisma.carrier.findMany({where:{isActive:true},orderBy:{name:"asc"},select:{name:true}})).map(c=>c.name) : [];
   const carrierName = carrierDisplayName(quote);
   const carrierChanged = !!rating && quote.carrier?.scac?.toUpperCase() !== rating.rate.scac.toUpperCase();
@@ -46,12 +57,12 @@ export default async function QuotedShipmentView({ id }: { id: string }) {
       quote.shipment ? <Link className="cw-primary" href={"/dashboard/shipments/" + quote.shipment.id}>View Shipment</Link> :
       editable ? <Link className="cw-primary" href={editHref}>Edit Shipment</Link> : null
     } />
-    <ShipmentWorkspaceNav><RecordActivityDialog number={quote.quoteNumber} entries={activityEntries}/><a href="#assignments">Assignments</a><a href="#alerts">Alerts</a><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></ShipmentWorkspaceNav>
+    <ShipmentWorkspaceNav><RecordActivityDialog number={quote.quoteNumber} entries={activityEntries}/><RecordSelectionDialog number={quote.quoteNumber} category="assignment" selected={assignments.selected} options={assignments.options} readOnly={!canSelect} changeAction={changeRecordSelection.bind(null,"quote",quote.id,"assignment")}/><RecordSelectionDialog number={quote.quoteNumber} category="alert" selected={flags.map(id=>({id,label:operationFlags[id]}))} options={operationFlagKeys.map(id=>({id,label:operationFlags[id]}))} readOnly={!canSelect} readOnlyItems={selectedAccessorials?.includes("hazmat")?["Hazardous material"]:[]} changeAction={changeRecordSelection.bind(null,"quote",quote.id,"alert")}/><button type="button" className="cw-tool-disabled" disabled>Tracking Updates</button><a href="#pricing">Accounting</a><button type="button" className="cw-tool-disabled" disabled>Duplicate</button><button type="button" className="cw-tool-disabled" disabled>Documents</button></ShipmentWorkspaceNav>
     <ShipmentWorkspaceSection id="overview" icon="overview" title="Shipment Overview" description="Customer, references and operational requirements.">
     <div className="cw-workspace-overview"><div className="cw-workspace-overview-side">
-      <div id="assignments"><CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} createdBy={quote.createdBy} /></div>
+      <div id="assignments"><CustomerCard customer={quote.customer} contact={quote.requestedBy} assignedTo={quote.assignedTo} assignedNames={assignments.selected.map(p=>p.label)} createdBy={quote.createdBy} /></div>
       <div id="alerts" className="cw-stack">
-        {selectedAccessorials?.includes("hazmat") && <Panel title="Alerts"><p className="cw-alert">Hazardous material</p></Panel>}
+        <Panel title="Alerts">{selectedAccessorials?.includes("hazmat")&&<p className="cw-alert">Hazardous material</p>}{flags.map(id=><p key={id} className="cw-muted">{operationFlags[id]}</p>)}{!flags.length&&!selectedAccessorials?.includes("hazmat")&&<p className="cw-muted">No recorded alerts.</p>}</Panel>
         {editable && <Panel title="Quote Action"><QuoteStatusForm currentStatus={quote.status} action={updateQuoteStatus.bind(null, quote.id)} /></Panel>}
         {quote.cancellationReason && <Panel title="Cancellation Reason"><p className="cw-alert cw-preline">{quote.cancellationReason}</p></Panel>}
         {quote.status === "LOST" && <Panel title="Lost Rate"><p>{display(quote.lostRate)}</p></Panel>}

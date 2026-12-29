@@ -71,7 +71,7 @@ function snapshot(record:Obj):Values{
  values["Service Type"]=text(record.serviceType).replaceAll("_"," ");
  values.Customer=text(obj(record.customer).name);
  values["Customer Contact"]=name(record.requestedBy);
- values["Assigned Staff"]=name(record.assignedTo);
+ values["Assigned Staff"]=Array.isArray(record.assignedNames)?record.assignedNames.join(", "):name(record.assignedTo);
  values.Carrier=text(record.carrierNameOverride??obj(record.carrier).name);
  values["Carrier Quote Number"]=text(record.carrierQuoteNumberOverride??rate.quoteNumber);
  values["Quote Expiration Date"]=text(record.carrierQuoteExpirationOverride??rate.expirationDate);
