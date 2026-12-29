@@ -20,6 +20,6 @@ test("audit includes staff, schedule, accessorials and pricing",()=>{
  const changes=recordActivityChanges(old,next);
  assert.ok(changes.some(c=>c.includes('Assigned Staff from "A Staff" to "B Staff"')));
  assert.ok(changes.some(c=>c.includes('Ready Time from "08:00" to "09:00"')));
- assert.ok(changes.some(c=>c.includes('Accessorial —')&&c.includes('"Not selected" to "Selected"')));
+ assert.ok(changes.some(c=>c.includes('Accessorial — Pickup — Liftgate')&&c.includes('"Not selected" to "Selected"')));
  assert.ok(changes.some(c=>c.includes('Quantity from "1" to "2"')));
 });

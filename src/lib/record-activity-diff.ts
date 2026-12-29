@@ -40,7 +40,9 @@ const describe=(row:Values)=>Object.entries(row).filter(([,v])=>v!=="").map(([k,
 /** Match unchanged rows first so deleting an item does not look like editing every following item. */
 function rowChanges(before:Values[],after:Values[],label:string):string[]{
  const used=new Set<number>(),matched=new Set<number>();
+ for(let i=0;i<Math.min(before.length,after.length);i++)if(signature(before[i])===signature(after[i])){used.add(i);matched.add(i);}
  for(let i=0;i<before.length;i++){
+  if(matched.has(i))continue;
   const sig=signature(before[i]);
   const j=after.findIndex((row,index)=>!used.has(index)&&signature(row)===sig);
   if(j>=0){used.add(j);matched.add(i);}
@@ -87,7 +89,7 @@ function snapshot(record:Obj):Values{
   values[title(side)+" — "+field.label]=field.type==="number"?numeric(v):text(v);
  }
  const accessorials=Array.isArray(record.accessorials)?record.accessorials:storedQuoteAccessorials(details)??(Array.isArray(input.accessorials)?input.accessorials:[]);
- for(const key of Object.keys(shipmentAccessorialCatalog).filter(isShipmentAccessorial))values["Accessorial — "+shipmentAccessorialCatalog[key].label]=accessorials.includes(key)?"Selected":"Not selected";
+ for(const key of Object.keys(shipmentAccessorialCatalog).filter(isShipmentAccessorial))values["Accessorial — "+title(shipmentAccessorialCatalog[key].group)+" — "+shipmentAccessorialCatalog[key].label]=accessorials.includes(key)?"Selected":"Not selected";
  const flags=storedOperationFlags(details);
  for(const key of Object.keys(operationFlags) as (keyof typeof operationFlags)[])values["Alert — "+operationFlags[key]]=flags.includes(key)?"Selected":"Not selected";
  const first=Array.isArray(record.freightItems)?obj(record.freightItems[0]):{};
