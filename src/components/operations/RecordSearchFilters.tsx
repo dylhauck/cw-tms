@@ -78,7 +78,6 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
           <TextField name="po" label="Customer PO" value={filters.po}/>
           <TextField name="shipperRef" label="Shipper Reference" value={filters.shipperRef}/>
           <ShipmentFilterPicker name="alert" label="Alerts" placeholder="All Alerts" options={alerts} selected={selectedAlerts} multiple/>
-          <div className="cw-shipment-filter-checks">{[["guaranteedOnly","Guaranteed Only"],["volumeOnly","Volume Only"],["noPodOnly","No POD Only"]].map(([key,title])=><label key={key}><input type="checkbox" name={key} value="1" defaultChecked={filters[key as keyof SearchFilters]==="1"}/>{title}</label>)}</div>
         </FilterGroup>
       </div>
       <div className="cw-shipment-filter-footer"><span>{appliedCount} applied {appliedCount===1?"filter":"filters"}{base.queue&&<> · Operations queue: {operationQueue(base.queue)?.label??base.queue} <Link className="cw-text-link" href={queueHref()}>Clear queue</Link></>}</span><div><Link href="/dashboard/shipments?status=all" className="cw-secondary">Clear Filters</Link><a href="#shipment-results" className="cw-secondary">Results &amp; Export</a><button type="submit" className="cw-primary"><Search size={15} aria-hidden="true"/> Search</button></div></div>
