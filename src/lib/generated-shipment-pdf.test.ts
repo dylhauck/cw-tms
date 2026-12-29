@@ -15,3 +15,9 @@ test("shipping labels use 4x6 inch pages and recorded handling unit count",()=>{
  assert.throws(()=>generateShipmentPdf("shipping-labels",{...shipment,pallets:null}),/handling unit count/);
  assert.throws(()=>generateShipmentPdf("shipping-labels",{...shipment,originAddress:"Long address ".repeat(100)}),/too long/);
 });
+
+test("CW BOL includes branded logo, operational fields and unsigned certifications",()=>{
+ const bol=generateShipmentPdf("bill-of-lading",{...shipment,bolNumber:"CW-BOL-1",shipperReference:"REF-123",poNumber:"PO-456",loadReleaseNumber:"REL-789",carrierQuoteNumberOverride:"RATE-111",originInstructions:"Pickup at dock",destinationInstructions:"Call receiving",accessorials:["appointmentDelivery"],freightItems:[{pallets:2,pieces:4,weightLbs:"100",pieceType:"DRUMS",description:"Oil",nmfc:"145100-01",freightClass:"65"}]}).toString("latin1");
+ for(const value of ["/CWLogo Do","/Subtype /Image","CW-BOL-1","REF-123","PO-456","REL-789","RATE-111","24560 S Kings Road","Pickup at dock","Call receiving","145100-01","COD amount","Trailer loaded","Freight counted","Time in","Time out","SHIPPER CERTIFICATION","CARRIER RECEIPT"])assert.ok(bol.includes(value),value);
+ assert.ok(!bol.includes("Freight Watchers"));assert.ok(!bol.includes("PRIVATE NOTE"));
+});
