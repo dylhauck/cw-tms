@@ -2,6 +2,7 @@ import CarrierDocumentUpload from "@/components/operations/CarrierDocumentUpload
 import {carrierAttachments} from "@/lib/carrier-attachments";
 import {attachmentSize} from "@/lib/attachment-types";
 import Link from "next/link";
+import {Building2, MapPin, Truck, ShieldCheck, Users, FileText, ClipboardList, Clock, ArrowLeft, Pencil, Package, type LucideIcon} from "lucide-react";
 import {notFound,redirect} from "next/navigation";
 import {prisma} from "@/lib/prisma";
 import {carrierActor} from "@/lib/carrier-auth";
@@ -9,7 +10,8 @@ import {loadCarrierDetails} from "@/lib/carrier-storage";
 import {addressText,insuranceStatus,carrierMetadataWhere,safeLink} from "@/lib/carrier-profile";
 import SavedLocationMap from "@/components/operations/SavedLocationMap";
 import type {ReactNode} from "react";
-function Card({title,children,action}:{title:string;children:ReactNode;action?:ReactNode}){return <section className="min-w-0 rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">{title}</h2>{action}</div>{children}</section>;}
+const cardIcons:Record<string,LucideIcon>={"Company Information":Building2,"Addresses":MapPin,"Supported Services":Truck,"Authority & Compliance":ShieldCheck,"Insurance Policies":ShieldCheck,"Contacts":Users,"Documents & Agreements":FileText,"Internal Carrier Notes":ClipboardList,"Shipment History":Package,"Recent Activity":Clock};
+function Card({title,children,action}:{title:string;children:ReactNode;action?:ReactNode}){const Icon=cardIcons[title]??ClipboardList;return <section className="cw-command-section cw-account-profile-card"><div className="cw-command-section-heading"><h2><Icon size={19} aria-hidden="true"/>{title}</h2>{action}</div>{children}</section>;}
 function Fields({items}:{items:[string,ReactNode][]}){return <dl className="grid gap-4 sm:grid-cols-2">{items.map(([label,value])=><div key={label} className="min-w-0"><dt className="text-sm font-semibold text-[#5F6B66]">{label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value||"—"}</dd></div>)}</dl>;}
 function External({url,label}:{url:string;label:string}){return safeLink(url)?<a href={url} target="_blank" rel="noreferrer" className="cw-text-link">{label}</a>:<>—</>;}
 export default async function CarrierDetail({params}:{params:Promise<{id:string}>}){
@@ -18,10 +20,11 @@ export default async function CarrierDetail({params}:{params:Promise<{id:string}
  const [details,logs,attachments]=await Promise.all([loadCarrierDetails(id),prisma.activityLog.findMany({where:carrierMetadataWhere(id),orderBy:[{createdAt:"desc"},{id:"desc"}],take:10,select:{id:true,message:true,createdAt:true}}),carrierAttachments(id)]);
  const physical=addressText(details.physical),mailing=addressText(details.mailing);
  const href="/dashboard/carriers/"+id;
- return <div className="grid gap-5">
-  <div className="flex flex-wrap items-center justify-between gap-4"><Link className="cw-secondary" href="/dashboard/carriers">Return to Carriers</Link><div><h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">{carrier.name}</h1><p className="mt-2 text-lg text-[#5F6B66]">{details.dbaName?details.dbaName+" · ":""}{carrier.isActive?"Active":"Inactive"} Carrier</p></div>{actor.canManage&&<Link href={href+"/edit"} className="cw-primary">Edit Carrier</Link>}</div>
-  <div className="grid gap-4 sm:grid-cols-4">{[["Quotes",carrier._count.quotes],["Shipments",carrier._count.shipments],["Contacts",details.contacts.length],["Documents",details.documents.length+attachments.length]].map(([label,count])=><div key={label} className="rounded-2xl border border-[#D8DCD8] bg-white p-5 shadow-sm"><p className="text-sm text-[#5F6B66]">{label}</p><p className="mt-2 text-3xl font-bold text-[#0F6B31]">{count}</p></div>)}</div>
-  <div className="grid gap-5 xl:grid-cols-2">
+ return <div className="cw-command cw-account-workspace cw-carrier-profile">
+  <header className="cw-command-heading"><h1>{carrier.name}</h1><span>{details.dbaName?details.dbaName+" · ":""}{carrier.isActive?"Active":"Inactive"} Carrier</span></header>
+  <div className="cw-account-navigation"><Link className="cw-secondary" href="/dashboard/carriers"><ArrowLeft size={15} aria-hidden="true"/>Return to Carriers</Link>{actor.canManage&&<Link href={href+"/edit"} className="cw-primary"><Pencil size={15} aria-hidden="true"/>Edit Carrier</Link>}</div>
+  <div className="cw-account-metrics">{[{label:"Quotes",count:carrier._count.quotes,Icon:FileText},{label:"Shipments",count:carrier._count.shipments,Icon:Package},{label:"Contacts",count:details.contacts.length,Icon:Users},{label:"Documents",count:details.documents.length+attachments.length,Icon:ClipboardList}].map(({label,count,Icon})=><section key={label} className="cw-command-metric"><div className="cw-command-metric-top"><h2><Icon size={17} aria-hidden="true"/>{label}</h2></div><strong>{count.toLocaleString("en-US")}</strong></section>)}</div>
+  <div className="cw-account-profile-grid">
    <Card title="Company Information"><Fields items={[["Legal Name",carrier.name],["DBA",details.dbaName],["MC Number",carrier.mcNumber],["USDOT Number",carrier.dotNumber],["SCAC",carrier.scac],["Phone",carrier.phone],["Email",carrier.email],["Website",carrier.website?<External url={carrier.website} label={carrier.website}/>:null]]}/></Card>
    <Card title="Addresses"><Fields items={[["Physical Address",physical],["Mailing Address",mailing]]}/><div className="mt-4 flex flex-wrap gap-3">{physical&&<SavedLocationMap title={carrier.name+" — Physical"} address={physical} mapAddress={physical}/>}{mailing&&<SavedLocationMap title={carrier.name+" — Mailing"} address={mailing} mapAddress={mailing}/>}</div></Card>
    <Card title="Supported Services"><p className="whitespace-pre-wrap text-sm">{details.services.join(" · ")||"No services recorded."}</p></Card>

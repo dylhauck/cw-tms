@@ -2,7 +2,8 @@
 
 import { additionalReferenceFields, type AdditionalReferences } from "@/lib/shipment-references";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import {Users, MapPin, Package, ListChecks, CircleDollarSign, type LucideIcon} from "lucide-react";
 import SavedCommodityPicker from "./operations/SavedCommodityPicker";
 import FreightHazmatFields from "./operations/FreightHazmatFields";
 import {catalogFreight,type CatalogCommodity,type CommodityHazmat} from "@/lib/commodity-hazmat";
@@ -230,18 +231,25 @@ type QuoteFormQuote = {
   miles: number | null;
 };
 
+function EntrySection({enabled,title,description,Icon,children}:{enabled:boolean;title:string;description:string;Icon:LucideIcon;children:ReactNode}){
+  if(!enabled)return <>{children}</>;
+  return <section className="cw-command-section cw-entry-section"><header className="cw-command-section-heading"><div><h2><Icon size={19} aria-hidden="true"/>{title}</h2><p>{description}</p></div></header><div className="cw-entry-content">{children}</div></section>;
+}
+
 export default function QuoteForm({
   customers,
   staffUsers,
   action,
   quote,
   initialServiceType,
+  workspace=false,
 }: {
   customers: Customer[];
   staffUsers: StaffUser[];
   action: (formData: FormData) => void;
   quote?: QuoteFormQuote;
   initialServiceType?: string;
+  workspace?: boolean;
 }) {
   const [serviceType, setServiceType] = useState(quote?.serviceType || initialServiceType || "");
   const [buyRate, setBuyRate] = useState(quote?.buyRate || "");
@@ -499,13 +507,14 @@ export default function QuoteForm({
   }
 
   return (
-    <form action={action} className="grid gap-4 cw-quote-form" onChange={event => {
+    <form action={action} className={"grid gap-4 cw-quote-form"+(workspace?" cw-entry-form":"")} onChange={event => {
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
       if (ratingFieldNames.has(target.name) || (target.tagName === "SELECT" && !target.name)) invalidateRating();
       if (target.name === "buyRate") { setSelectedRate(null); setSavedRating(null); }
     }}>
       <input type="hidden" name="ratingToken" value={selectedRate?.token || ""} />
+      <EntrySection enabled={workspace} title="Customer & Shipment Details" description="Choose the customer, assigned employee, service and shipment references." Icon={Users}>
       <div
         className="grid gap-4"
         style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
@@ -599,6 +608,8 @@ export default function QuoteForm({
         </div>
       </section>
 
+      </EntrySection>
+      <EntrySection enabled={workspace} title="Route & Schedule" description="Enter the origin, destination, contacts, instructions and operating hours." Icon={MapPin}>
       <div className="grid gap-6 border-t border-[#D8DCD8] pt-6 xl:grid-cols-2">
         <div className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">
           <h2 className="text-xl font-bold text-[#111111]">Origin</h2>
@@ -773,9 +784,13 @@ export default function QuoteForm({
       <div className="cw-grid-two">{(["pickup","delivery"] as const).map(side=><section key={side} className="cw-panel"><div className="cw-panel-header"><h2>{side==="pickup"?"Pickup":"Delivery"} Hours</h2></div><div className="cw-panel-body cw-reference-inputs">
         {(["ReadyTime","CloseTime"] as const).map(suffix=>{const key=side+suffix as "pickupReadyTime"|"pickupCloseTime"|"deliveryReadyTime"|"deliveryCloseTime";return <label key={key}>{suffix==="ReadyTime"?"Ready Time":"Close Time"}<input type="time" name={key} value={schedule[key]??""} onChange={e=>setSchedule(old=>({...old,[key]:e.target.value}))}/></label>})}
       </div></section>)}</div>
+      </EntrySection>
+      <EntrySection enabled={workspace} title="Accessorials & Handling" description="Select any additional services required for this shipment." Icon={ListChecks}>
       <input type="hidden" name="shipmentAccessorialsPresent" value="1"/>
       <div className="cw-grid-three">{shipmentAccessorialGroups().map(group=><section key={group.group} className="cw-panel"><div className="cw-panel-header"><h2>{group.title}</h2></div><div className="cw-panel-body cw-location-default-accessorials">{group.keys.map(key=><label key={key}><input type="checkbox" name="accessorial" value={key} checked={selectedAccessorials.includes(key)} aria-disabled={key==="hazmat"&&!!hazmat} onChange={e=>{const checked=e.target.checked;if(key==="hazmat"&&hazmat)return;setManual(old=>({...old,[key]:checked}));invalidateRating();}}/>{shipmentAccessorialCatalog[key].label}</label>)}</div></section>)}</div>
 
+      </EntrySection>
+      <EntrySection enabled={workspace} title="Freight Details" description="Enter commodity information, weight, dimensions and hazmat details." Icon={Package}>
       <input name="miles" type="hidden" value={miles} />
 
       <div className="rounded-2xl border border-[#D8DCD8] bg-[#EEF7F1] p-5">
@@ -795,9 +810,7 @@ export default function QuoteForm({
         </div>
       </div>
 
-      <div className="border-t border-[#D8DCD8] pt-6">
-        <h2 className="text-xl font-bold text-[#111111]">Freight Details</h2>
-      </div>
+      {!workspace&&<div className="border-t border-[#D8DCD8] pt-6"><h2 className="text-xl font-bold text-[#111111]">Freight Details</h2></div>}
 
       <div
         className="grid gap-4"
@@ -942,6 +955,8 @@ export default function QuoteForm({
 
       <FreightHazmatFields named value={hazmat} onChange={value=>{setHazmat(value);invalidateRating();}}/>
 
+      </EntrySection>
+      <EntrySection enabled={workspace} title="Carrier & Pricing" description="Review available rates, tariff information and shipment pricing." Icon={CircleDollarSign}>
       {serviceType === "LTL" && <LtlRatingPanel revision={JSON.stringify([ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
       <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">
@@ -981,17 +996,18 @@ export default function QuoteForm({
         className="rounded-xl border border-[#D8DCD8] px-4 py-3"
       />
 
-      <div className="flex justify-end gap-3 border-t border-[#D8DCD8] pt-6">
+      </EntrySection>
+      <div className={workspace?"cw-command-section cw-account-form-footer":"flex justify-end gap-3 border-t border-[#D8DCD8] pt-6"}>
         <a
           href="/dashboard/quotes"
-          className="rounded-xl border border-[#D8DCD8] px-5 py-3 text-sm font-bold"
+          className={workspace?"cw-secondary":"rounded-xl border border-[#D8DCD8] px-5 py-3 text-sm font-bold"}
         >
           Cancel
         </a>
 
         <button
           type="submit"
-          className="rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white"
+          className={workspace?"cw-primary":"rounded-xl bg-[#0F6B31] px-5 py-3 text-sm font-bold text-white"}
         >
           {quote?.id ? "Save Changes" : "Create Quote"}
         </button>

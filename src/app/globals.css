@@ -917,3 +917,27 @@ label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabl
 .cw-account-form-footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 @media(max-width:850px) { .cw-account-profile-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:650px) { .cw-account-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* CW shipment entry and carrier management use the same workspace design. */
+.cw-entry-form { gap:16px; }
+.cw-entry-section { min-width:0; }
+.cw-entry-section > .cw-command-section-heading { padding-bottom:12px; border-bottom:1px solid #e0e6e2; }
+.cw-entry-form .cw-command-section-heading h2 { font-size:18px; color:#29333c; }
+.cw-entry-content { display:grid; gap:14px; min-width:0; }
+.cw-entry-content > .border-t { border-top:0; padding-top:0; }
+.cw-entry-form .cw-panel { border-color:#d8e0db; border-radius:9px; background:#fff; }
+.cw-entry-form .cw-panel-header { background:#f2f7f3; border-bottom-color:#d8e0db; border-radius:8px 8px 0 0; }
+.cw-entry-form input:not([type=checkbox]):not([type=hidden]),.cw-entry-form select,.cw-entry-form textarea { border-radius:7px; }
+.cw-entry-form button { border-radius:7px; }
+.cw-entry-form .cw-table th,.cw-carrier-profile .cw-table th { background:#29333c; color:#fff; border-bottom:2px solid #0f6b31; }
+.cw-carrier-profile .cw-table tbody tr:nth-child(even) { background:#f5f7f6; }
+.cw-carrier-profile .cw-table tbody tr:hover { background:#eef7ef; }
+.cw-carrier-profile .cw-account-profile-card { min-width:0; }
+.cw-carriers-table { min-width:1100px; }
+.cw-carriers-table th:nth-child(8),.cw-carriers-table th:nth-child(9) { text-align:center; }
+.cw-carrier-form-card > .cw-command-section-heading { padding-bottom:12px; border-bottom:1px solid #e0e6e2; }
+.cw-carrier-form input:not([type=checkbox]):not([type=hidden]),.cw-carrier-form select,.cw-carrier-form textarea { border-radius:7px; }
+.cw-carrier-form input[type=checkbox] { accent-color:#0f6b31; }
+.cw-carrier-form input:focus,.cw-carrier-form select:focus,.cw-carrier-form textarea:focus { outline:2px solid #b9d7c0; outline-offset:1px; }
+.cw-carrier-form .cw-primary:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:650px) { .cw-entry-content > div[style*="grid-template-columns"] { grid-template-columns:minmax(0,1fr)!important; } .cw-carrier-directory .cw-directory-search form > label { width:100%; flex-basis:100%; } }

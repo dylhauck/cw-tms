@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
+import {Search, Building2, MapPin, Truck, ShieldCheck, Users, FileText, ClipboardList, type LucideIcon} from "lucide-react";
 import {useActionState,useState,type ReactNode} from "react";
 import {carrierServices,authorityStatuses,contactRoles,insuranceTypes,emptyAddress,type CarrierIdentity,type CarrierDetails,type CarrierContact,type CarrierPolicy,type CarrierDocument} from "@/lib/carrier-profile";
 import {attachmentTypes} from "@/lib/attachment-types";
 import type {CarrierLookupResult} from "@/lib/fmcsa-carrier";
 const inputClass="w-full min-w-0 rounded-xl border border-[#D8DCD8] bg-white px-4 py-3 text-sm font-normal";
-function Card({title,children}:{title:string;children:ReactNode}){return <section className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm"><h2 className="mb-4 text-xl font-bold">{title}</h2>{children}</section>;}
+const cardIcons:Record<string,LucideIcon>={"FMCSA Carrier Lookup":Search,"Company Information":Building2,"Physical Address":MapPin,"Mailing Address":MapPin,"Supported Services":Truck,"Authority & Compliance":ShieldCheck,"Insurance Policies":ShieldCheck,"Contacts":Users,"Documents & Agreements":FileText,"Internal Carrier Notes":ClipboardList};
+function Card({title,children}:{title:string;children:ReactNode}){const Icon=cardIcons[title]??ClipboardList;return <section className="cw-command-section cw-carrier-form-card"><header className="cw-command-section-heading"><h2><Icon size={19} aria-hidden="true"/>{title}</h2></header>{children}</section>;}
 function Field({label,value,onChange,type="text",required=false}:{label:string;value:string;onChange:(v:string)=>void;type?:string;required?:boolean}){return <label className="grid min-w-0 gap-2 text-sm font-semibold">{label}<input className={inputClass} type={type} required={required} value={value} onChange={e=>onChange(e.target.value)}/></label>;}
 function Select({label,value,onChange,options}:{label:string;value:string;onChange:(v:string)=>void;options:readonly string[]}){return <label className="grid gap-2 text-sm font-semibold">{label}<select className={inputClass} value={value} onChange={e=>onChange(e.target.value)}>{value&&!options.includes(value)&&<option>{value}</option>}{options.map(o=><option key={o}>{o}</option>)}</select></label>;}
 function Rows<T extends object>({title,rows,setRows,blank,fields,selects={}}:{title:string;rows:T[];setRows:(rows:T[])=>void;blank:()=>T;fields:{key:keyof T;label:string;type?:string;required?:boolean}[];selects?:Partial<Record<keyof T,readonly string[]>>}){
@@ -28,7 +30,7 @@ export default function CarrierForm({initial,details,action,lookupEnabled,cancel
   setResults([]);setMessage("Carrier information populated. Review all fields, then verify authority and insurance independently before activation.");
  }
  const identityFields=[["name","Legal / Company Name"],["scac","SCAC"],["mcNumber","MC Number"],["dotNumber","USDOT Number"],["phone","Main Phone"],["email","Email"],["website","Website URL"]] as const;
- return <form action={formAction} className="grid gap-5">
+ return <form action={formAction} className="cw-account-form cw-carrier-form">
   <Card title="FMCSA Carrier Lookup">
    {lookupEnabled?<><div className="flex flex-wrap items-end gap-3"><label className="grid gap-2 text-sm font-semibold">Search By<select value={kind} onChange={e=>{setKind(e.target.value);setResults([]);setMessage("");}} className={inputClass}><option value="name">Carrier Name</option><option value="mc">MC Number</option><option value="dot">USDOT Number</option></select></label><label className="grid min-w-0 flex-1 gap-2 text-sm font-semibold">Search<input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void search();}}} className={inputClass} placeholder="Enter carrier name or number"/></label><button type="button" disabled={loading||!query.trim()} className="cw-primary" onClick={search}>{loading?"Searching...":"Search FMCSA"}</button></div>{message&&<p role="status" className="mt-3 text-sm">{message}</p>}{results.length>0&&<div className="mt-3 max-h-80 overflow-auto rounded-lg border border-[#D8DCD8]">{results.map((result,i)=><button type="button" key={result.dotNumber+":"+i} className="block w-full border-b border-[#D8DCD8] p-3 text-left hover:bg-[#F6F8F6]" onClick={()=>select(result)}><strong>{result.name}</strong><p className="text-sm text-[#5F6B66]">USDOT {result.dotNumber} {result.mcNumber?" · MC "+result.mcNumber:""} · {result.city}, {result.state} · {result.registrationStatus}</p></button>)}</div>}</>:<p className="text-sm text-[#5F6B66]">FMCSA lookup is awaiting the API WebKey. Manual entry is available now for every carrier type.</p>}
    <a className="cw-text-link mt-3 inline-block text-sm" href="https://safer.fmcsa.dot.gov/CompanySnapshot.aspx" target="_blank" rel="noreferrer">Open FMCSA SAFER for manual verification</a>
@@ -45,7 +47,7 @@ export default function CarrierForm({initial,details,action,lookupEnabled,cancel
   <Rows<CarrierDocument> title="Documents & Agreements" rows={profile.documents} setRows={v=>update("documents",v)} blank={()=>({title:"",type:"Document",url:"",notes:""})} selects={{type:attachmentTypes}} fields={[{key:"title",label:"Document Name",required:true},{key:"type",label:"Attachment Type"},{key:"url",label:"Document URL",type:"url",required:true},{key:"notes",label:"Notes"}]}/>
   <Card title="Internal Carrier Notes"><textarea aria-label="Internal Carrier Notes" className={inputClass} rows={5} maxLength={10000} value={profile.notes} onChange={e=>update("notes",e.target.value)}/></Card>
   {state.error&&<p role="alert" className="cw-alert">{state.error}</p>}
-  <div className="flex justify-end gap-3"><Link href={cancelHref} className="cw-secondary">Cancel</Link><button type="submit" className="cw-primary" disabled={pending}>{pending?"Saving...":editing?"Save Changes":"Save Carrier"}</button></div>
+  <div className="cw-command-section cw-account-form-footer"><Link href={cancelHref} className="cw-secondary">Cancel</Link><button type="submit" className="cw-primary" disabled={pending}>{pending?"Saving...":editing?"Save Changes":"Save Carrier"}</button></div>
   </fieldset>
  </form>;
 }

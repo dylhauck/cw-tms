@@ -81,18 +81,14 @@ export default async function NewQuotePage({searchParams}:{searchParams:Promise<
   });
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold tracking-tight text-[#0F6B31]">
-          {duplicate ? "Duplicate Shipment as New Quote" : shipmentFlow ? "Create Shipment" : "Create Quote"}
-        </h1>
-        <p className="mt-3 text-lg text-[#5F6B66]">
-          {duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : shipmentFlow ? "Enter the shipment details. Your record starts in the quote list and moves to Active Shipments when booked." : "Select a customer, reuse saved locations and commodities, then create the quote."}
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#D8DCD8] bg-white p-6 shadow-sm">
+    <div className="cw-command cw-account-workspace cw-shipment-entry">
+      <header className="cw-command-heading">
+        <h1>{duplicate ? "Duplicate Shipment as New Quote" : shipmentFlow ? "Create Shipment" : "Create Quote"}</h1>
+        <span>{duplicate ? "Review the copied shipment details. No new record is created until you save. Carrier rates and shipment identifiers are not copied." : shipmentFlow ? "Enter the shipment details. Your record starts in the quote list and moves to Active Shipments when booked." : "Select a customer, reuse saved locations and commodities, then create the quote."}</span>
+      </header>
+      <div className="min-w-0">
         <QuoteForm
+          workspace
           customers={customers}
           staffUsers={staffUsers}
           action={createQuote}

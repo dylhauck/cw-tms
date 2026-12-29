@@ -10,9 +10,8 @@ export default async function NewShipmentPage({ searchParams }: { searchParams: 
     if (selected) params.set("serviceType", selected.services[0]);
     redirect("/dashboard/quotes/new?" + params.toString());
   }
-  return <div>
-    <h1 className="text-3xl font-bold">Create {selected?.label || ""} Shipment</h1>
-    <p className="mt-3 text-[#5F6B66]">This shipment type is not yet configured for creation.</p>
-    <Link href="/dashboard/shipments" className="mt-4 inline-block text-[#0F6B31] font-semibold">Return to Shipment Search</Link>
+  return <div className="cw-command cw-account-workspace">
+    <header className="cw-command-heading"><h1>Create {selected?.label || ""} Shipment</h1><span>This shipment type is not yet configured for creation.</span></header>
+    <section className="cw-command-section"><Link href="/dashboard/shipments" className="cw-secondary">Return to Shipment Search</Link></section>
   </div>;
 }
