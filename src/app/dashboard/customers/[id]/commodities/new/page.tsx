@@ -61,9 +61,9 @@ export default async function NewCustomerCommodityPage({
           <header className="cw-command-section-heading"><div><h2><Ruler size={19} aria-hidden="true"/>Weight &amp; Dimensions</h2><p>Saved freight measurements in pounds and inches.</p></div></header>
           <div className="grid gap-6 md:grid-cols-4">
             <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Weight (lbs)<input name="weightLbs"  type="number" step="0.01" placeholder="Weight lbs" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
-            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Length (in)<input name="lengthIn"  type="number" step="0.01" placeholder="Length in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
-            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Width (in)<input name="widthIn"  type="number" step="0.01" placeholder="Width in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
-            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Height (in)<input name="heightIn"  type="number" step="0.01" placeholder="Height in" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Length<input name="lengthIn"  type="number" step="0.01" placeholder="Length" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Width<input name="widthIn"  type="number" step="0.01" placeholder="Width" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
+            <label className="grid gap-2 text-sm font-semibold text-[#29333c]">Height<input name="heightIn"  type="number" step="0.01" placeholder="Height" className="w-full rounded-xl border border-[#D8DCD8] px-4 py-3 font-normal"/></label>
           </div>
         </section>
         <section className="cw-command-section cw-account-form-section"><CommodityHazmatFields/></section>
