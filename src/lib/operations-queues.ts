@@ -76,7 +76,7 @@ const baseOperationQueues: readonly OperationQueue[] = [
   {key:"pickup-third",label:"Rescheduled Third Attempt",stage:"dispatched",tone:"alert",match:has("pickupThirdAttempt")},
   {key:"pickup-guaranteed",label:"Guaranteed",stage:"dispatched",tone:"normal",match:has("guaranteed")},
   {key:"no-pro",label:"No PRO Number",stage:"in-transit",tone:"alert",match:({shipment})=>!shipment.proNumber?.trim()},
-  {key:"weight-different",label:"Carrier Weight Different",stage:"in-transit",tone:"alert",match:weightDiffers},
+  {key:"weight-different",label:"Carrier Weight Difference",stage:"in-transit",tone:"alert",match:weightDiffers},
   {key:"delayed",label:"Shipment Delayed",stage:"in-transit",tone:"alert",match:has("delayed")},
   {key:"delivery-today",label:"Delivery Today",stage:"in-transit",tone:"normal",match:({schedule,today})=>delivery(schedule)===today&&!schedule.actualDelivery},
   {key:"delivery-past",label:"Delivery Date Passed",stage:"in-transit",tone:"alert",match:({schedule,today})=>(delivery(schedule) || today)<today&&!schedule.actualDelivery},
