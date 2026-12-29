@@ -231,9 +231,9 @@ type QuoteFormQuote = {
   miles: number | null;
 };
 
-function EntrySection({enabled,title,description,Icon,children}:{enabled:boolean;title:string;description:string;Icon:LucideIcon;children:ReactNode}){
+function EntrySection({enabled,title,description,Icon,children,id}:{enabled:boolean;title:string;description:string;Icon:LucideIcon;children:ReactNode;id?:string}){
   if(!enabled)return <>{children}</>;
-  return <section className="cw-command-section cw-entry-section"><header className="cw-command-section-heading"><div><h2><Icon size={19} aria-hidden="true"/>{title}</h2><p>{description}</p></div></header><div className="cw-entry-content">{children}</div></section>;
+  return <section id={id} className="cw-command-section cw-entry-section"><header className="cw-command-section-heading"><div><h2><Icon size={19} aria-hidden="true"/>{title}</h2><p>{description}</p></div></header><div className="cw-entry-content">{children}</div></section>;
 }
 
 export default function QuoteForm({
@@ -956,7 +956,7 @@ export default function QuoteForm({
       <FreightHazmatFields named value={hazmat} onChange={value=>{setHazmat(value);invalidateRating();}}/>
 
       </EntrySection>
-      <EntrySection enabled={workspace} title="Carrier & Pricing" description="Review available rates, tariff information and shipment pricing." Icon={CircleDollarSign}>
+      <EntrySection enabled={workspace} id="entry-carrier-pricing" title="Carrier & Pricing" description="Review available rates, tariff information and shipment pricing." Icon={CircleDollarSign}>
       {(workspace || serviceType === "LTL") && <LtlRatingPanel workspaceActions={workspace} serviceType={serviceType} revision={JSON.stringify([serviceType, ratingChanges, customerId, origin, destination, freight])} initialRating={quote?.savedRating} initialPickupDate={schedule.pickupDate} useShipmentAccessorials saved={savedRating} selected={selectedRate} onSelect={rate => { setSelectedRate(rate); setSavedRating(null); setBuyRate(rate.buyRate); }} />}
 
       <div id="rating-pricing" className="border-t border-[#D8DCD8] pt-6">

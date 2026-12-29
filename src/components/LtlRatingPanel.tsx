@@ -41,8 +41,9 @@ export default function LtlRatingPanel({ revision, initialRating, initialPickupD
   }
 
   return (
-    <div ref={panel} className="rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5">
-      {isLtl&&<><h2 className="text-xl font-bold text-[#111111]">LTL Carrier Rates</h2>
+    <div ref={panel} className={workspaceActions?"cw-entry-rating":"rounded-2xl border border-[#D8DCD8] bg-[#FBFCFB] p-5"}>
+      {workspaceActions&&<section className="cw-panel cw-shipment-quote-actions" aria-label="Shipment quote and insurance actions"><QuoteActionButtons generate={getRates} loading={loading}/></section>}
+      {isLtl&&<div className={workspaceActions?"cw-panel cw-entry-rating-details":undefined}><h2 className="text-xl font-bold text-[#111111]">LTL Carrier Rates</h2>
       <p className="mt-2 text-sm text-[#5F6B66]">Live ABF rates for US palletized freight with one freight class and identical pallet dimensions. For other freight or services not listed, enter a manual rate.</p>
       <label className="mt-4 text-sm font-bold" style={{ display: "flex", alignItems: "center", gap: "12px" }}>Pickup Date
         <input name="ratingPickupDate" type="date" defaultValue={initialPickupDate||initialRating?.input.pickupDate || ""} className="ml-3 rounded-xl border border-[#D8DCD8] bg-white px-3 py-2" />
@@ -50,8 +51,8 @@ export default function LtlRatingPanel({ revision, initialRating, initialPickupD
       {useShipmentAccessorials?<p className="mt-3 text-sm">Rates use the accessorials selected above.</p>:<div className="mt-4" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px 20px" }}>
         {Object.entries(accessorials).map(([key, label]) => <label key={key} className="text-sm" style={{ display: "flex", alignItems: "center", gap: "8px" }}><input type="checkbox" name={"rating_" + key} defaultChecked={initialRating?.input.accessorials.some(a => a === key) || false} />{label}</label>)}
       </div>}
-      </>}
-      {workspaceActions?<div className="cw-shipment-quote-actions mt-4"><QuoteActionButtons generate={getRates} loading={loading}/></div>:<button type="button" onClick={getRates} disabled={loading} className={"mt-4 " + button}>{loading ? "Getting rates..." : "Get LTL Rates"}</button>}
+      </div>}
+      {!workspaceActions&&<button type="button" onClick={getRates} disabled={loading} className={"mt-4 " + button}>{loading ? "Getting rates..." : "Get LTL Rates"}</button>}
       <div aria-live="polite">
         {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
         {data?.errors.map((message, index) => <p key={index} className="mt-3 text-sm text-red-700">{message}</p>)}
