@@ -37,8 +37,8 @@ body {
 .cw-nav-link:hover, .cw-nav-link.is-active { background: #0b5025; color: white; border-bottom-color: #9cdaa9; }
 .cw-user { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 .cw-user > span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cw-user button { color: white; border: 1px solid #9cdaa9; border-radius: 4px; font-size: 12px; padding: 6px 10px; background: transparent; cursor: pointer; }
-.cw-user button:hover { background: #0b5025; }
+.cw-user button { color: white; border: 1px solid #7c8991; border-radius: 4px; font-size: 12px; padding: 6px 10px; background: #29333c; cursor: pointer; }
+.cw-user button:hover { background: #485660; }
 .cw-main { width: 100%; max-width: 1900px; margin: 0 auto; padding: 20px 28px 32px; }
 .cw-record { display: grid; gap: 12px; min-width: 0; font-size: 13px; line-height: 1.45; }
 .cw-record [id], #rating-pricing { scroll-margin-top: 76px; }
@@ -513,11 +513,11 @@ a.cw-ops-row:hover,a.cw-ops-row:focus-visible { background:#eef7f1; color:#0f6b3
 .cw-search-combobox-selected { margin-left:auto; color:#0f6b31; }
 
 /* Quick shipment search in the shared application header. */
-.cw-header-search { display:flex; align-items:stretch; width:clamp(145px,19vw,285px); min-width:0; height:34px; border:1px solid #9cdaa9; border-radius:5px; background:#fff; overflow:hidden; }
+.cw-header-search { display:flex; align-items:stretch; width:clamp(145px,19vw,285px); min-width:0; height:34px; border:1px solid #7c8991; border-radius:5px; background:#fff; overflow:hidden; }
 .cw-header-search:focus-within { outline:2px solid #78c58c; outline-offset:2px; }
 .cw-header-search input { flex:1; min-width:0; width:0; border:0; outline:none; background:transparent; color:#29333c; font-size:13px; padding:6px 9px; }
-.cw-user .cw-header-search button { display:flex; align-items:center; justify-content:center; flex:0 0 34px; border:0; border-radius:0; padding:0; background:#0b5025; color:white; }
-.cw-user .cw-header-search button:hover { background:#083d1c; }
+.cw-user .cw-header-search button { display:flex; align-items:center; justify-content:center; flex:0 0 34px; border:0; border-radius:0; padding:0; background:#29333c; color:white; }
+.cw-user .cw-header-search button:hover { background:#485660; }
 .cw-search-query { max-width:590px; margin-bottom:12px; }
 @media(max-width:480px) { .cw-user { gap:6px; } .cw-header-search { width:128px; } }
 
