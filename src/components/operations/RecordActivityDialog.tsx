@@ -9,12 +9,12 @@ export default function RecordActivityDialog({number,entries}:{number:string;ent
  const dialog=useRef<HTMLDialogElement>(null);
  const headingId=useId();
  return <>
-  <button type="button" className="cw-workspace-activity-button" aria-haspopup="dialog" onClick={()=>{if(dialog.current&&!dialog.current.open)dialog.current.showModal();}}>Activity Log</button>
+  <button type="button" className="cw-workspace-activity-button" aria-haspopup="dialog" onClick={()=>{if(dialog.current&&!dialog.current.open)dialog.current.showModal();}}>Audit Trail</button>
   <dialog ref={dialog} aria-labelledby={headingId} className="cw-record-activity-dialog" onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
    <div className="cw-record-activity-content">
     <header className="cw-record-activity-header">
-     <div><h2 id={headingId}><Clock size={20} aria-hidden="true"/>Activity Log — {number}</h2><p>{entries.length.toLocaleString("en-US")} recorded {entries.length===1?"event":"events"} · Newest first · Central time</p></div>
-     <button type="button" className="cw-secondary cw-record-activity-close" aria-label="Close activity log" onClick={()=>dialog.current?.close()}><X size={18} aria-hidden="true"/></button>
+     <div><h2 id={headingId}><Clock size={20} aria-hidden="true"/>Audit Trail — {number}</h2><p>{entries.length.toLocaleString("en-US")} recorded {entries.length===1?"event":"events"} · Newest first · Central time</p></div>
+     <button type="button" className="cw-secondary cw-record-activity-close" aria-label="Close audit trail" onClick={()=>dialog.current?.close()}><X size={18} aria-hidden="true"/></button>
     </header>
     {entries.length?<div className="cw-record-activity-scroll" tabIndex={0} aria-label="Activity history">
      <table className="cw-table cw-record-activity-table"><thead><tr><th scope="col">Date &amp; Time</th><th scope="col">Performed By</th><th scope="col">Activity</th></tr></thead>
