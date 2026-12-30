@@ -64,10 +64,10 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
           <ShipmentFilterPicker name="statusChoice" label="Shipment Lifecycle" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
           <ShipmentSelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
         </FilterGroup>
-        <FilterGroup title="Parties & Assignment" icon={<Users size={17} aria-hidden="true"/>} open>
+        <FilterGroup title="Parties & Staff Members" icon={<Users size={17} aria-hidden="true"/>} open>
           <ShipmentSelectField name="customer" label="Customer" placeholder="All Customers" options={options.customer} value={filters.customer}/>
           <ShipmentSelectField name="carrier" label="Carrier" placeholder="All Carriers" options={options.carrier} value={filters.carrier}/>
-          <ShipmentSelectField name="assignment" label="Assigned Staff" placeholder="All Assignees" options={options.assignment} value={filters.assignment}/>
+          <ShipmentSelectField name="assignment" label="Staff Members" placeholder="All Staff Members" options={options.assignment} value={filters.assignment}/>
         </FilterGroup>
         <FilterGroup title="References & Alerts" icon={<Tags size={17} aria-hidden="true"/>} open={referenceOpen}>
           <TextField name="reference" label="Reference" value={filters.reference} placeholder="Search any reference number"/>
