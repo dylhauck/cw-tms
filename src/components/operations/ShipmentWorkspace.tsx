@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type {ReactNode} from "react";
-import {ArrowLeft,Check,MapPin,Package,CircleDollarSign,ClipboardList,Clock,Truck} from "lucide-react";
+import {ArrowLeft,Check,MapPin,Package,CircleDollarSign,ClipboardList,Clock,Truck,Bell} from "lucide-react";
 import {statusLabel} from "./RecordView";
 
 const stages=["QUOTED","BOOKED","DISPATCHED","IN_TRANSIT","OUT_FOR_DELIVERY","DELIVERED","COMPLETED"];
@@ -21,8 +21,16 @@ export function ShipmentWorkspaceHeader({number,serviceType,status,actions,editi
   </div>
  </header>;
 }
-export function ShipmentWorkspaceNav({children}:{children:ReactNode}){
- return <nav className="cw-workspace-nav" aria-label="Shipment tools and section navigation"><div className="cw-workspace-jumps"><a href="#overview">Overview</a><a href="#route">Route &amp; Schedule</a><a href="#freight">Freight</a><a href="#pricing">Pricing</a></div><div className="cw-workspace-tools">{children}</div></nav>;
+export function ShipmentWorkspaceNav({children,alerts,alertEditor}:{children:ReactNode;alerts:string[];alertEditor?:ReactNode}){
+ const labels=[...new Set(alerts)];
+ return <nav className="cw-workspace-nav" aria-label="Shipment alerts and tools">
+  <div id="alerts" className="cw-workspace-alert-strip" aria-label="Active shipment alerts">
+   <span className="cw-workspace-alert-label"><Bell size={16} aria-hidden="true"/>Alerts</span>
+   {labels.length?labels.map(label=><span key={label} className="cw-workspace-alert-chip">{label}</span>):<span className="cw-muted">No recorded alerts.</span>}
+  </div>
+  <div className="cw-workspace-tools">{children}</div>
+  {alertEditor&&<details className="cw-workspace-alert-editor"><summary>Edit alerts</summary>{alertEditor}</details>}
+ </nav>;
 }
 const sectionIcons={overview:ClipboardList,route:MapPin,freight:Package,pricing:CircleDollarSign,activity:Clock};
 export function ShipmentWorkspaceSection({id,title,description,icon,children}:{id:string;title:string;description?:string;icon:keyof typeof sectionIcons;children:ReactNode}){

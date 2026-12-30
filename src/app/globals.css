@@ -1114,3 +1114,14 @@ button.cw-stop-map { background:transparent; border:0; padding:0; cursor:pointer
 .cw-quote-form .cw-location-picker-options::-webkit-scrollbar,.cw-quote-form .cw-quote-tariff-options::-webkit-scrollbar { width:9px; }
 .cw-quote-form .cw-location-picker-options::-webkit-scrollbar-track,.cw-quote-form .cw-quote-tariff-options::-webkit-scrollbar-track { background:#eef7f1; }
 .cw-quote-form .cw-location-picker-options::-webkit-scrollbar-thumb,.cw-quote-form .cw-quote-tariff-options::-webkit-scrollbar-thumb { background:#0f6b31; border-radius:8px; }
+
+/* Show attached shipment alerts in place of the section shortcuts. */
+.cw-workspace-alert-strip { display:flex; align-items:center; flex-wrap:wrap; flex:1 1 260px; gap:6px; min-width:0; }
+.cw-workspace-alert-label { display:inline-flex; align-items:center; gap:6px; color:#29333c; font-size:12px; font-weight:700; margin-right:3px; }
+.cw-workspace-alert-label svg { color:#0f6b31; flex-shrink:0; }
+.cw-workspace-alert-chip { display:inline-flex; align-items:center; padding:6px 9px; border:1px solid #ead9b2; border-radius:6px; background:#fff8e8; color:#795414; font-size:12px; font-weight:600; overflow-wrap:anywhere; min-width:0; }
+.cw-workspace-alert-strip .cw-muted { font-size:12px; }
+.cw-workspace-nav > .cw-workspace-tools { margin-left:auto; }
+.cw-workspace-alert-editor { flex:1 1 100%; min-width:0; border-top:1px solid #e0e6e2; padding-top:8px; }
+.cw-workspace-alert-editor summary { font-size:12px; font-weight:600; color:#0f6b31; cursor:pointer; }
+.cw-workspace-alert-editor .cw-operation-flags { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px 12px; }
