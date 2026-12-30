@@ -54,7 +54,7 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
         <FilterGroup title="Shipment Details" icon={<Package size={17} aria-hidden="true"/>} open>
           <TextField name="shipmentIds" label="CW Number" value={filters.shipmentIds} placeholder="Separate CW numbers with commas"/>
           <ShipmentSelectField name="mode" label="Transportation Mode" placeholder="All Transportation Modes" options={modes} value={filters.mode}/>
-          <ShipmentFilterPicker name="statusChoice" label="Shipment Life Cycle" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
+          <ShipmentFilterPicker name="statusChoice" label="Shipment Lifecycle" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
           <ShipmentSelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
         </FilterGroup>
         <FilterGroup title="Parties & Assignment" icon={<Users size={17} aria-hidden="true"/>} open>
