@@ -19,7 +19,7 @@ const choices=(values:string[][])=>values.map(([value,label])=>({value,label}));
 type FilterProps = {pathname:"/dashboard/shipments" | "/dashboard/quotes";filters:SearchFilters;base:Record<string,string>;modes:FilterOption[];options:ReturnType<typeof buildRecordFilterOptions>;selectedStatuses:string[]};
 const dates=choices([["pickup","Pickup Date"],["delivery","Delivery Date"]]);
 const ranges=choices([["7","Last 7 Days"],["14","Last 14 Days"],["30","Last 30 Days"],["60","Last 60 Days"],["90","Last 90 Days"],["365","Last Year"],["custom","Custom Range"]]);
-const references=choices([["shipment","Shipment Number"],["po","Customer PO"],["shipper","Shipper Reference"],["release","Load Release"],["pickup","Linehaul Pickup"],["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"],["quote","Quote Number"],...additionalReferenceFields.map(({key,label})=>[key,label])]);
+const references=choices([["shipment","CW Number"],["po","Customer PO"],["shipper","Shipper Reference"],["release","Load Release"],["pickup","Linehaul Pickup"],["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"],["quote","Quote Number"],...additionalReferenceFields.map(({key,label})=>[key,label])]);
 function FilterGroup({title,icon,open,children}:{title:string;icon:ReactNode;open:boolean;children:ReactNode}){
   return <details className="cw-shipment-filter-group" open={open}><summary>{icon}<span>{title}</span><ChevronDown size={15} className="cw-filter-chevron" aria-hidden="true"/></summary><div className="cw-search-column cw-shipment-filter-body">{children}</div></details>;
 }
@@ -48,15 +48,14 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
     <header className="cw-command-section-heading"><div><h2><Search size={19} aria-hidden="true"/>Search &amp; Filters</h2><p>Open a category to refine your shipment results.</p></div></header>
     <form action={pathname} method="get">
       <input type="hidden" name="statusSelection" value="1"/>
+      {base.global==="1"&&filters.q&&<input type="hidden" name="q" value={filters.q}/>}
       {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
       <div className="cw-shipment-filter-grid">
         <FilterGroup title="Shipment Details" icon={<Package size={17} aria-hidden="true"/>} open>
-          <TextField name="q" label="Quick Search" value={filters.q} placeholder="Shipment, reference or company"/>
-          <TextField name="shipmentIds" label="Shipment IDs" value={filters.shipmentIds} placeholder="Separate IDs with commas"/>
-          <ShipmentSelectField name="mode" label="Shipment Type" placeholder="All Shipment Types" options={modes} value={filters.mode}/>
+          <TextField name="shipmentIds" label="CW Number" value={filters.shipmentIds} placeholder="Separate CW numbers with commas"/>
+          <ShipmentSelectField name="mode" label="Transportation Mode" placeholder="All Transportation Modes" options={modes} value={filters.mode}/>
           <ShipmentFilterPicker name="statusChoice" label="Status" placeholder="All Shipments" options={statuses.filter(o=>o.value!=="all")} selected={selectedStatuses.filter(s=>s!=="all")} multiple/>
           <ShipmentSelectField name="serviceLevel" label="Service Level" placeholder="All Service Levels" options={options.serviceLevel} value={filters.serviceLevel}/>
-          <TextField name="tariff" label="Tariff" value={filters.tariff}/>
         </FilterGroup>
         <FilterGroup title="Parties & Assignment" icon={<Users size={17} aria-hidden="true"/>} open>
           <ShipmentSelectField name="customer" label="Customer" placeholder="All Customers" options={options.customer} value={filters.customer}/>
