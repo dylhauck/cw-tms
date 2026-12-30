@@ -19,7 +19,6 @@ const choices=(values:string[][])=>values.map(([value,label])=>({value,label}));
 type FilterProps = {pathname:"/dashboard/shipments" | "/dashboard/quotes";filters:SearchFilters;base:Record<string,string>;modes:FilterOption[];options:ReturnType<typeof buildRecordFilterOptions>;selectedStatuses:string[]};
 const dates=choices([["pickup","Pickup Date"],["delivery","Delivery Date"]]);
 const ranges=choices([["7","Last 7 Days"],["14","Last 14 Days"],["30","Last 30 Days"],["60","Last 60 Days"],["90","Last 90 Days"],["365","Last Year"],["custom","Custom Range"]]);
-const references=choices([["shipment","CW Number"],["po","Customer PO"],["shipper","Shipper Reference"],["release","Load Release"],["pickup","Linehaul Pickup"],["pro","PRO Number"],["bol","BOL Number"],["tracking","Tracking Number"],["container","Container Number"],["quote","Quote Number"],...additionalReferenceFields.map(({key,label})=>[key,label])]);
 function FilterGroup({title,icon,open,children}:{title:string;icon:ReactNode;open:boolean;children:ReactNode}){
   return <details className="cw-shipment-filter-group" open={open}><summary>{icon}<span>{title}</span><ChevronDown size={15} className="cw-filter-chevron" aria-hidden="true"/></summary><div className="cw-search-column cw-shipment-filter-body">{children}</div></details>;
 }
@@ -51,6 +50,14 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
       {base.global==="1"&&filters.q&&<input type="hidden" name="q" value={filters.q}/>}
       {Object.entries(base).filter(([,value])=>value).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
       <div className="cw-shipment-filter-grid">
+        <FilterGroup title="Schedule & Locations" icon={<CalendarDays size={17} aria-hidden="true"/>} open={scheduleOpen}>
+          <ShipmentSelectField name="dateType" label="Date Type" placeholder="Entry Date" options={dates} value={filters.dateType}/>
+          <ShipmentSelectField name="dateRange" label="Date Range" placeholder="All Time" options={ranges} value={filters.dateRange}/>
+          <div className="cw-search-pair"><TextField name="dateFrom" label="Custom From" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="Custom To" type="date" value={filters.dateTo}/></div>
+          <h3>Origin</h3><TextField name="originCompany" label="Company" value={filters.originCompany}/><TextField name="originZip" label="ZIP Code" value={filters.originZip}/>
+          <h3>Destination</h3><TextField name="destinationCompany" label="Company" value={filters.destinationCompany}/><TextField name="destinationZip" label="ZIP Code" value={filters.destinationZip}/>
+          {(filters.stopCompany||filters.stopZip)&&<><TextField name="stopCompany" label="Any Stop Company" value={filters.stopCompany}/><TextField name="stopZip" label="Any Stop ZIP" value={filters.stopZip}/></>}
+        </FilterGroup>
         <FilterGroup title="Shipment Details" icon={<Package size={17} aria-hidden="true"/>} open>
           <TextField name="shipmentIds" label="CW Number" value={filters.shipmentIds} placeholder="Separate CW numbers with commas"/>
           <ShipmentSelectField name="mode" label="Transportation Mode" placeholder="All Transportation Modes" options={modes} value={filters.mode}/>
@@ -62,20 +69,8 @@ function ShipmentFilters({filters,base,modes,options,selectedStatuses}:FilterPro
           <ShipmentSelectField name="carrier" label="Carrier" placeholder="All Carriers" options={options.carrier} value={filters.carrier}/>
           <ShipmentSelectField name="assignment" label="Assigned Staff" placeholder="All Assignees" options={options.assignment} value={filters.assignment}/>
         </FilterGroup>
-        <FilterGroup title="Schedule & Locations" icon={<CalendarDays size={17} aria-hidden="true"/>} open={scheduleOpen}>
-          <ShipmentSelectField name="dateType" label="Date Type" placeholder="Entry Date" options={dates} value={filters.dateType}/>
-          <ShipmentSelectField name="dateRange" label="Date Range" placeholder="All Time" options={ranges} value={filters.dateRange}/>
-          <div className="cw-search-pair"><TextField name="dateFrom" label="Custom From" type="date" value={filters.dateFrom}/><TextField name="dateTo" label="Custom To" type="date" value={filters.dateTo}/></div>
-          <h3>Origin</h3><TextField name="originCompany" label="Company" value={filters.originCompany}/><TextField name="originZip" label="ZIP Code" value={filters.originZip}/>
-          <h3>Destination</h3><TextField name="destinationCompany" label="Company" value={filters.destinationCompany}/><TextField name="destinationZip" label="ZIP Code" value={filters.destinationZip}/>
-          {(filters.stopCompany||filters.stopZip)&&<><TextField name="stopCompany" label="Any Stop Company" value={filters.stopCompany}/><TextField name="stopZip" label="Any Stop ZIP" value={filters.stopZip}/></>}
-        </FilterGroup>
         <FilterGroup title="References & Alerts" icon={<Tags size={17} aria-hidden="true"/>} open={referenceOpen}>
-          <ShipmentSelectField name="referenceType" label="Reference Type" placeholder="Any" options={references} value={filters.referenceType}/>
-          <TextField name="reference" label="Reference" value={filters.reference}/>
-          <TextField name="pro" label="PRO Numbers" value={filters.pro}/>
-          <TextField name="po" label="Customer PO" value={filters.po}/>
-          <TextField name="shipperRef" label="Shipper Reference" value={filters.shipperRef}/>
+          <TextField name="reference" label="Reference" value={filters.reference} placeholder="Search any reference number"/>
           <ShipmentFilterPicker name="alert" label="Alerts" placeholder="All Alerts" options={alerts} selected={selectedAlerts} multiple/>
         </FilterGroup>
       </div>
